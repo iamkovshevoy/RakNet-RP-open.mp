@@ -1,0 +1,12 @@
+# sites and local files
+web/
+local/
+# archives
+*.rar
+# logs
+*.log
+log.txt
+logs/
+# database dumps, except the one of the game
+*.sql
+!/raknet.sql

@@ -8,7 +8,7 @@
 stock const CITY_NAMES[MAX_CITIES][] =
 {
 	"Los Santos",
-	"San Fiero",
+	"San Fierro",
 	"Las Venturas"
 };
 

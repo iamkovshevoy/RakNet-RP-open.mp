@@ -352,7 +352,7 @@ static stock LeaderAskFireOffline(playerid)
 		Dialog:LeaderFireOffline,
 		DIALOG_STYLE_INPUT,
 		"Увольнение [OFFLINE]",
-		"Введите [Ник игрока] игрока\n\nДля того чтобы найти имя игрока\nиспользуйте панель фракции на сайте\nwww.raknet.ru",
+		"Введите [Ник игрока] игрока\n\nДля того чтобы найти имя игрока\nиспользуйте поиск игроков на сайте\nucp.raknet.ru",
 		"Выбрать",
 		"Отмена"
 	);

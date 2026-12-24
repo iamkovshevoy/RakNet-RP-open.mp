@@ -43,11 +43,15 @@ public OnCashBackLoaded(player_account_id, playerid, SessionToken:session)
 	}
 
 
+	new
+		last_id,
+		query[128];
+
+	cache_get_value_name_int(0, "last_id", last_id);
 	MoneyGiveBank(playerid, cash);
 
-	new query[128];
-
-	format(query, sizeof query, "DELETE FROM `"TBL_CASH_BACK"` WHERE `c_member_id` = '%i'", g_player_info[playerid][pi_id]);
+	// Only the counted rows: the site could have added a new one since then
+	format(query, sizeof query, "DELETE FROM `"TBL_CASH_BACK"` WHERE `c_member_id` = '%i' AND `c_id` <= '%i'", g_player_info[playerid][pi_id], last_id);
 	mysql_tquery(g_sql, query, "", "");
 
 

@@ -118,7 +118,7 @@ static stock BankTakeAuction(playerid)
 
 	new query[132];
 
-	format(query, sizeof query, "SELECT SUM(`c_cash`) AS `cnt` FROM `"TBL_CASH_BACK"` WHERE `c_member_id` = '%i'", g_player_info[playerid][pi_id]);
+	format(query, sizeof query, "SELECT SUM(`c_cash`) AS `cnt`, MAX(`c_id`) AS `last_id` FROM `"TBL_CASH_BACK"` WHERE `c_member_id` = '%i'", g_player_info[playerid][pi_id]);
 	mysql_tquery(g_sql, query, "OnCashBackLoaded", "iii", g_player_info[playerid][pi_id], playerid, _:SessionGet(playerid));
 
 

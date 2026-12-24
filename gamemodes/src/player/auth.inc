@@ -6,9 +6,11 @@
 // Sign-in and registration: password and e-mail dialogs, the on-screen code keypad.
 // Reading and writing the account itself lives in src/db/accounts.inc.
 
-forward OnPlayerRequestDetect(playername[], playerid, SessionToken:session);
-forward SelectPass(playerAccountId, playerid, SessionToken:session);
-forward EmailDetect(playerid, inputtext[], SessionToken:session);
+const LEN_KEYPAD_DIGIT = 2;
+
+forward OnAccountFound(playername[], playerid, SessionToken:session);
+forward OnLastIpLoaded(player_account_id, playerid, SessionToken:session);
+forward OnEmailChecked(playerid, inputtext[], SessionToken:session);
 forward OnPasswordChecked(playerid, bool:success, SessionToken:session);
 forward OnPasswordHashed(playerid, SessionToken:session);
 forward OnPasswordUpgraded(playerid, account);
@@ -21,7 +23,7 @@ const AUTH_CODE_MIN = 5;
 const AUTH_CODE_COOLDOWN = 300; // seconds between code changes
 
 
-enum
+static enum
 {
 	KEYPAD_CLOSED,
 	KEYPAD_LOGIN,	// asks for the code when the IP has changed
@@ -36,152 +38,184 @@ const KEYPAD_FIELD = 12;
 const KEYPAD_TEXT = 13;
 const KEYPAD_PARTS = 14;
 
-static g_LoginTries[MAX_PLAYERS];
-static g_EmailTries[MAX_PLAYERS];
-static g_EmailCode[MAX_PLAYERS];
-static bool:g_LoginPending[MAX_PLAYERS];
-static bool:g_RegistrationUnfinished[MAX_PLAYERS];
+static g_login_tries[MAX_PLAYERS];
+static g_email_tries[MAX_PLAYERS];
+static g_email_code[MAX_PLAYERS];
+static bool:g_login_pending[MAX_PLAYERS];
+static bool:g_registration_unfinished[MAX_PLAYERS];
 
-static g_KeypadMode[MAX_PLAYERS];
-static g_KeypadDigit[MAX_PLAYERS][KEYPAD_DIGITS];
-static PlayerText:g_KeypadTD[MAX_PLAYERS][KEYPAD_PARTS];
+static g_keypad_mode[MAX_PLAYERS];
+static g_keypad_digit[MAX_PLAYERS][KEYPAD_DIGITS];
+static PlayerText:g_keypad_td[MAX_PLAYERS][KEYPAD_PARTS];
 
 // ---------------------------------------------------------------- State
 
-stock Auth_Reset(playerid)
+stock AuthReset(playerid)
 {
-	g_LoginTries[playerid] = g_EmailCode[playerid] = 0;
-	g_LoginPending[playerid] = g_RegistrationUnfinished[playerid] = false;
-	g_KeypadMode[playerid] = KEYPAD_CLOSED;
+	g_login_tries[playerid] = g_email_code[playerid] = 0;
+	g_login_pending[playerid] = g_registration_unfinished[playerid] = false;
+	g_keypad_mode[playerid] = KEYPAD_CLOSED;
 }
 
-stock Auth_Begin(playerid)
+
+stock AuthBegin(playerid)
 {
-	g_LoginTries[playerid] = AUTH_MAX_TRIES;
-	g_LoginPending[playerid] = true;
+	g_login_tries[playerid] = AUTH_MAX_TRIES;
+	g_login_pending[playerid] = true;
 }
+
 
 // Called once the account has been loaded.
-stock Auth_Finish(playerid)
+stock AuthFinish(playerid)
 {
-	g_LoginTries[playerid] = 0;
-	g_LoginPending[playerid] = false;
+	g_login_tries[playerid] = 0;
+	g_login_pending[playerid] = false;
 }
 
-stock bool:Auth_IsPending(playerid)
+
+stock bool:AuthIsPending(playerid)
 {
-	return g_LoginPending[playerid];
+	return g_login_pending[playerid];
 }
+
 
 // Called when the character has been created: the account is kept from now on.
-stock Auth_RegistrationDone(playerid)
+stock AuthRegistrationDone(playerid)
 {
-	g_RegistrationUnfinished[playerid] = false;
+	g_registration_unfinished[playerid] = false;
 }
+
 
 // Deletes the account of a player who left before creating the character.
-stock Auth_DropUnfinished(playerid)
+stock AuthDropUnfinished(playerid)
 {
-	if (!g_RegistrationUnfinished[playerid]) return;
-	g_RegistrationUnfinished[playerid] = false;
+	if(!g_registration_unfinished[playerid])
+		return;
 
-	new query[64];
-	mysql_format(g_SQL, query, sizeof(query), "DELETE FROM members WHERE name='%e'", g_PlayerInfo[playerid][pName]);
-	mysql_tquery(g_SQL, query, "", "");
 
-	strdel(g_PlayerInfo[playerid][pass_hash], 0, 33);
-	strdel(g_PlayerInfo[playerid][pass_salt], 0, 6);
-	strdel(g_PlayerInfo[playerid][pass_bcrypt], 0, BCRYPT_HASH_LENGTH);
-	strdel(g_PlayerInfo[playerid][pName], 0, 24);
-	strdel(g_PlayerInfo[playerid][pCode], 0, 11);
-	strdel(g_PlayerInfo[playerid][pAuthCode], 0, 11);
-	strdel(g_PlayerInfo[playerid][pServerCode], 0, 11);
-	g_PlayerInfo[playerid][pID] = 0;
-	g_AccountLevel[playerid] = 0;
+	g_registration_unfinished[playerid] = false;
+
+	new query[70];
+
+	mysql_format(g_sql, query, sizeof query, "DELETE FROM `"TBL_MEMBERS"` WHERE `name` = '%e'", g_player_info[playerid][pi_name]);
+	mysql_tquery(g_sql, query, "", "");
+
+	strdel(g_player_info[playerid][pi_pass_hash], 0, 33);
+	strdel(g_player_info[playerid][pi_pass_salt], 0, 6);
+	strdel(g_player_info[playerid][pi_pass_bcrypt], 0, BCRYPT_HASH_LENGTH);
+	strdel(g_player_info[playerid][pi_name], 0, 24);
+	strdel(g_player_info[playerid][pi_code], 0, 11);
+	strdel(g_player_info[playerid][pi_auth_code], 0, 11);
+	strdel(g_player_info[playerid][pi_server_code], 0, 11);
+	g_player_info[playerid][pi_id] = 0;
+	g_account_level[playerid] = 0;
 }
+
 
 // ---------------------------------------------------------------- Password
 
-static stock Auth_GenerateSalt()
+static stock AuthGenerateSalt(salt[], size = sizeof salt)
 {
 	new const symbols[] =
 	{
-		'a', 'A', 'b', 'B', 'c', 'C', 'd', 'D', 'e', 'E', 'f', 'F', 'g', 'G', 'h', 'H', 'i', 'I', 'j', 'J' , 'k', 'K', 'l', 'L', 'm', 'M',
+		'a', 'A', 'b', 'B', 'c', 'C', 'd', 'D', 'e', 'E', 'f', 'F', 'g', 'G', 'h', 'H', 'i', 'I', 'j', 'J', 'k', 'K', 'l', 'L', 'm', 'M',
 		'n', 'N', 'o', 'O', 'p', 'P', 'r', 'R', 's', 'S', 't', 'T', 'u', 'U', 'v', 'V', 'w', 'W', 'x', 'X', 'y', 'Y', 'z', 'Z', '0', '1',
 		'2', '3', '4', '5', '6', '7', '8', '9'
 	};
 
-	new salt[6];
-	for (new i; i < 5; i++) salt[i] = symbols[random(sizeof(symbols))];
-	return salt;
+	for(new i = 0; i < size - 1; i++)
+		salt[i] = symbols[random(sizeof symbols)];
+
+
+	salt[size - 1] = EOS;
 }
+
 
 // md5(md5(salt) + md5(password)) in lower case, the same as on the forum.
 // The database holds bcrypt of this value; only accounts not converted yet are compared with it directly.
-static stock Auth_HashPassword(const salt[], const password[])
+static stock AuthHashPassword(const salt[], const password[], hash[], size = sizeof hash)
 {
-	new parts[65], hash[33];
-	format(parts, sizeof(parts), "%s%s", MD5_Hash(salt), MD5_Hash(password));
-	for (new i; parts[i]; i++) parts[i] = tolower(parts[i]);
+	new parts[2 * LEN_MD5_HASH - 1];
 
-	format(hash, sizeof(hash), "%s", MD5_Hash(parts));
-	for (new i; hash[i]; i++) hash[i] = tolower(hash[i]);
-	return hash;
+	format(parts, sizeof parts, "%s%s", MD5_Hash(salt), MD5_Hash(password));
+
+	StringToLower(parts);
+
+	format(hash, size, "%s", MD5_Hash(parts));
+	StringToLower(hash);
 }
 
-static stock bool:Auth_IsPasswordLengthValid(const password[])
+
+static stock bool:AuthIsPasswordLengthValid(const password[])
 {
 	new length = strlen(password);
+
 	return AUTH_PASSWORD_MIN <= length <= AUTH_PASSWORD_MAX;
 }
 
+
 // The first character is not checked.
-static stock bool:Auth_HasWrongLayout(const password[])
+static stock bool:AuthHasWrongLayout(const password[])
 {
-	for (new i = strlen(password); i > 0; --i)
+	for(new i = strlen(password); i > 0; --i)
 	{
-		switch (password[i])
+		switch(password[i])
 		{
-			case 'А'..'Я', 'а'..'я', ' ': return true;
+			case 'А'..'Я', 'а'..'я', ' ':
+				return true;
 		}
 	}
+
 	return false;
 }
+
 
 // Only for new passwords: the forum changes & < > " ' $ ! \ before hashing, so such a password would not work there.
 // The sites check the same: Param::isPasswordValid and isGamePassword.
-static stock bool:Auth_HasForbiddenSymbol(const password[])
+static stock bool:AuthHasForbiddenSymbol(const password[])
 {
-	for (new i; password[i]; i++)
+	for(new i = 0; password[i]; i++)
 	{
-		switch (password[i])
+		switch(password[i])
 		{
-			case '&', '<', '>', '"', '\'', '$', '!', '\\': return true;
-			case '#', '%', '('..';', '=', '?'..'[', ']'..'~': continue;
-			default: return true;
+			case '&', '<', '>', '"', '\'', '$', '!', '\\':
+				return true;
+
+			case '#', '%', '('..';', '=', '?'..'[', ']'..'~':
+				continue;
+
+			default:
+				return true;
 		}
 	}
+
 	return false;
 }
 
+
 // ---------------------------------------------------------------- Dialogs
 
-stock Auth_ShowLogin(playerid)
+stock AuthShowLogin(playerid)
 {
-	new caption[41], text[162];
-	format(caption, sizeof(caption), "Авторизация | попыток {ae433d}%i", g_LoginTries[playerid]);
-	format(text, sizeof(text),
+	new
+		caption[41],
+		text[162];
+
+	format(caption, sizeof caption, "Авторизация | попыток {ae433d}%i", g_login_tries[playerid]);
+	format(text, sizeof text,
 		"Добро пожаловать на сервер RakNet\n\
 		Этот аккаунт зарегистрирован\n\n\
 		Логин: %s\n\
-		Введите пароль:", g_PlayerInfo[playerid][pName]);
+		Введите пароль:", g_player_info[playerid][pi_name]);
 	Dialog_Open(playerid, Dialog:Login, DIALOG_STYLE_PASSWORD, caption, text, "Войти", "Отмена");
 }
 
-static stock Auth_ShowRegister(playerid)
+
+static stock AuthShowRegister(playerid)
 {
 	new text[330];
-	format(text, sizeof(text),
+
+	format(text, sizeof text,
 		"Добро пожаловать на сервер RakNet\n\
 		Этот аккаунт не зарегистрирован\n\n\
 		Логин: %s\n\
@@ -189,229 +223,337 @@ static stock Auth_ShowRegister(playerid)
 		Примечания:\n\
 		- Пароль чувствительный к регистру\n\
 		- Длина пароля от 6 до 24 символов\n\
-		- Нельзя использовать пробел и знаки & < > \" ' $ ! \\\n", g_PlayerInfo[playerid][pName]);
+		- Нельзя использовать пробел и знаки & < > \" ' $ ! \\\n", g_player_info[playerid][pi_name]);
 	Dialog_Open(playerid, Dialog:Register, DIALOG_STYLE_INPUT, "Регистрация", text, "Далее", "Отмена");
 }
 
-static stock Auth_ShowEmail(playerid)
+
+static stock AuthShowEmail(playerid)
 {
 	Dialog_Open(playerid, Dialog:Email, DIALOG_STYLE_INPUT, "Электронная почта",
 		"Введите адрес вашей Электронной почты\nТаким образом вы подтверждайте владение аккаунтом\nЕсли вы потеряйте доступ мы сможем помочь вам\nНа Email адрес будет выслан код подтверждения", "Отправить", "");
 }
 
-static stock Auth_ShowEmailCode(playerid)
+
+static stock AuthShowEmailCode(playerid)
 {
 	Dialog_Open(playerid, Dialog:EmailCode, DIALOG_STYLE_INPUT, "Подтверждение Email",
-		"На указанный Email отправлено письмо с коротким номером\nВведите его в поле ниже\n\nЧтобы свернуть игру используйте кнопки ALT + TAB\n\nЕсли сообщение не пришло подождите пару минут","Далее","");
+		"На указанный Email отправлено письмо с коротким номером\nВведите его в поле ниже\n\nЧтобы свернуть игру используйте кнопки ALT + TAB\n\nЕсли сообщение не пришло подождите пару минут", "Далее", "");
 }
 
-static stock Auth_Leave(playerid)
+
+static stock AuthLeave(playerid)
 {
-	SendClientMessage(playerid, COLOR_NEON_STAGE_3, " * Для выхода из игры используйте /q(uit)");
-	Kick_R(playerid, KICK_SILENT);
+	SendClientMessage(playerid, COLOR_DANGER, " * Для выхода из игры используйте /q(uit)");
+	KickPlayer(playerid, KICK_SILENT);
 }
 
-static stock Auth_FailLogin(playerid, const reason[])
+
+static stock AuthFailLogin(playerid, const reason[])
 {
-	if (--g_LoginTries[playerid] == 0)
+	if(--g_login_tries[playerid] == 0)
 	{
-		if (g_Kicktime[playerid] == -1) Kick_R(playerid, KICK_SILENT);
+		if(g_kick_timer[playerid] == -1)
+			KickPlayer(playerid, KICK_SILENT);
+
 		return;
 	}
-	Auth_ShowLogin(playerid);
-	SendClientMessage(playerid, COLOR_NEON_STAGE_3, reason);
-	SendClientMessage(playerid, COLOR_NEON_STAGE_3, "[!] Убедитесь что выключен 'Caps Lock' и повторите ввод заново");
+
+
+	AuthShowLogin(playerid);
+	SendClientMessage(playerid, COLOR_DANGER, reason);
+	SendClientMessage(playerid, COLOR_DANGER, "[!] Убедитесь что выключен 'Caps Lock' и повторите ввод заново");
 }
 
-static stock Auth_FailEmail(playerid, colour, const reason[])
+
+static stock AuthFailEmail(playerid, colour, const reason[])
 {
 	SendClientMessage(playerid, colour, reason);
-	if (--g_EmailTries[playerid] == 0)
+
+	if(--g_email_tries[playerid] == 0)
 	{
 		SendClientMessage(playerid, COLOR_WARNING, "Вы исчерпали лимит попыток");
-		Auth_Leave(playerid);
+		AuthLeave(playerid);
+
 		return;
 	}
-	Auth_ShowEmail(playerid);
+
+
+	AuthShowEmail(playerid);
 }
+
 
 DialogResponse:Login(playerid, response, listitem, inputtext[])
 {
-	if (!response)
+	if(!response)
 	{
-		if (g_Kicktime[playerid] == -1) Auth_Leave(playerid);
+		if(g_kick_timer[playerid] == -1)
+			AuthLeave(playerid);
+
 		return 1;
 	}
-	if (!Auth_IsPasswordLengthValid(inputtext))
+
+
+	if(!AuthIsPasswordLengthValid(inputtext))
 	{
-		Auth_FailLogin(playerid, "[!] Пароль не верный");
+		AuthFailLogin(playerid, "[!] Пароль не верный");
+
 		return 1;
 	}
-	if (Auth_HasWrongLayout(inputtext))
+
+
+	if(AuthHasWrongLayout(inputtext))
 	{
-		Auth_FailLogin(playerid, "[!] Смените раскладку клавиатуры");
+		AuthFailLogin(playerid, "[!] Смените раскладку клавиатуры");
+
 		return 1;
 	}
-	new hash[33];
-	hash = Auth_HashPassword(g_PlayerInfo[playerid][pass_salt], inputtext);
-	if (g_PlayerInfo[playerid][pass_bcrypt][0])
+
+
+	new hash[LEN_MD5_HASH];
+
+	AuthHashPassword(g_player_info[playerid][pi_pass_salt], inputtext, hash);
+
+	if(g_player_info[playerid][pi_pass_bcrypt][0] != EOS)
 	{
-		bcrypt_verify(playerid, "OnPasswordChecked", hash, g_PlayerInfo[playerid][pass_bcrypt], "i", _:Session_Get(playerid));
+		bcrypt_verify(playerid, "OnPasswordChecked", hash, g_player_info[playerid][pi_pass_bcrypt], "i", _:SessionGet(playerid));
+
 		return 1;
 	}
-	if (strlen(g_PlayerInfo[playerid][pass_hash]) != 32 || strcmp(hash, g_PlayerInfo[playerid][pass_hash], true) != 0)
+
+
+	if(strlen(g_player_info[playerid][pi_pass_hash]) != 32 || strcmp(hash, g_player_info[playerid][pi_pass_hash], true) != 0)
 	{
-		Auth_FailLogin(playerid, "[!] Пароль не верный");
+		AuthFailLogin(playerid, "[!] Пароль не верный");
+
 		return 1;
 	}
-	bcrypt_hash(playerid, "OnPasswordUpgraded", hash, BCRYPT_COST, "i", g_PlayerInfo[playerid][pID]);
-	Auth_PasswordAccepted(playerid);
+
+
+	bcrypt_hash(playerid, "OnPasswordUpgraded", hash, BCRYPT_COST, "i", g_player_info[playerid][pi_id]);
+	AuthPasswordAccepted(playerid);
+
+
 	return 1;
 }
 
-static stock Auth_PasswordAccepted(playerid)
+
+static stock AuthPasswordAccepted(playerid)
 {
-	if (strlen(g_PlayerInfo[playerid][pCode]) < AUTH_CODE_MIN)
+	if(strlen(g_player_info[playerid][pi_code]) < AUTH_CODE_MIN)
 	{
-		Account_Load(playerid);
+		AccountLoad(playerid);
+
 		return;
 	}
-	new query[120];
-	format(query, sizeof(query), "SELECT ip FROM smember_log WHERE userid=%i ORDER BY id DESC LIMIT 0,1", g_PlayerInfo[playerid][pID]);
-	mysql_tquery(g_SQL, query, "SelectPass", "iii", g_PlayerInfo[playerid][pID], playerid, _:Session_Get(playerid));
+
+
+	new query[130];
+
+	format(query, sizeof query, "SELECT `ip` FROM `"TBL_SMEMBER_LOG"` WHERE `userid` = '%i' ORDER BY `id` DESC LIMIT 1", g_player_info[playerid][pi_id]);
+	mysql_tquery(g_sql, query, "OnLastIpLoaded", "iii", g_player_info[playerid][pi_id], playerid, _:SessionGet(playerid));
 }
+
 
 DialogResponse:Register(playerid, response, listitem, inputtext[])
 {
-	if (!response && g_Kicktime[playerid] == -1)
+	if(!response && g_kick_timer[playerid] == -1)
 	{
-		Auth_Leave(playerid);
+		AuthLeave(playerid);
+
 		return 1;
 	}
-	if (!Auth_IsPasswordLengthValid(inputtext))
+
+
+	if(!AuthIsPasswordLengthValid(inputtext))
 	{
-		Auth_ShowRegister(playerid);
+		AuthShowRegister(playerid);
+
 		return 1;
 	}
-	if (Auth_HasWrongLayout(inputtext))
+
+
+	if(AuthHasWrongLayout(inputtext))
 	{
 		Dialog_Open(playerid, Dialog:Register, DIALOG_STYLE_MSGBOX, "Ошибка", "Смените раскладку клавиатуры с русского на английский", "Отмена", "");
+
 		return 1;
 	}
-	if (Auth_HasForbiddenSymbol(inputtext))
+
+
+	if(AuthHasForbiddenSymbol(inputtext))
 	{
 		Dialog_Open(playerid, Dialog:Register, DIALOG_STYLE_MSGBOX, "Ошибка",
 			"Пароль может состоять только из латинских букв, цифр и знаков\n\
 			Нельзя использовать пробел и знаки & < > \" ' $ ! \\", "Назад", "");
+
 		return 1;
 	}
 
-	strmid(g_PlayerInfo[playerid][pass_salt], Auth_GenerateSalt(), 0, 6, 6);
-	bcrypt_hash(playerid, "OnPasswordHashed", Auth_HashPassword(g_PlayerInfo[playerid][pass_salt], inputtext), BCRYPT_COST, "i", _:Session_Get(playerid));
+
+	new hash[LEN_MD5_HASH];
+
+	AuthGenerateSalt(g_player_info[playerid][pi_pass_salt], LEN_PASS_SALT);
+	AuthHashPassword(g_player_info[playerid][pi_pass_salt], inputtext, hash);
+	bcrypt_hash(playerid, "OnPasswordHashed", hash, BCRYPT_COST, "i", _:SessionGet(playerid));
+
+
 	return 1;
 }
+
 
 DialogResponse:Email(playerid, response, listitem, inputtext[])
 {
-	if (!response && g_Kicktime[playerid] == -1)
+	if(!response && g_kick_timer[playerid] == -1)
 	{
-		g_EmailTries[playerid] = 0;
-		Auth_Leave(playerid);
-		return 1;
-	}
-	if (!validmail(inputtext))
-	{
-		Auth_FailEmail(playerid, COLOR_NEON_STAGE_3, "[!] Не корректно введена почта | Пример: example@example.ru");
+		g_email_tries[playerid] = 0;
+		AuthLeave(playerid);
+
 		return 1;
 	}
 
-	new query[140];
-	mysql_format(g_SQL, query, sizeof(query), "SELECT * FROM members WHERE email='%e' LIMIT 0,1", inputtext);
-	mysql_tquery(g_SQL, query, "EmailDetect", "isi", playerid, inputtext, _:Session_Get(playerid));
+
+	if(!IsValidMail(inputtext))
+	{
+		AuthFailEmail(playerid, COLOR_DANGER, "[!] Не корректно введена почта | Пример: example@example.ru");
+
+		return 1;
+	}
+
+
+	new query[144];
+
+	mysql_format(g_sql, query, sizeof query, "SELECT * FROM `"TBL_MEMBERS"` WHERE `email` = '%e' LIMIT 1", inputtext);
+	mysql_tquery(g_sql, query, "OnEmailChecked", "isi", playerid, inputtext, _:SessionGet(playerid));
+
+
 	return 1;
 }
+
 
 DialogResponse:EmailCode(playerid, response, listitem, inputtext[])
 {
-	if (!response && g_Kicktime[playerid] == -1)
+	if(!response && g_kick_timer[playerid] == -1)
 	{
-		Auth_Leave(playerid);
+		AuthLeave(playerid);
+
 		return 1;
 	}
-	if (!strlen(inputtext))
+
+
+	if(inputtext[0] == EOS)
 	{
-		Auth_ShowEmailCode(playerid);
+		AuthShowEmailCode(playerid);
+
 		return 1;
 	}
-	if (g_EmailCode[playerid] != strval(inputtext))
+
+
+	if(g_email_code[playerid] != strval(inputtext))
 	{
-		Auth_Leave(playerid);
+		AuthLeave(playerid);
+
 		return 1;
 	}
-	g_EmailCode[playerid] = 0;
-	Auth_ShowLogin(playerid);
+
+
+	g_email_code[playerid] = 0;
+	AuthShowLogin(playerid);
+
+
 	return 1;
 }
+
 
 // ---------------------------------------------------------------- Password callbacks
 
 // The plugin passes no hashid to bcrypt_hash callbacks, although samp_bcrypt.inc says it does.
 
 // PHP before 7 knows only the $2y$ name of this format.
-static stock Auth_ReadBcrypt()
+static stock AuthReadBcrypt(hash[], size = sizeof hash)
 {
-	new hash[BCRYPT_HASH_LENGTH];
-	bcrypt_get_hash(hash);
+	bcrypt_get_hash(hash, size);
 	hash[2] = 'y';
-	return hash;
 }
+
 
 public OnPasswordChecked(playerid, bool:success, SessionToken:session)
 {
-	if (!Session_IsValid(playerid, session)) return 1;
+	if(!SessionIsValid(playerid, session))
+		return 1;
 
-	if (success) Auth_PasswordAccepted(playerid);
-	else Auth_FailLogin(playerid, "[!] Пароль не верный");
+
+	if(success)
+		AuthPasswordAccepted(playerid);
+	else
+		AuthFailLogin(playerid, "[!] Пароль не верный");
+
+
 	return 1;
 }
+
 
 // Registration: the account is created once the password has been hashed.
 public OnPasswordHashed(playerid, SessionToken:session)
 {
-	if (!Session_IsValid(playerid, session)) return 1;
+	if(!SessionIsValid(playerid, session))
+		return 1;
 
-	strmid(g_PlayerInfo[playerid][pass_bcrypt], Auth_ReadBcrypt(), 0, BCRYPT_HASH_LENGTH, BCRYPT_HASH_LENGTH);
-	GetPlayerIp(playerid, g_PlayerInfo[playerid][pIP], 16);
 
-	Account_Create(playerid);
-	g_RegistrationUnfinished[playerid] = true;
-	g_EmailTries[playerid] = AUTH_MAX_TRIES;
-	Auth_ShowEmail(playerid);
+	AuthReadBcrypt(g_player_info[playerid][pi_pass_bcrypt], BCRYPT_HASH_LENGTH);
+	GetPlayerIp(playerid, g_player_info[playerid][pi_ip], 16);
+
+	AccountCreate(playerid);
+	g_registration_unfinished[playerid] = true;
+	g_email_tries[playerid] = AUTH_MAX_TRIES;
+	AuthShowEmail(playerid);
+
+
 	return 1;
 }
+
 
 // Saves bcrypt for an account that had only MD5. Works by account, so the player may have left already.
 public OnPasswordUpgraded(playerid, account)
 {
-	new query[170];
-	mysql_format(g_SQL, query, sizeof(query), "UPDATE members SET members_pass_bcrypt='%e' WHERE member_id=%i AND members_pass_bcrypt=''", Auth_ReadBcrypt(), account);
-	mysql_tquery(g_SQL, query, "", "");
+	new
+		query[186],
+		hash[BCRYPT_HASH_LENGTH];
+
+	AuthReadBcrypt(hash);
+	mysql_format(
+		g_sql,
+		query,
+		sizeof query,
+		"UPDATE `"TBL_MEMBERS"` \
+			SET `members_pass_bcrypt` = '%e' \
+			WHERE `member_id` = '%i' \
+			AND `members_pass_bcrypt` = ''",
+		hash,
+		account
+	);
+	mysql_tquery(g_sql, query, "", "");
+
 	return 1;
 }
+
 
 // ---------------------------------------------------------------- Code keypad
 
 // Marks the textdraws as not created. Needed before the first player connects.
-stock Auth_InitKeypad(playerid)
+stock AuthInitKeypad(playerid)
 {
-	for (new i; i < KEYPAD_PARTS; i++) g_KeypadTD[playerid][i] = PlayerText:INVALID_TEXT_DRAW;
+	for(new i = 0; i < KEYPAD_PARTS; i++)
+		g_keypad_td[playerid][i] = PlayerText:INVALID_TEXT_DRAW;
 }
 
-static stock Auth_StyleKeypadPart(playerid, part, Float:letterX, Float:letterY, Float:sizeX, Float:sizeY, colour, box, font)
+
+static stock AuthStyleKeypadPart(playerid, part, Float:letterX, Float:letterY, Float:size_x, Float:size_y, colour, box, font)
 {
-	new PlayerText:td = g_KeypadTD[playerid][part];
+	new PlayerText:td = g_keypad_td[playerid][part];
+
 	PlayerTextDrawLetterSize(playerid, td, letterX, letterY);
-	PlayerTextDrawTextSize(playerid, td, sizeX, sizeY);
+	PlayerTextDrawTextSize(playerid, td, size_x, size_y);
 	PlayerTextDrawAlignment(playerid, td, TEXT_DRAW_ALIGN:2);
 	PlayerTextDrawColour(playerid, td, colour);
 	PlayerTextDrawUseBox(playerid, td, true);
@@ -421,10 +563,11 @@ static stock Auth_StyleKeypadPart(playerid, part, Float:letterX, Float:letterY, 
 	PlayerTextDrawFont(playerid, td, TEXT_DRAW_FONT:font);
 }
 
+
 // Creation order matters: textdraws created later are drawn on top.
-stock Auth_CreateKeypad(playerid)
+stock AuthCreateKeypad(playerid)
 {
-	static const Float:digits[KEYPAD_DIGITS][2] =
+	static const Float:digits[KEYPAD_DIGITS][LEN_KEYPAD_DIGIT] =
 	{
 		{292.666809, 260.503753}, {320.666870, 260.503753}, {348.333404, 260.503753},
 		{292.666809, 289.222290}, {320.666870, 289.222290}, {348.333404, 289.222290},
@@ -432,27 +575,29 @@ stock Auth_CreateKeypad(playerid)
 		{320.666870, 348.733154}
 	};
 
-	g_KeypadTD[playerid][KEYPAD_BACKGROUND] = CreatePlayerTextDraw(playerid, 319.999816, 217.618606, "_");
-	Auth_StyleKeypadPart(playerid, KEYPAD_BACKGROUND, 0.013665, 20.611402, 278.666503, -104.533378, 0, BOX_COLOR_GLOBAL_2, 0);
+	g_keypad_td[playerid][KEYPAD_BACKGROUND] = CreatePlayerTextDraw(playerid, 319.999816, 217.618606, "_");
+	AuthStyleKeypadPart(playerid, KEYPAD_BACKGROUND, 0.013665, 20.611402, 278.666503, -104.533378, 0, BOX_COLOR_GLOBAL_2, 0);
 
-	for (new i; i < KEYPAD_DIGITS; i++)
+	for(new i = 0; i < KEYPAD_DIGITS; i++)
 	{
-		g_KeypadTD[playerid][i] = CreatePlayerTextDraw(playerid, digits[i][0], digits[i][1], "_");
-		Auth_StyleKeypadPart(playerid, i, 0.344999, 2.562370, 21.0, 23.229631, -1, BOX_COLOR_ON_OVER_GLOBAL, 2);
-		PlayerTextDrawSetProportional(playerid, g_KeypadTD[playerid][i], true);
-		PlayerTextDrawSetSelectable(playerid, g_KeypadTD[playerid][i], true);
+		g_keypad_td[playerid][i] = CreatePlayerTextDraw(playerid, digits[i][0], digits[i][1], "_");
+		AuthStyleKeypadPart(playerid, i, 0.344999, 2.562370, 21.0, 23.229631, -1, BOX_COLOR_ON_OVER_GLOBAL, 2);
+		PlayerTextDrawSetProportional(playerid, g_keypad_td[playerid][i], true);
+		PlayerTextDrawSetSelectable(playerid, g_keypad_td[playerid][i], true);
 	}
 
-	g_KeypadTD[playerid][KEYPAD_OK] = CreatePlayerTextDraw(playerid, 321.000274, 382.088867, "OK");
-	Auth_StyleKeypadPart(playerid, KEYPAD_OK, 0.220666, 1.102222, 10.0, 77.985183, -1, BOX_COLOR_ON_OVER_GLOBAL, 2);
-	PlayerTextDrawSetProportional(playerid, g_KeypadTD[playerid][KEYPAD_OK], true);
-	PlayerTextDrawSetSelectable(playerid, g_KeypadTD[playerid][KEYPAD_OK], true);
 
-	g_KeypadTD[playerid][KEYPAD_FIELD] = CreatePlayerTextDraw(playerid, 320.333435, 229.233337, "_");
-	Auth_StyleKeypadPart(playerid, KEYPAD_FIELD, 0.057666, 2.294197, 250.333358, 78.814888, 0, BOX_COLOR_ON_OVER_GLOBAL, 0);
+	g_keypad_td[playerid][KEYPAD_OK] = CreatePlayerTextDraw(playerid, 321.000274, 382.088867, "OK");
+	AuthStyleKeypadPart(playerid, KEYPAD_OK, 0.220666, 1.102222, 10.0, 77.985183, -1, BOX_COLOR_ON_OVER_GLOBAL, 2);
+	PlayerTextDrawSetProportional(playerid, g_keypad_td[playerid][KEYPAD_OK], true);
+	PlayerTextDrawSetSelectable(playerid, g_keypad_td[playerid][KEYPAD_OK], true);
+
+	g_keypad_td[playerid][KEYPAD_FIELD] = CreatePlayerTextDraw(playerid, 320.333435, 229.233337, "_");
+	AuthStyleKeypadPart(playerid, KEYPAD_FIELD, 0.057666, 2.294197, 250.333358, 78.814888, 0, BOX_COLOR_ON_OVER_GLOBAL, 0);
 
 	new PlayerText:td = CreatePlayerTextDraw(playerid, 320.666595, 231.051895, "_");
-	g_KeypadTD[playerid][KEYPAD_TEXT] = td;
+
+	g_keypad_td[playerid][KEYPAD_TEXT] = td;
 	PlayerTextDrawLetterSize(playerid, td, 0.277666, 1.749333);
 	PlayerTextDrawAlignment(playerid, td, TEXT_DRAW_ALIGN:2);
 	PlayerTextDrawColour(playerid, td, -1);
@@ -462,203 +607,293 @@ stock Auth_CreateKeypad(playerid)
 	PlayerTextDrawSetProportional(playerid, td, true);
 }
 
-stock Auth_DestroyKeypad(playerid)
+
+stock AuthDestroyKeypad(playerid)
 {
-	for (new i; i < KEYPAD_PARTS; i++) PlayerTextDrawDestroy(playerid, g_KeypadTD[playerid][i]);
-	Auth_InitKeypad(playerid);
+	for(new i = 0; i < KEYPAD_PARTS; i++)
+		PlayerTextDrawDestroy(playerid, g_keypad_td[playerid][i]);
+
+
+	AuthInitKeypad(playerid);
 }
 
+
 // Shows the keypad with the digits in random order.
-static stock Auth_OpenKeypad(playerid, keypad)
+static stock AuthOpenKeypad(playerid, keypad)
 {
 	new digits[KEYPAD_DIGITS] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9};
-	for (new i, other, digit; i < KEYPAD_DIGITS; i++)
+
+	for(new i, other, digit; i < KEYPAD_DIGITS; i++)
 	{
-		while ((other = random(KEYPAD_DIGITS)) == i) {}
+		while((other = random(KEYPAD_DIGITS)) == i)
+		{
+		}
+
+
 		digit = digits[i];
 		digits[i] = digits[other];
 		digits[other] = digit;
 	}
 
-	for (new i; i < KEYPAD_PARTS; i++)
+
+	for(new i = 0; i < KEYPAD_PARTS; i++)
 	{
-		if (i < KEYPAD_DIGITS)
+		if(i < KEYPAD_DIGITS)
 		{
-			g_KeypadDigit[playerid][i] = digits[i];
-			PlayerTextDrawSetString(playerid, g_KeypadTD[playerid][i], "%i", digits[i]);
+			g_keypad_digit[playerid][i] = digits[i];
+			PlayerTextDrawSetString(playerid, g_keypad_td[playerid][i], "%i", digits[i]);
 		}
-		PlayerTextDrawShow(playerid, g_KeypadTD[playerid][i]);
+
+
+		PlayerTextDrawShow(playerid, g_keypad_td[playerid][i]);
 	}
-	g_KeypadMode[playerid] = keypad;
+
+
+	g_keypad_mode[playerid] = keypad;
 	SelectTextDraw(playerid, SLOT_HIGHLIGHT);
 }
 
-static stock Auth_CloseKeypad(playerid)
+
+static stock AuthCloseKeypad(playerid)
 {
-	strdel(g_PlayerInfo[playerid][pAuthCode], 0, 11);
-	strdel(g_PlayerInfo[playerid][pServerCode], 0, 11);
+	strdel(g_player_info[playerid][pi_auth_code], 0, 11);
+	strdel(g_player_info[playerid][pi_server_code], 0, 11);
 	// Must be cleared first: CancelSelectTextDraw reports a click on "nothing".
-	g_KeypadMode[playerid] = KEYPAD_CLOSED;
+	g_keypad_mode[playerid] = KEYPAD_CLOSED;
 	CancelSelectTextDraw(playerid);
-	for (new i; i < KEYPAD_PARTS; i++) PlayerTextDrawHide(playerid, g_KeypadTD[playerid][i]);
+
+	for(new i = 0; i < KEYPAD_PARTS; i++)
+		PlayerTextDrawHide(playerid, g_keypad_td[playerid][i]);
 }
 
-stock bool:Auth_IsKeypadOpen(playerid)
+
+stock bool:AuthIsKeypadOpen(playerid)
 {
-	return g_KeypadMode[playerid] != KEYPAD_CLOSED;
+	return g_keypad_mode[playerid] != KEYPAD_CLOSED;
 }
+
 
 // Opens the keypad from the settings menu.
-stock Auth_ChangeCode(playerid)
+stock AuthChangeCode(playerid)
 {
-	Auth_OpenKeypad(playerid, KEYPAD_SETUP);
+	AuthOpenKeypad(playerid, KEYPAD_SETUP);
 }
+
 
 // Esc: leaving the sign-in keypad means leaving the server.
-stock Auth_OnKeypadEscape(playerid)
+stock AuthOnKeypadEscape(playerid)
 {
-	new keypad = g_KeypadMode[playerid];
-	Auth_CloseKeypad(playerid);
-	if (keypad == KEYPAD_LOGIN) Kick_R(playerid, KICK_SILENT);
+	new keypad = g_keypad_mode[playerid];
+
+	AuthCloseKeypad(playerid);
+
+	if(keypad == KEYPAD_LOGIN)
+		KickPlayer(playerid, KICK_SILENT);
 }
 
-static stock Auth_SaveCode(playerid)
+
+static stock AuthSaveCode(playerid)
 {
-	g_FloodTickPASS[playerid] = g_Unix + AUTH_CODE_COOLDOWN;
+	g_flood_tick_pass[playerid] = g_unix + AUTH_CODE_COOLDOWN;
 
-	new query[69];
-	mysql_format(g_SQL, query, sizeof(query), "UPDATE members SET code='%e' WHERE member_id=%i", g_PlayerInfo[playerid][pAuthCode], g_PlayerInfo[playerid][pID]);
-	mysql_tquery(g_SQL, query, "", "");
-	strmid(g_PlayerInfo[playerid][pCode], g_PlayerInfo[playerid][pAuthCode], 0, strlen(g_PlayerInfo[playerid][pAuthCode]), 11);
+	new query[81];
 
-	SendClientMessage(playerid, COLOR_NEON_STAGE_1, "[-] Пароль безопастности: %s", g_PlayerInfo[playerid][pCode]);
-	SendClientMessage(playerid, COLOR_NEON_STAGE_1, "[-] Пароль успешно установлен | Нажмите F8 чтобы сделать скриншот экрана");
-	SendClientMessage(playerid, COLOR_NEON_STAGE_1, "[-] Для доступа в настройки, на сайте, используйте этот пароль");
-	SendClientMessage(playerid, COLOR_NEON_STAGE_1, "[-] Для доступа на сервер, при смене IP, используйте этот пароль");
-	SendClientMessage(playerid, COLOR_NEON_STAGE_1, "[-] Забыли пароль, его можно восстановить на сайте raknet.ru");
+	mysql_format(
+		g_sql,
+		query,
+		sizeof query,
+		"UPDATE `"TBL_MEMBERS"` SET `code` = '%e' WHERE `member_id` = '%i'",
+		g_player_info[playerid][pi_auth_code],
+		g_player_info[playerid][pi_id]
+	);
+	mysql_tquery(g_sql, query, "", "");
+	strmid(g_player_info[playerid][pi_code], g_player_info[playerid][pi_auth_code], 0, strlen(g_player_info[playerid][pi_auth_code]), 11);
+
+	SendClientMessage(playerid, COLOR_SUCCESS, "[-] Пароль безопастности: %s", g_player_info[playerid][pi_code]);
+	SendClientMessage(playerid, COLOR_SUCCESS, "[-] Пароль успешно установлен | Нажмите F8 чтобы сделать скриншот экрана");
+	SendClientMessage(playerid, COLOR_SUCCESS, "[-] Для доступа в настройки, на сайте, используйте этот пароль");
+	SendClientMessage(playerid, COLOR_SUCCESS, "[-] Для доступа на сервер, при смене IP, используйте этот пароль");
+	SendClientMessage(playerid, COLOR_SUCCESS, "[-] Забыли пароль, его можно восстановить на сайте raknet.ru");
 }
+
 
 // Returns false when the textdraw is not a keypad button.
-stock bool:Auth_OnKeypadClick(playerid, PlayerText:clicked)
+stock bool:AuthOnKeypadClick(playerid, PlayerText:clicked)
 {
-	for (new i; i < KEYPAD_DIGITS; i++)
+	for(new i = 0; i < KEYPAD_DIGITS; i++)
 	{
-		if (clicked != g_KeypadTD[playerid][i]) continue;
+		if(clicked != g_keypad_td[playerid][i])
+			continue;
 
-		new text[11];
-		format(text, sizeof(text), "%s%i", g_PlayerInfo[playerid][pAuthCode], g_KeypadDigit[playerid][i]);
-		strmid(g_PlayerInfo[playerid][pAuthCode], text, 0, strlen(text), 11);
-		format(text, sizeof(text), "%sX", g_PlayerInfo[playerid][pServerCode]);
-		strmid(g_PlayerInfo[playerid][pServerCode], text, 0, strlen(text), 11);
 
-		PlayerTextDrawSetString(playerid, g_KeypadTD[playerid][KEYPAD_TEXT], "%s", g_PlayerInfo[playerid][pServerCode]);
+		new text[LEN_CODE];
+
+		format(text, sizeof text, "%s%i", g_player_info[playerid][pi_auth_code], g_keypad_digit[playerid][i]);
+		strmid(g_player_info[playerid][pi_auth_code], text, 0, strlen(text), 11);
+		format(text, sizeof text, "%sX", g_player_info[playerid][pi_server_code]);
+		strmid(g_player_info[playerid][pi_server_code], text, 0, strlen(text), 11);
+
+		PlayerTextDrawSetString(playerid, g_keypad_td[playerid][KEYPAD_TEXT], "%s", g_player_info[playerid][pi_server_code]);
 		PlayerPlaySound(playerid, 17803, 0.0, 0.0, 0.0);
+
+
 		return true;
 	}
-	if (clicked != g_KeypadTD[playerid][KEYPAD_OK]) return false;
 
-	if (g_KeypadMode[playerid] == KEYPAD_LOGIN)
+
+	if(clicked != g_keypad_td[playerid][KEYPAD_OK])
+		return false;
+
+
+	if(g_keypad_mode[playerid] == KEYPAD_LOGIN)
 	{
-		new bool:correct = strlen(g_PlayerInfo[playerid][pAuthCode]) >= AUTH_CODE_MIN
-			&& strcmp(g_PlayerInfo[playerid][pAuthCode], g_PlayerInfo[playerid][pCode], true) == 0;
-		Auth_CloseKeypad(playerid);
-		if (correct)
+		new bool:correct = strlen(g_player_info[playerid][pi_auth_code]) >= AUTH_CODE_MIN
+			&& strcmp(g_player_info[playerid][pi_auth_code], g_player_info[playerid][pi_code], true) == 0;
+
+		AuthCloseKeypad(playerid);
+
+		if(correct)
 		{
 			Dialog_Hide(playerid);
-			Account_Load(playerid);
+			AccountLoad(playerid);
 			PlayerPlaySound(playerid, 17803, 0.0, 0.0, 0.0);
 		}
-		else Kick_R(playerid, KICK_SILENT);
+		else
+			KickPlayer(playerid, KICK_SILENT);
 	}
-	else if (g_KeypadMode[playerid] == KEYPAD_SETUP)
+
+	else if(g_keypad_mode[playerid] == KEYPAD_SETUP)
 	{
-		if (validcode(g_PlayerInfo[playerid][pAuthCode])) Auth_SaveCode(playerid);
-		Auth_CloseKeypad(playerid);
+		if(IsValidCode(g_player_info[playerid][pi_auth_code]))
+			AuthSaveCode(playerid);
+
+
+		AuthCloseKeypad(playerid);
 	}
+
+
 	return true;
 }
+
 
 // ---------------------------------------------------------------- Database callbacks
 
 // Finds out whether the name is registered.
-public OnPlayerRequestDetect(playername[], playerid, SessionToken:session)
+public OnAccountFound(playername[], playerid, SessionToken:session)
 {
-	if (!Session_IsValid(playerid, session)) return 1;
+	if(!SessionIsValid(playerid, session))
+		return 1;
+
 
 	new name[MAX_PLAYER_NAME];
-	GetPlayerName(playerid, name, sizeof(name));
-	if (strcmp(playername, name, true) != 0) return 1;
 
-	new rows;
-	cache_get_row_count(rows);
-	if (!rows)
+	GetPlayerName(playerid, name, sizeof name);
+
+	if(strcmp(playername, name, true) != 0)
+		return 1;
+
+
+	if(cache_num_rows() == 0)
 	{
-		g_LoginPending[playerid] = false;
-		Auth_ShowRegister(playerid);
+		g_login_pending[playerid] = false;
+		AuthShowRegister(playerid);
+
 		return 1;
 	}
 
-	g_PlayerInfo[playerid][pID] = Cache_GetInt(0, "member_id");
-	g_AccountLevel[playerid] = Cache_GetInt(0, "Admin");
-	cache_get_value_name(0, "members_pass_hash", g_PlayerInfo[playerid][pass_hash], 33);
-	cache_get_value_name(0, "members_pass_salt", g_PlayerInfo[playerid][pass_salt], 6);
-	cache_get_value_name(0, "members_pass_bcrypt", g_PlayerInfo[playerid][pass_bcrypt], BCRYPT_HASH_LENGTH);
-	cache_get_value_name(0, "code", g_PlayerInfo[playerid][pCode], 11);
+
+	g_player_info[playerid][pi_id] = CacheGetInt(0, "member_id");
+	g_account_level[playerid] = CacheGetInt(0, "Admin");
+	cache_get_value_name(0, "members_pass_hash", g_player_info[playerid][pi_pass_hash], 33);
+	cache_get_value_name(0, "members_pass_salt", g_player_info[playerid][pi_pass_salt], 6);
+	cache_get_value_name(0, "members_pass_bcrypt", g_player_info[playerid][pi_pass_bcrypt], BCRYPT_HASH_LENGTH);
+	cache_get_value_name(0, "code", g_player_info[playerid][pi_code], 11);
 
 	new query[120];
-	format(query, sizeof(query), "SELECT * FROM banlog WHERE tid = %i ORDER BY `banlog`.`id` DESC LIMIT 0,1", g_PlayerInfo[playerid][pID]);
-	mysql_tquery(g_SQL, query, "GetBanAccount", "iii", g_PlayerInfo[playerid][pID], playerid, _:Session_Get(playerid));
+
+	format(query, sizeof query, "SELECT * FROM `"TBL_BANLOG"` WHERE `tid` = '%i' ORDER BY `id` DESC LIMIT 1", g_player_info[playerid][pi_id]);
+	mysql_tquery(g_sql, query, "OnBanAccountLoaded", "iii", g_player_info[playerid][pi_id], playerid, _:SessionGet(playerid));
+
+
 	return 1;
 }
 
-// Asks for the code when the last sign-in was from another IP.
-public SelectPass(playerAccountId, playerid, SessionToken:session)
-{
-	if (!Session_IsValid(playerid, session)) return 1;
-	if (playerAccountId != g_PlayerInfo[playerid][pID]) return 1;
 
-	new rows;
-	cache_get_row_count(rows);
-	if (rows)
+// Asks for the code when the last sign-in was from another IP.
+public OnLastIpLoaded(player_account_id, playerid, SessionToken:session)
+{
+	if(!SessionIsValid(playerid, session))
+		return 1;
+
+
+	if(player_account_id != g_player_info[playerid][pi_id])
+		return 1;
+
+
+	if(cache_num_rows() > 0)
 	{
-		cache_get_value_name(0, "ip", g_PlayerInfo[playerid][pLast_IP], 16);
-		GetPlayerIp(playerid, g_PlayerInfo[playerid][pIP], 16);
-		if (strcmp(g_PlayerInfo[playerid][pLast_IP], g_PlayerInfo[playerid][pIP], true) != 0)
+		cache_get_value_name(0, "ip", g_player_info[playerid][pi_last_ip], 16);
+		GetPlayerIp(playerid, g_player_info[playerid][pi_ip], 16);
+
+		if(strcmp(g_player_info[playerid][pi_last_ip], g_player_info[playerid][pi_ip], true) != 0)
 		{
-			Auth_OpenKeypad(playerid, KEYPAD_LOGIN);
+			AuthOpenKeypad(playerid, KEYPAD_LOGIN);
+
 			return 1;
 		}
 	}
-	Account_Load(playerid);
+
+
+	AccountLoad(playerid);
+
+
 	return 1;
 }
 
-public EmailDetect(playerid, inputtext[], SessionToken:session)
-{
-	if (!Session_IsValid(playerid, session)) return 1;
 
-	new rows;
-	cache_get_row_count(rows);
-	if (rows)
+public OnEmailChecked(playerid, inputtext[], SessionToken:session)
+{
+	if(!SessionIsValid(playerid, session))
+		return 1;
+
+
+	if(cache_num_rows() > 0)
 	{
-		Auth_FailEmail(playerid, COLOR_WARNING, "Введенный Email уже зарегистрирован");
+		AuthFailEmail(playerid, COLOR_WARNING, "Введенный Email уже зарегистрирован");
+
 		return 1;
 	}
 
-	g_EmailCode[playerid] = random(1024) + 1000;
+
+	g_email_code[playerid] = random(1024) + 1000;
 
 	new url[200];
-	format(url, sizeof(url), "mail.raknet.ru/mail.php?authkey=emailactiv&email=%s&code=%i&name=%s&ip=%s", inputtext, g_EmailCode[playerid], g_PlayerInfo[playerid][pName], g_PlayerInfo[playerid][pIP]);
-	if (!HTTP(playerid, HTTP_HEAD, url, "", ""))
+
+	format(
+		url,
+		sizeof url,
+		"mail.raknet.ru/mail.php?authkey=emailactiv&email=%s&code=%i&name=%s&ip=%s",
+		inputtext,
+		g_email_code[playerid],
+		g_player_info[playerid][pi_name],
+		g_player_info[playerid][pi_ip]
+	);
+
+	if(!HTTP(playerid, HTTP_HEAD, url, "", ""))
 	{
 		SendClientMessage(playerid, COLOR_WARNING, "Произошла ошибка при http запросе");
-		Auth_ShowEmail(playerid); // not the player's fault, so the attempt is not counted
+		AuthShowEmail(playerid); // not the player's fault, so the attempt is not counted
+
 		return 1;
 	}
 
-	new query[150];
-	mysql_format(g_SQL, query, sizeof(query), "UPDATE members SET email='%e' WHERE member_id=%i", inputtext, g_PlayerInfo[playerid][pID]);
-	mysql_tquery(g_SQL, query, "", "");
-	Auth_ShowEmailCode(playerid);
+
+	new query[162];
+
+	mysql_format(g_sql, query, sizeof query, "UPDATE `"TBL_MEMBERS"` SET `email` = '%e' WHERE `member_id` = '%i'", inputtext, g_player_info[playerid][pi_id]);
+	mysql_tquery(g_sql, query, "", "");
+	AuthShowEmailCode(playerid);
+
+
 	return 1;
 }

@@ -3,66 +3,95 @@
 #endif
 #define _jobs_driving_school_dialogs_included
 
+const LEN_QUESTION = 48;
+const LEN_QUESTION_ANSWERS = 64;
+
 DialogResponse:Tutorial(playerid, response, listitem, inputtext[])
 {
 	if(response)
 	{
-		Lesson_ShowNext(playerid);
+		LessonShowNext(playerid);
+
 		return 1;
 	}
-	if(g_TutState[playerid] > LESSON_SPEEDOMETER) Lesson_ToggleSpeedometer(playerid, false);
-	Lesson_Finish(playerid);
+
+
+	if(g_tut_state[playerid] > LESSON_SPEEDOMETER)
+		LessonToggleSpeedometer(playerid, false);
+
+
+	LessonFinish(playerid);
+
+
 	return 1;
 }
 
-//new listitems[] = "Цены на колонках\nЦена за покупку бензина";
+
+// new listitems[] = "Цены на колонках\nЦена за покупку бензина";
 DialogResponse:PracticeStart(playerid, response, listitem, inputtext[])
 {
-	if(!response)return 1;
-	GPS_OFF(playerid);
-	SetPlayerRaceCheckpoint(playerid,CP_TYPE_GROUND_FINISH,-2070.5840,-92.6262,34.9329,0.0,0.0,0.0,5.0);
-	g_PracticeCheckPoint[playerid] = 1;
+	if(!response)
+		return 1;
+
+
+	GpsStop(playerid);
+	SetPlayerRaceCheckpoint(playerid, CP_TYPE_GROUND_FINISH, -2070.5840, -92.6262, 34.9329, 0.0, 0.0, 0.0, 5.0);
+	g_practice_check_point[playerid] = 1;
+
+
 	return 1;
 }
+
 
 DialogResponse:PracticeCancel(playerid, response, listitem, inputtext[])
 {
-	if(response) Practice_Cancel(playerid);
+	if(response)
+		PracticeAbort(playerid);
+
 	return 1;
 }
+
 
 DialogResponse:LicenseBuy(playerid, response, listitem, inputtext[])
 {
-	if(!response) return 1;
+	if(!response)
+		return 1;
 	else
 	{
-		if(g_PlayerInfo[playerid][pRCash] > 10000)
+		if(g_player_info[playerid][pi_cash] > 10000)
 		{
-			if(g_PlayerInfo[playerid][pWeaponWipe] == 1) return SendClientMessage(playerid, COLOR_WARNING, "[!] У вас уже есть лицензия");
-			GivePlayerMoney_J(playerid,-10000);
-			g_PlayerInfo[playerid][pWeaponWipe] = 1;
-			
-			new bufferText[85];
-			format(bufferText,sizeof(bufferText),"UPDATE members SET WeaponWipe=%i WHERE member_id=%i",
-			g_PlayerInfo[playerid][pWeaponWipe],
-			g_PlayerInfo[playerid][pID]);
-			mysql_tquery(g_SQL, bufferText, "", "");
-			SendClientMessage(playerid, COLOR_NEON_STAGE_1, "[!] Поздравляем теперь вам доступны оружейные магазины!");
+			if(g_player_info[playerid][pi_weapon_wipe] == 1)
+				return SendClientMessage(playerid, COLOR_WARNING, "[!] У вас уже есть лицензия");
+
+
+			MoneyGiveCash(playerid, -10000);
+			g_player_info[playerid][pi_weapon_wipe] = 1;
+
+			new buffer_text[99];
+
+			format(buffer_text, sizeof buffer_text, "UPDATE `"TBL_MEMBERS"` SET `WeaponWipe` = '%i' WHERE `member_id` = '%i'",
+				g_player_info[playerid][pi_weapon_wipe],
+				g_player_info[playerid][pi_id]);
+			mysql_tquery(g_sql, buffer_text, "", "");
+			SendClientMessage(playerid, COLOR_SUCCESS, "[!] Поздравляем теперь вам доступны оружейные магазины!");
 		}
-		else return SendClientMessage(playerid, COLOR_WARNING, "[!] На счету не достаточно денег");
+		else
+			return SendClientMessage(playerid, COLOR_WARNING, "[!] На счету не достаточно денег");
 	}
+
 	return 1;
 }
 
-// The questions of the theory. The answers are divided by \n, tqRight is the number of the right one from 0.
-enum TheoryQuestionEnum
-{
-	tqText[48],
-	tqAnswers[64],
-	tqRight
-};
 
-static const THEORY_QUESTIONS[][TheoryQuestionEnum] =
+// The questions of the theory. The answers are divided by \n, tq_right is the number of the right one from 0.
+static enum E_THEORY_QUESTION
+{
+	tq_text[LEN_QUESTION],
+	tq_answers[LEN_QUESTION_ANSWERS],
+	tq_right
+}
+
+static const THEORY_QUESTIONS[][E_THEORY_QUESTION] =
 {
 	{"Максимальная скорость в городе?", "60 Км/ч\n80 Км/ч\n70 Км/ч", 0},
 	{"Максимальная скорость вне города?", "90 Км/ч\n100 Км/ч\n110 Км/ч", 0},
@@ -75,71 +104,93 @@ static const THEORY_QUESTIONS[][TheoryQuestionEnum] =
 
 const THEORY_MAX_ERRORS = 1;
 
-static g_TheoryQuestion[MAX_PLAYERS];
+static g_theory_question[MAX_PLAYERS];
 
-static stock Theory_Ask(playerid, question)
+static stock TheoryAsk(playerid, question)
 {
 	new caption[56];
-	format(caption, sizeof(caption), "%i) %s", question + 1, THEORY_QUESTIONS[question][tqText]);
-	g_TheoryQuestion[playerid] = question;
-	return Dialog_Open(playerid, Dialog:TheoryQuestion, DIALOG_STYLE_LIST, caption, THEORY_QUESTIONS[question][tqAnswers], "Выбрать", "");
+
+	format(caption, sizeof caption, "%i) %s", question + 1, THEORY_QUESTIONS[question][tq_text]);
+	g_theory_question[playerid] = question;
+
+	return Dialog_Open(playerid, Dialog:TheoryQuestion, DIALOG_STYLE_LIST, caption, THEORY_QUESTIONS[question][tq_answers], "Выбрать", "");
 }
 
-static stock Theory_ShowResult(playerid, errors)
+
+static stock TheoryShowResult(playerid, errors)
 {
 	new text[150];
+
 	if(errors <= THEORY_MAX_ERRORS)
 	{
-		g_Practice[playerid] = 1;
-		format(text, sizeof(text), "Вы сдали теорию\n\nошибок: %i\n\nПродолжите тест на улице\nСадитесь в красный транспорт во дворе Автошколы", errors);
+		g_practice[playerid] = 1;
+		format(text, sizeof text, "Вы сдали теорию\n\nошибок: %i\n\nПродолжите тест на улице\nСадитесь в красный транспорт во дворе Автошколы", errors);
 		Dialog_Message(playerid, "Теория сдана", text, "Выбрать");
-		SendClientMessage(playerid, COLOR_NEON_STAGE_1, "Вы успешно сдали теорию, садитесь в красное авто на парковке {0AA8A0}( H - гудок поднять шлагбаум )");
+		SendClientMessage(playerid, COLOR_SUCCESS, "Вы успешно сдали теорию, садитесь в красное авто на парковке {0AA8A0}( H - гудок поднять шлагбаум )");
+
 		return;
 	}
-	g_Practice[playerid] = 0;
-	format(text, sizeof(text), "Вы провалили тест\n\nошибок: %i, можно не больше %i\n\nВернитесь в автошколу и попробуйте ещё раз", errors, THEORY_MAX_ERRORS);
+
+
+	g_practice[playerid] = 0;
+	format(text, sizeof text, "Вы провалили тест\n\nошибок: %i, можно не больше %i\n\nВернитесь в автошколу и попробуйте ещё раз", errors, THEORY_MAX_ERRORS);
 	Dialog_Message(playerid, "Тест провален", text, "Выбрать");
 }
 
+
 // From the room of the exam to the entrance of the school
-static stock Theory_Leave(playerid)
+static stock TheoryLeave(playerid)
 {
-	TogglePlayerControllable_R(playerid, 1);
-	SetPlayerVirtualWorld_R(playerid, 0);
-	SetPlayerPos_R(playerid, -2026.9436, -99.6266, 35.1641);
+	TogglePlayerControllableEx(playerid, 1);
+	SetPlayerVirtualWorldEx(playerid, 0);
+	SetPlayerPosEx(playerid, -2026.9436, -99.6266, 35.1641);
 	SetPlayerFacingAngle(playerid, 355.8038);
-	SetPlayerInterior_R(playerid, 0);
+	SetPlayerInteriorEx(playerid, 0);
 	SetCameraBehindPlayer(playerid);
 	DisablePlayerCheckpoint(playerid);
-	ApplyAnimation_R(playerid, "CARRY", "crry_prtial", 4.0, 0, 0, 0, 0, 0, 1);
+	ApplyAnimationEx(playerid, "CARRY", "crry_prtial", 4.0, 0, 0, 0, 0, 0, 1);
 	ClearAnimations(playerid, SYNC_ALL);
 }
 
+
 DialogResponse:TheoryStart(playerid, response, listitem, inputtext[])
 {
-	if(!response) return 1;
+	if(!response)
+		return 1;
 
-	TogglePlayerControllable_R(playerid, 0);
-	SetPlayerVirtualWorld_R(playerid, 2 + random(300));
-	SetPlayerPos_R(playerid, -1359.8801, 1608.9596, 2440.1528);
+
+	TogglePlayerControllableEx(playerid, 0);
+	SetPlayerVirtualWorldEx(playerid, 2 + random(300));
+	SetPlayerPosEx(playerid, -1359.8801, 1608.9596, 2440.1528);
 	SetPlayerFacingAngle(playerid, 107.3257);
-	SetPlayerInterior_R(playerid, 5);
+	SetPlayerInteriorEx(playerid, 5);
 	SetPlayerCameraPos(playerid, -1354.4875, 1611.2168, 2440.9528);
 	SetPlayerCameraLookAt(playerid, -1359.8781, 1608.9543, 2440.1528);
-	GivePlayerMoney_J(playerid, -50);
+	MoneyGiveCash(playerid, -50);
 	DisablePlayerCheckpoint(playerid);
-	g_TheoryErrors[playerid] = 0;
-	return Theory_Ask(playerid, 0);
+	g_theory_errors[playerid] = 0;
+
+
+	return TheoryAsk(playerid, 0);
 }
+
 
 DialogResponse:TheoryQuestion(playerid, response, listitem, inputtext[])
 {
-	new const question = g_TheoryQuestion[playerid];
-	if(listitem != THEORY_QUESTIONS[question][tqRight]) g_TheoryErrors[playerid]++;
-	if(question + 1 < sizeof(THEORY_QUESTIONS)) return Theory_Ask(playerid, question + 1);
+	new const question = g_theory_question[playerid];
 
-	Theory_ShowResult(playerid, g_TheoryErrors[playerid]);
-	g_TheoryErrors[playerid] = 0;
-	Theory_Leave(playerid);
+	if(listitem != THEORY_QUESTIONS[question][tq_right])
+		g_theory_errors[playerid]++;
+
+
+	if(question + 1 < sizeof THEORY_QUESTIONS)
+		return TheoryAsk(playerid, question + 1);
+
+
+	TheoryShowResult(playerid, g_theory_errors[playerid]);
+	g_theory_errors[playerid] = 0;
+	TheoryLeave(playerid);
+
+
 	return 1;
 }

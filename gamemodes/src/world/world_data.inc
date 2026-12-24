@@ -6,42 +6,47 @@
 // Everything that stands on the map from the start: areas, signs, icons, gates and actors.
 // A new place is one more line in its table.
 
-enum LabelledAreaEnum
+const LEN_AREA_TEXT = 32;
+const LEN_SIGN_TEXT = 40;
+
+enum E_LABELLED_AREA
 {
-	laText[32],
-	Float:laX,
-	Float:laY,
-	Float:laZ,
-	Float:laRadius,
-	laType
-};
+	la_text[LEN_AREA_TEXT],
+	Float:la_x,
+	Float:la_y,
+	Float:la_z,
+	Float:la_radius,
+	la_type
+}
 
 // Airports and their parking places.
-stock const LABELLED_AREAS[][LabelledAreaEnum] = {
-	{"Аэропорт\nЛас Вентурас", 1716.9846, 1615.6184, 10.0914, 1.0, D_GUN_AREA_TYPE_59}, // ЛВ
-	{"Аэропорт\nСан Фиерро", -1545.5764, -442.5393, 6.0000, 1.0, D_GUN_AREA_TYPE_59}, // СФ
-	{"Аэропорт\nЛос Сантос", 1956.9938, -2181.4517, 13.5469, 1.0, D_GUN_AREA_TYPE_59}, // ЛС
-	{"Зона парковки", 2028.1556, -2260.8926, 14.2701, 30.0, D_GUN_AREA_TYPE_58}, // LS
-	{"Зона парковки", 2029.7655, -2335.0176, 13.4632, 40.0, D_GUN_AREA_TYPE_60}, // LS
-	{"Зона парковки", -1364.6600, -490.1637, 14.8974, 30.0, D_GUN_AREA_TYPE_66}, // SF
-	{"Зона парковки", -1424.9565, -522.7190, 14.0638, 40.0, D_GUN_AREA_TYPE_67}, // SF
-	{"Зона парковки", 1306.7141, 1516.2103, 11.5420, 30.0, D_GUN_AREA_TYPE_68}, // LV
-	{"Зона парковки", 1585.1942, 1190.4637, 10.7285, 40.0, D_GUN_AREA_TYPE_69}, // LV
-	{"Зона парковки", 1878.0488, -2285.8677, 13.6698, 20.0, D_GUN_AREA_TYPE_70}, // LS
-	{"Зона парковки", -1314.3690, -453.8960, 14.2858, 20.0, D_GUN_AREA_TYPE_71}, // SF
-	{"Зона парковки", 1337.5620, 1594.1196, 10.9478, 20.0, D_GUN_AREA_TYPE_72} // LV
-};
-
-enum WarehouseEnum
+stock const LABELLED_AREAS[][E_LABELLED_AREA] =
 {
-	Float:whX,
-	Float:whY,
-	Float:whZ,
-	whWorld,
-	whInterior
+	{"Аэропорт\nЛас Вентурас", 1716.9846, 1615.6184, 10.0914, 1.0, AREA_TYPE_AIRPORT_HANGAR}, // ЛВ
+	{"Аэропорт\nСан Фиерро", -1545.5764, -442.5393, 6.0000, 1.0, AREA_TYPE_AIRPORT_HANGAR}, // СФ
+	{"Аэропорт\nЛос Сантос", 1956.9938, -2181.4517, 13.5469, 1.0, AREA_TYPE_AIRPORT_HANGAR}, // ЛС
+	{"Зона парковки", 2028.1556, -2260.8926, 14.2701, 30.0, AREA_TYPE_AIRPORT_LS_SMALL}, // LS
+	{"Зона парковки", 2029.7655, -2335.0176, 13.4632, 40.0, AREA_TYPE_AIRPORT_LS_BIG}, // LS
+	{"Зона парковки", -1364.6600, -490.1637, 14.8974, 30.0, AREA_TYPE_AIRPORT_SF_SMALL}, // SF
+	{"Зона парковки", -1424.9565, -522.7190, 14.0638, 40.0, AREA_TYPE_AIRPORT_SF_BIG}, // SF
+	{"Зона парковки", 1306.7141, 1516.2103, 11.5420, 30.0, AREA_TYPE_AIRPORT_LV_SMALL}, // LV
+	{"Зона парковки", 1585.1942, 1190.4637, 10.7285, 40.0, AREA_TYPE_AIRPORT_LV_BIG}, // LV
+	{"Зона парковки", 1878.0488, -2285.8677, 13.6698, 20.0, AREA_TYPE_AIRPORT_LS_HELI}, // LS
+	{"Зона парковки", -1314.3690, -453.8960, 14.2858, 20.0, AREA_TYPE_AIRPORT_SF_HELI}, // SF
+	{"Зона парковки", 1337.5620, 1594.1196, 10.9478, 20.0, AREA_TYPE_AIRPORT_LV_HELI} // LV
 };
 
-stock const FACTION_WAREHOUSES[][WarehouseEnum] = {
+enum E_WAREHOUSE
+{
+	Float:wh_x,
+	Float:wh_y,
+	Float:wh_z,
+	wh_world,
+	wh_interior
+}
+
+stock const FACTION_WAREHOUSES[][E_WAREHOUSE] =
+{
 	{358.3838, 193.8296, 1019.9912, 9, 3}, // мерий ЛС
 	{358.3838, 193.8296, 1019.9912, 10, 3}, // мерий СФ
 	{358.3838, 193.8296, 1019.9912, 11, 3}, // мерий ЛВ
@@ -68,7 +73,8 @@ stock const FACTION_WAREHOUSES[][WarehouseEnum] = {
 };
 
 // Cash machines: an area and a map icon at each.
-stock const Float:CASH_MACHINES[][3] = {
+stock const Float:CASH_MACHINES[][MAX_COORDS] =
+{
 	{2108.0590820313, -1791.0469970703, 13.456999778748},
 	{1928.056640625, -1771.0419921875, 13.449000358582},
 	{2249.5358886719, -1667.2270507813, 15.378999710083},
@@ -115,68 +121,71 @@ stock const Float:CASH_MACHINES[][3] = {
 	{-79.019996643066, -1172.3199462891, 2.0780000686646}
 };
 
-enum ShopAreaEnum
+enum E_SHOP_AREA
 {
-	Float:saX,
-	Float:saY,
-	Float:saZ,
-	Float:saRadius,
-	saWorld,
-	saInterior,
-	saType
-};
+	Float:sa_x,
+	Float:sa_y,
+	Float:sa_z,
+	Float:sa_radius,
+	sa_world,
+	sa_interior,
+	sa_type
+}
 
 // The counters inside: bank, clothes, weapons, dealerships, casino bars. The types are named at D_GUN_AREA_TYPE_n.
-stock const SHOP_AREAS[][ShopAreaEnum] = {
-	{-230.2720, -576.7535, 3121.7524, 1.0, -1, -1, D_GUN_AREA_TYPE_28},
-	{207.5807, -100.3270, 1005.2578, 10.0, -1, -1, D_GUN_AREA_TYPE_49},
-	{206.3743, -8.3720, 1001.2109, 10.0, -1, -1, D_GUN_AREA_TYPE_50},
-	{291.2796, -33.9799, 1001.5156, 30.0, -1, -1, D_GUN_AREA_TYPE_43},
-	{203.8617, -43.4957, 1001.8047, 10.0, -1, -1, D_GUN_AREA_TYPE_56},
-	{204.4616, -159.3578, 1000.5234, 10.0, -1, -1, D_GUN_AREA_TYPE_57},
-	{-2130.6904, -2399.9233, 1864.7874, 30.0, 2, 1, D_GUN_AREA_TYPE_45},
-	{-1324.0917, 1322.4431, 2318.6658, 30.0, 2, 1, D_GUN_AREA_TYPE_44},
-	{-1324.0917, 1322.4431, 2318.6658, 30.0, 3, 1, D_GUN_AREA_TYPE_46},
-	{-1324.0917, 1322.4431, 2318.6658, 30.0, 4, 1, D_GUN_AREA_TYPE_47},
-	{-1324.0917, 1322.4431, 2318.6658, 30.0, 5, 1, D_GUN_AREA_TYPE_53},
-	{-1324.0917, 1322.4431, 2318.6658, 30.0, 6, 1, D_GUN_AREA_TYPE_54},
-	{-1324.0917, 1322.4431, 2318.6658, 30.0, 7, 1, D_GUN_AREA_TYPE_55},
-	{1952.2100, 1017.8927, 992.4688, 6.0, -1, -1, D_GUN_AREA_TYPE_48},
-	{2193.9329, 1603.7615, 1005.0690, 8.0, -1, -1, D_GUN_AREA_TYPE_48},
-	{1141.5284, -4.2736, 1000.6719, 6.0, -1, -1, D_GUN_AREA_TYPE_48},
-	{330.6434, 1123.0919, 1083.8828, 30.0, -1, -1, D_GUN_AREA_TYPE_51},
-	{314.2569, -134.5728, 999.6016, 30.0, -1, -1, D_GUN_AREA_TYPE_52},
-	{205.4680, -133.7610, 1002.8672, 10.0, -1, -1, D_GUN_AREA_TYPE_64}
-};
-
-enum FactoryAreaEnum
+stock const SHOP_AREAS[][E_SHOP_AREA] =
 {
-	Float:faX,
-	Float:faY,
-	Float:faZ,
-	faType
+	{-230.2720, -576.7535, 3121.7524, 1.0, -1, -1, AREA_TYPE_BANK},
+	{207.5807, -100.3270, 1005.2578, 10.0, -1, -1, AREA_TYPE_SHOP_BINCO},
+	{206.3743, -8.3720, 1001.2109, 10.0, -1, -1, AREA_TYPE_SHOP_VICTIM},
+	{291.2796, -33.9799, 1001.5156, 30.0, -1, -1, AREA_TYPE_SHOP_GUNS},
+	{203.8617, -43.4957, 1001.8047, 10.0, -1, -1, AREA_TYPE_SHOP_UNDERGROUND},
+	{204.4616, -159.3578, 1000.5234, 10.0, -1, -1, AREA_TYPE_SHOP_DS},
+	{-2130.6904, -2399.9233, 1864.7874, 30.0, 2, 1, AREA_TYPE_DEALER_LOWRIDERS},
+	{-1324.0917, 1322.4431, 2318.6658, 30.0, 2, 1, AREA_TYPE_DEALER_CARS},
+	{-1324.0917, 1322.4431, 2318.6658, 30.0, 3, 1, AREA_TYPE_DEALER_SPORT},
+	{-1324.0917, 1322.4431, 2318.6658, 30.0, 4, 1, AREA_TYPE_DEALER_BIKES},
+	{-1324.0917, 1322.4431, 2318.6658, 30.0, 5, 1, AREA_TYPE_DEALER_VANS},
+	{-1324.0917, 1322.4431, 2318.6658, 30.0, 6, 1, AREA_TYPE_DEALER_CABRIOLETS},
+	{-1324.0917, 1322.4431, 2318.6658, 30.0, 7, 1, AREA_TYPE_DEALER_OFFROAD},
+	{1952.2100, 1017.8927, 992.4688, 6.0, -1, -1, AREA_TYPE_SHOP_CASINO},
+	{2193.9329, 1603.7615, 1005.0690, 8.0, -1, -1, AREA_TYPE_SHOP_CASINO},
+	{1141.5284, -4.2736, 1000.6719, 6.0, -1, -1, AREA_TYPE_SHOP_CASINO},
+	{330.6434, 1123.0919, 1083.8828, 30.0, -1, -1, AREA_TYPE_DRUG_DEN},
+	{314.2569, -134.5728, 999.6016, 30.0, -1, -1, AREA_TYPE_STATE_WAREHOUSE},
+	{205.4680, -133.7610, 1002.8672, 10.0, -1, -1, AREA_TYPE_GANG_WAREHOUSE}
 };
 
-stock const FACTORY_AREAS[][FactoryAreaEnum] = {
-	{256.4736, 1414.5182, 10.7075, D_GUN_AREA_TYPE_35}, // Нефтезавод
-	{-160.7847, -289.1567, 3.9053, D_GUN_AREA_TYPE_36}, // Продуктовый завод
-	{-1969.1595, -2439.0671, 30.6250, D_GUN_AREA_TYPE_37}, // Склад древесины
-	{-1056.7115, -608.0444, 32.0078, D_GUN_AREA_TYPE_38}, // Склад метала
-	{2522.2974, 2822.5244, 10.8203, D_GUN_AREA_TYPE_39}, // Склад оружия
-	{374.7595, 851.9888, 20.0097, D_GUN_AREA_TYPE_40}, // Шахта
-	{-467.3080, -52.2446, 60.0443, D_GUN_AREA_TYPE_41}, // Лесопилка
-	{-1669.2607, -46.7725, 4.9562, D_GUN_AREA_TYPE_42} // Доки сф
-};
-
-enum MapIconEnum
+enum E_FACTORY_AREA
 {
-	miType,
-	Float:miX,
-	Float:miY,
-	Float:miZ
+	Float:fa_x,
+	Float:fa_y,
+	Float:fa_z,
+	fa_type
+}
+
+stock const FACTORY_AREAS[][E_FACTORY_AREA] =
+{
+	{256.4736, 1414.5182, 10.7075, AREA_TYPE_OIL_REFINERY}, // Нефтезавод
+	{-160.7847, -289.1567, 3.9053, AREA_TYPE_FOOD_FACTORY}, // Продуктовый завод
+	{-1969.1595, -2439.0671, 30.6250, AREA_TYPE_WOOD_STOCK}, // Склад древесины
+	{-1056.7115, -608.0444, 32.0078, AREA_TYPE_METAL_STOCK}, // Склад метала
+	{2522.2974, 2822.5244, 10.8203, AREA_TYPE_WEAPON_STOCK}, // Склад оружия
+	{374.7595, 851.9888, 20.0097, AREA_TYPE_MINE}, // Шахта
+	{-467.3080, -52.2446, 60.0443, AREA_TYPE_SAWMILL}, // Лесопилка
+	{-1669.2607, -46.7725, 4.9562, AREA_TYPE_DOCKS} // Доки сф
 };
 
-stock const MAP_ICONS[][MapIconEnum] = {
+enum E_MAP_ICON
+{
+	mi_type,
+	Float:mi_x,
+	Float:mi_y,
+	Float:mi_z
+}
+
+stock const MAP_ICONS[][E_MAP_ICON] =
+{
 	{56, -1883.9419, 825.0167, 35.1735},
 	{56, 2581.2725, 1063.7760, 10.8203},
 	{45, 461.7090, -1500.8304, 31.0449},
@@ -247,7 +256,8 @@ stock const MAP_ICONS[][MapIconEnum] = {
 };
 
 // Where a harvester is unloaded and a truck is loaded.
-stock const Float:HARVEST_POINTS[][3] = {
+stock const Float:HARVEST_POINTS[][MAX_COORDS] =
+{
 	{-382.9776, -1426.3550, 27.0},
 	{1059.5957, -345.8973, 75.0},
 	{1938.4130, 165.4814, 38.0},
@@ -256,22 +266,23 @@ stock const Float:HARVEST_POINTS[][3] = {
 	{-1061.6107, -1195.5032, 130.0}
 };
 
-enum SignEnum
+enum E_SIGN
 {
-	sgText[40],
-	OBJECT_MATERIAL_SIZE:sgSize,
-	sgFontSize,
-	bool:sgBold,
-	bool:sgFar, // seen from 600 metres
-	Float:sgX,
-	Float:sgY,
-	Float:sgZ,
-	Float:sgRotX,
-	Float:sgRotY,
-	Float:sgRotZ
-};
+	sg_text[LEN_SIGN_TEXT],
+	OBJECT_MATERIAL_SIZE:sg_size,
+	sg_font_size,
+	bool:sg_bold,
+	bool:sg_far, // seen from 600 metres
+	Float:sg_x,
+	Float:sg_y,
+	Float:sg_z,
+	Float:sg_rot_x,
+	Float:sg_rot_y,
+	Float:sg_rot_z
+}
 
-stock const SIGNS[][SignEnum] = {
+stock const SIGNS[][E_SIGN] =
+{
 	{"City Hall of Los-Santos", OBJECT_MATERIAL_SIZE_256x128, 24, true, true, 1481.18896484, -1750.87695312, 29.43700027, 0.00000000, 0.00000000, 210.24536133},
 	{"{000000}City Hall of San-Fierro", OBJECT_MATERIAL_SIZE_256x128, 24, true, true, -2765.55297852, 375.56500244, 24.55299950, 0.00000000, 0.00000000, 120.24536133},
 	{"Loading Zone", OBJECT_MATERIAL_SIZE_256x128, 24, true, true, -1061.1419678, -607.2429810, 31.0160007, 300.2499695, 90.0000000, 180.0000000},
@@ -290,19 +301,20 @@ stock const SIGNS[][SignEnum] = {
 	{"Loading Zone", OBJECT_MATERIAL_SIZE_256x128, 24, true, true, 363.3139954, 856.1220093, 19.2859993, 300.3433228, 94.2776184, 288.9539795}
 };
 
-enum StaticObjectEnum
+enum E_STATIC_OBJECT
 {
-	soModel,
-	Float:soX,
-	Float:soY,
-	Float:soZ,
-	Float:soRotX,
-	Float:soRotY,
-	Float:soRotZ
-};
+	so_model,
+	Float:so_x,
+	Float:so_y,
+	Float:so_z,
+	Float:so_rot_x,
+	Float:so_rot_y,
+	Float:so_rot_z
+}
 
 // Booths, buttons of the gates and lift doors.
-stock const STATIC_OBJECTS[][StaticObjectEnum] = {
+stock const STATIC_OBJECTS[][E_STATIC_OBJECT] =
+{
 	{967, 282.491149, 1813.900390, 16.610616, 0.000000, 0.000000, 88.500030}, // будка
 	{967, 146.650360, 1936.412841, 18.171182, 0.000000, 0.000000, 179.800064}, // будка
 	{967, 2335.814697, 2448.912841, 4.419481, 0.000000, 0.000000, 155.699996}, // будка
@@ -323,49 +335,51 @@ stock const STATIC_OBJECTS[][StaticObjectEnum] = {
 	{18756, 1786.627685, -1303.459472, 14.511476, 0.000000, 0.000000, 270.000000} // двери лифта лс
 };
 
-enum GateEnum
+enum E_GATE
 {
-	gtModel,
-	Float:gtX,
-	Float:gtY,
-	Float:gtZ,
-	Float:gtRotX,
-	Float:gtRotY,
-	Float:gtRotZ,
-	Float:gtButtonX,
-	Float:gtButtonY,
-	Float:gtButtonZ,
-	Float:gtButtonRadius,
-	gtAreaType
-};
+	gt_model,
+	Float:gt_x,
+	Float:gt_y,
+	Float:gt_z,
+	Float:gt_rot_x,
+	Float:gt_rot_y,
+	Float:gt_rot_z,
+	Float:gt_button_x,
+	Float:gt_button_y,
+	Float:gt_button_z,
+	Float:gt_button_radius,
+	gt_area_type
+}
 
 // The index is the one in OPEN_GATES and CLOSED_GATES of gates.inc.
-stock const GATES[sizeof(g_GateObjects)][GateEnum] = {
-	{968, -2074.83203125, -88.336456298828, 34.864063262939, 0.0, 270.0, 90.0, -2074.83203125, -88.336456298828, 34.864063262939, 10.0, D_GUN_AREA_TYPE_24},
-	{968, 343.5809937, 1796.6629639, 18.0799999, 0.0, 270.0, 213.9971924, 341.1173, 1795.5121, 18.2196, 1.0, D_GUN_AREA_TYPE_23},
-	{19313, 285.9739990, 1824.5340576, 20.0939999, 0.0, 0.0, 90.0, 282.4635, 1813.8749, 17.6406, 1.0, D_GUN_AREA_TYPE_23},
-	{19313, 134.9931641, 1941.5478516, 21.7779999, 0.0, 0.0, 180.0, 146.7385, 1936.2029, 19.2409, 1.0, D_GUN_AREA_TYPE_23},
-	{968, 1544.6999512, -1630.7469482, 13.0450001, 0.0, 270.0, 270.0, 1544.1470, -1631.9100, 13.3828, 1.0, D_GUN_AREA_TYPE_23},
-	{968, -1572.2070312, 658.8759766, 6.8530002, 0.0, 270.0, 270.0, -1572.6958, 657.5531, 7.1875, 1.0, D_GUN_AREA_TYPE_23},
-	{968, -1526.3066406, 481.3867188, 7.0300002, 0.0, 270.0, 0.0, -1523.6921, 481.1180, 7.1875, 1.0, D_GUN_AREA_TYPE_23},
-	{968, -1701.4260254, 687.5479736, 24.7579994, 0.0, 90.0, 270.0, -1700.8977, 688.9208, 24.8906, 1.0, D_GUN_AREA_TYPE_23},
-	{968, 2334.5585938, 2440.1953125, 5.7779999, 0.0, 270.0, 238.9965820, 2335.7959, 2448.9192, 5.5215, 1.0, D_GUN_AREA_TYPE_23},
-	{968, 2238.2001953, 2450.4257812, 10.5380001, 0.0, 270.0, 270.0, 2238.6023, 2449.3513, 11.0372, 1.0, D_GUN_AREA_TYPE_23},
-	{3113, -1465.9000244, 501.3999939, 1.5000000, 0.0000000, 0.0000000, 0.0000000, -1431.7676, 513.5172, 3.0414, 1.0, D_GUN_AREA_TYPE_23}
-};
-
-enum ActorEnum
+stock const GATES[sizeof g_gate_objects][E_GATE] =
 {
-	acSkin,
-	Float:acX,
-	Float:acY,
-	Float:acZ,
-	Float:acAngle,
-	acWorldFrom, // one actor in every world from this one
-	acWorldTo // to this one
+	{968, -2074.83203125, -88.336456298828, 34.864063262939, 0.0, 270.0, 90.0, -2074.83203125, -88.336456298828, 34.864063262939, 10.0, AREA_TYPE_GATE_BUTTON_SCHOOL},
+	{968, 343.5809937, 1796.6629639, 18.0799999, 0.0, 270.0, 213.9971924, 341.1173, 1795.5121, 18.2196, 1.0, AREA_TYPE_GATE_BUTTON},
+	{19313, 285.9739990, 1824.5340576, 20.0939999, 0.0, 0.0, 90.0, 282.4635, 1813.8749, 17.6406, 1.0, AREA_TYPE_GATE_BUTTON},
+	{19313, 134.9931641, 1941.5478516, 21.7779999, 0.0, 0.0, 180.0, 146.7385, 1936.2029, 19.2409, 1.0, AREA_TYPE_GATE_BUTTON},
+	{968, 1544.6999512, -1630.7469482, 13.0450001, 0.0, 270.0, 270.0, 1544.1470, -1631.9100, 13.3828, 1.0, AREA_TYPE_GATE_BUTTON},
+	{968, -1572.2070312, 658.8759766, 6.8530002, 0.0, 270.0, 270.0, -1572.6958, 657.5531, 7.1875, 1.0, AREA_TYPE_GATE_BUTTON},
+	{968, -1526.3066406, 481.3867188, 7.0300002, 0.0, 270.0, 0.0, -1523.6921, 481.1180, 7.1875, 1.0, AREA_TYPE_GATE_BUTTON},
+	{968, -1701.4260254, 687.5479736, 24.7579994, 0.0, 90.0, 270.0, -1700.8977, 688.9208, 24.8906, 1.0, AREA_TYPE_GATE_BUTTON},
+	{968, 2334.5585938, 2440.1953125, 5.7779999, 0.0, 270.0, 238.9965820, 2335.7959, 2448.9192, 5.5215, 1.0, AREA_TYPE_GATE_BUTTON},
+	{968, 2238.2001953, 2450.4257812, 10.5380001, 0.0, 270.0, 270.0, 2238.6023, 2449.3513, 11.0372, 1.0, AREA_TYPE_GATE_BUTTON},
+	{3113, -1465.9000244, 501.3999939, 1.5000000, 0.0000000, 0.0000000, 0.0000000, -1431.7676, 513.5172, 3.0414, 1.0, AREA_TYPE_GATE_BUTTON}
 };
 
-stock const ACTORS[][ActorEnum] = {
+enum E_ACTOR
+{
+	act_skin,
+	Float:act_x,
+	Float:act_y,
+	Float:act_z,
+	Float:act_angle,
+	act_world_from, // one actor in every world from this one
+	act_world_to // to this one
+}
+
+stock const ACTORS[][E_ACTOR] =
+{
 	{216, 204.8533, -7.4607, 1001.2109, 268.4114, 0, 2}, // victim
 	{216, 204.0156, -157.8297, 1000.5234, 179.9383, 0, 0}, // DS
 	{13, 203.7256, -41.6708, 1001.8047, 178.9983, 0, 2}, // urban
@@ -418,7 +432,8 @@ stock const ACTORS[][ActorEnum] = {
 };
 
 // Boxes with materials in area 51.
-stock const Float:ARMY_MATERIAL_POINTS[sizeof(g_ArmyMaterialPickup)][3] = {
+stock const Float:ARMY_MATERIAL_POINTS[MAX_ARMY_PICKUPS][MAX_COORDS] =
+{
 	{223.8502, 1931.5122, 17.6406},
 	{190.7502, 1931.7085, 17.6406},
 	{155.8935, 1903.3306, 18.6603},

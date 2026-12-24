@@ -5,29 +5,31 @@
 
 // Gang territories and the war for them.
 
-#define MAX_GANGS 5
-new g_GangStats[MAX_GANGS][4];
+const MAX_GANG_STATS = 4;
+
+const MAX_GANGS = 5;
+new g_gang_stats[MAX_GANGS][MAX_GANG_STATS];
 // [ZoneID]	[0]
 // [Kills]	[1]
 // [WarWith][2]
 
 
-#define TEAM_GROVE 12
-#define TEAM_BALLAS 13
-#define TEAM_AZTEC 14
-#define TEAM_VAGOS 15
-#define TEAM_RIFA 16
+const TEAM_GROVE = 12;
+const TEAM_BALLAS = 13;
+const TEAM_AZTEC = 14;
+const TEAM_VAGOS = 15;
+const TEAM_RIFA = 16;
 
-enum GangZoneEnum
+enum E_GANG_ZONE
 {
-    Float:zMinX,
-    Float:zMinY,
-    Float:zMaxX,
-    Float:zMaxY,
-    zTeam
+	Float:gz_min_x,
+	Float:gz_min_y,
+	Float:gz_max_x,
+	Float:gz_max_y,
+	gz_team
 }
 
-new const TEAM_ZONE_COLORS[24] = 
+new const TEAM_ZONE_COLORS[MAX_FACTIONS] =
 {
 	COLOR_WHITE,
 	COLOR_WHITE,
@@ -55,15 +57,15 @@ new const TEAM_ZONE_COLORS[24] =
 	COLOR_WHITE
 };
 
-//122 gang zone от 0
-new g_ZoneInfo[][GangZoneEnum] =
+// 122 gang zone от 0
+new g_zone_info[][E_GANG_ZONE] =
 {
 	{1822.0, -1017.0, 1937.0, -902.0},
 	{1937.0, -1017.0, 2052.0, -902.0},
 	{2052.0, -1017.0, 2167.0, -902.0},
 	{2167.0, -1017.0, 2218.0, -902.0},
 	{2218.0, -978.0, 2285.0, -902.0},
-	{2218.0, -1048.0, 2285.0, -978.0},//спавн вагос 6
+	{2218.0, -1048.0, 2285.0, -978.0}, // спавн вагос 6
 	{2285.0, -1017.0, 2400.0, -902.0},
 	{2400.0, -1017.0, 2515.0, -902.0},
 	{2515.0, -1017.0, 2630.0, -902.0},
@@ -114,7 +116,7 @@ new g_ZoneInfo[][GangZoneEnum] =
 	{1822.0, -1592.0, 1937.0, -1477.0},
 	{1937.0, -1592.0, 2052.0, -1477.0},
 	{2052.0, -1592.0, 2114.0, -1450.0},
-	{2114.0, -1508.0, 2167.0, -1450.0},//spawn ballas 57
+	{2114.0, -1508.0, 2167.0, -1450.0}, // spawn ballas 57
 	{2114.0, -1592.0, 2229.0, -1508.0},
 	{2167.0, -1508.0, 2282.0, -1477.0},
 	{2229.0, -1592.0, 2421.0, -1508.0},
@@ -130,7 +132,7 @@ new g_ZoneInfo[][GangZoneEnum] =
 	{2167.0, -1707.0, 2282.0, -1592.0},
 	{2282.0, -1707.0, 2397.0, -1592.0},
 	{2397.0, -1707.0, 2455.0, -1592.0},
-	{2455.0, -1625.0, 2630.0, -1592.0},// spawn groov 73
+	{2455.0, -1625.0, 2630.0, -1592.0}, // spawn groov 73
 	{2455.0, -1707.0, 2542.0, -1624.0},
 	{2542.0, -1707.0, 2630.0, -1624.0},
 	{2630.0, -1707.0, 2745.0, -1592.0},
@@ -165,7 +167,7 @@ new g_ZoneInfo[][GangZoneEnum] =
 	{2282.0, -2052.0, 2397.0, -1937.0},
 	{2397.0, -2052.0, 2512.0, -1937.0},
 	{2512.0, -2052.0, 2627.0, -1937.0},
-	{2627.0, -2052.0, 2742.0, -1937.0},// спавн рифа 108
+	{2627.0, -2052.0, 2742.0, -1937.0}, // спавн рифа 108
 	{2742.0, -2052.0, 2813.0, -1937.0},
 	{2813.0, -2052.0, 2860.0, -1937.0},
 	{2860.0, -2052.0, 2910.0, -1937.0},
@@ -183,12 +185,12 @@ new g_ZoneInfo[][GangZoneEnum] =
 	{2860.0, -2167.0, 2910.0, -2052.0}
 };
 
-new g_ZoneIDs[sizeof(g_ZoneInfo)];
+new g_zone_ids[sizeof g_zone_info];
 
-new g_CaptureTimer = -1;
+new g_capture_timer = -1;
 
 // An offer to buy a territory waiting for /accept.
-new g_PlayerSell[MAX_PLAYERS];
-new SessionToken:g_PlayerSellSession[MAX_PLAYERS];
-new g_ZoneSellId[MAX_PLAYERS];
-new g_MoneySell[MAX_PLAYERS];
+new g_player_sell[MAX_PLAYERS];
+new SessionToken:g_player_sell_session[MAX_PLAYERS];
+new g_zone_sell_id[MAX_PLAYERS];
+new g_money_sell[MAX_PLAYERS];

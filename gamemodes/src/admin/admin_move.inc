@@ -5,16 +5,16 @@
 
 // How administrators move themselves and others: teleports, flight, spectating.
 
-enum AdminInteriorEnum
+static enum E_ADMIN_INTERIOR
 {
-	Float:aiX,
-	Float:aiY,
-	Float:aiZ,
-	aiId
-};
+	Float:ai_x,
+	Float:ai_y,
+	Float:ai_z,
+	ai_id
+}
 
 // /inter, numbered from 1
-static const ADMIN_INTERIORS[][AdminInteriorEnum] =
+static const ADMIN_INTERIORS[][E_ADMIN_INTERIOR] =
 {
 	{-25.884499, -185.868988, 1003.549988, 17},
 	{6.091180, -29.271898, 1003.549988, 10},
@@ -160,169 +160,321 @@ static const ADMIN_INTERIORS[][AdminInteriorEnum] =
 
 CMD:inter(playerid, params[])
 {
-	if(!Admin_HasLevel(playerid, 3)) return 1;
+	if(!AdminHasLevel(playerid, 3))
+		return 1;
+
+
 	new number;
-	if(sscanf(params, "i", number) || !(1 <= number <= sizeof(ADMIN_INTERIORS))) return SendClientMessage(playerid, COLOR_WARNING, "[!] Использование: /inter [1-%i]", sizeof(ADMIN_INTERIORS));
+
+	if(sscanf(params, "i", number) || !(1 <= number <= sizeof ADMIN_INTERIORS))
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Использование: /inter [1-%i]", sizeof ADMIN_INTERIORS);
+
 
 	number--;
-	SetPlayerPos_R(playerid, ADMIN_INTERIORS[number][aiX], ADMIN_INTERIORS[number][aiY], ADMIN_INTERIORS[number][aiZ]);
-	SetPlayerInterior_R(playerid, ADMIN_INTERIORS[number][aiId]);
+	SetPlayerPosEx(playerid, ADMIN_INTERIORS[number][ai_x], ADMIN_INTERIORS[number][ai_y], ADMIN_INTERIORS[number][ai_z]);
+	SetPlayerInteriorEx(playerid, ADMIN_INTERIORS[number][ai_id]);
+
+
 	return 1;
 }
+
 
 CMD:gi(playerid, params[])
 {
-	if(!Admin_HasLevel(playerid, 9)) return 1;
+	if(!AdminHasLevel(playerid, 9))
+		return 1;
+
+
 	new interior;
-	if(sscanf(params, "i", interior)) return SendClientMessage(playerid, COLOR_WARNING, "[!] Использование: /gi [интерьер]");
-	SetPlayerInterior_R(playerid, interior);
-	SendClientMessage(playerid, COLOR_NEON_STAGE_3, "Вы в интерьере %i", interior);
+
+	if(sscanf(params, "i", interior))
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Использование: /gi [интерьер]");
+
+
+	SetPlayerInteriorEx(playerid, interior);
+	SendClientMessage(playerid, COLOR_DANGER, "Вы в интерьере %i", interior);
+
+
 	return 1;
 }
+
 
 CMD:gv(playerid, params[])
 {
-	if(!Admin_HasLevel(playerid, 9)) return 1;
+	if(!AdminHasLevel(playerid, 9))
+		return 1;
+
+
 	new world;
-	if(sscanf(params, "i", world)) return SendClientMessage(playerid, COLOR_WARNING, "[!] Использование: /gv [виртуальный мир]");
-	SetPlayerVirtualWorld_R(playerid, world);
-	SendClientMessage(playerid, COLOR_NEON_STAGE_3, "Вы в мире %i", world);
+
+	if(sscanf(params, "i", world))
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Использование: /gv [виртуальный мир]");
+
+
+	SetPlayerVirtualWorldEx(playerid, world);
+	SendClientMessage(playerid, COLOR_DANGER, "Вы в мире %i", world);
+
+
 	return 1;
 }
+
 
 CMD:gc(playerid, params[])
 {
-	if(!Admin_HasLevel(playerid, 9)) return 1;
-	new Float:x, Float:y, Float:z;
-	if(sscanf(params, "fff", x, y, z)) return SendClientMessage(playerid, COLOR_WARNING, "[!] Использование: /gc [x] [y] [z]");
-	SetPlayerPos_R(playerid, x, y, z);
-	SendClientMessage(playerid, COLOR_NEON_STAGE_3, "Вы телепортировались на координаты %f %f %f", x, y, z);
+	if(!AdminHasLevel(playerid, 9))
+		return 1;
+
+
+	new
+		Float:x,
+		Float:y,
+		Float:z;
+
+	if(sscanf(params, "fff", x, y, z))
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Использование: /gc [x] [y] [z]");
+
+
+	SetPlayerPosEx(playerid, x, y, z);
+	SendClientMessage(playerid, COLOR_DANGER, "Вы телепортировались на координаты %f %f %f", x, y, z);
+
+
 	return 1;
 }
 
+
 CMD:tp(playerid)
 {
-	if(Admin_HasLevel(playerid, 3)) AdminTeleport_Open(playerid);
+	if(AdminHasLevel(playerid, 3))
+		AdminTeleportOpen(playerid);
+
 	return 1;
 }
+
 
 // ------------------------------ the marked place ------------------------------
 
 CMD:mark(playerid)
 {
-	if(!Admin_HasLevel(playerid, 4)) return 1;
-	SetPVarInt(playerid, "Tpvw", g_PlayerInfo[playerid][pVirtualWorld]);
-	SetPVarInt(playerid, "Tpint", g_PlayerInfo[playerid][pInterior]);
-	SetPVarFloat(playerid, "TpadminX", g_OldPos[playerid][0]);
-	SetPVarFloat(playerid, "TpadminY", g_OldPos[playerid][1]);
-	SetPVarFloat(playerid, "TpadminZ", g_OldPos[playerid][2]);
+	if(!AdminHasLevel(playerid, 4))
+		return 1;
+
+
+	g_player_temp[playerid][pt_mark_world] = g_player_info[playerid][pi_virtual_world];
+	g_player_temp[playerid][pt_mark_interior] = g_player_info[playerid][pi_interior];
+	g_player_temp[playerid][pt_mark_pos][0] = g_old_pos[playerid][0];
+	g_player_temp[playerid][pt_mark_pos][1] = g_old_pos[playerid][1];
+	g_player_temp[playerid][pt_mark_pos][2] = g_old_pos[playerid][2];
 	SendClientMessage(playerid, -1, "Точка телепортирования установлена");
+
+
 	return 1;
 }
 
+
 CMD:gotomark(playerid)
 {
-	if(!Admin_HasLevel(playerid, 4)) return 1;
-	new Float:x = GetPVarFloat(playerid, "TpadminX"), Float:y = GetPVarFloat(playerid, "TpadminY"), Float:z = GetPVarFloat(playerid, "TpadminZ");
-	if(z <= 0) return 1;
+	if(!AdminHasLevel(playerid, 4))
+		return 1;
+
+
+	new
+		Float:x = g_player_temp[playerid][pt_mark_pos][0],
+		Float:y = g_player_temp[playerid][pt_mark_pos][1],
+		Float:z = g_player_temp[playerid][pt_mark_pos][2];
+
+	if(z <= 0)
+		return 1;
+
 
 	if(GetPlayerState(playerid) == PLAYER_STATE_DRIVER)
 	{
 		SetVehiclePos(GetPlayerVehicleID(playerid), x, y, z);
-		g_OldPos[playerid][0] = x;
-		g_OldPos[playerid][1] = y;
-		g_OldPos[playerid][2] = z;
+		g_old_pos[playerid][0] = x;
+		g_old_pos[playerid][1] = y;
+		g_old_pos[playerid][2] = z;
 	}
-	else SetPlayerPos_R(playerid, x, y, z);
-	SetPlayerInterior_R(playerid, GetPVarInt(playerid, "Tpint"));
-	SetPlayerVirtualWorld_R(playerid, GetPVarInt(playerid, "Tpvw"));
+	else
+		SetPlayerPosEx(playerid, x, y, z);
+
+
+	SetPlayerInteriorEx(playerid, g_player_temp[playerid][pt_mark_interior]);
+	SetPlayerVirtualWorldEx(playerid, g_player_temp[playerid][pt_mark_world]);
 	SendClientMessage(playerid, COLOR_WHITE, "Вы были телепортированы");
+
+
 	return 1;
 }
+
 
 // ------------------------------ to a player and back ------------------------------
 
 // Together with the car when the one who moves drives it
-static stock Admin_MoveTo(playerid, targetid)
+static stock AdminMoveTo(playerid, targetid)
 {
-	SetPlayerInterior_R(playerid, g_PlayerInfo[targetid][pInterior]);
-	SetPlayerVirtualWorld_R(playerid, g_PlayerInfo[targetid][pVirtualWorld]);
-	if(GetPlayerState(playerid) == PLAYER_STATE_DRIVER) SetVehiclePosition(GetPlayerVehicleID(playerid), g_OldPos[targetid][0], g_OldPos[targetid][1] + 4, g_OldPos[targetid][2]);
-	else SetPlayerPos_R(playerid, g_OldPos[targetid][0], g_OldPos[targetid][1] + 2, g_OldPos[targetid][2]);
+	SetPlayerInteriorEx(playerid, g_player_info[targetid][pi_interior]);
+	SetPlayerVirtualWorldEx(playerid, g_player_info[targetid][pi_virtual_world]);
+
+	if(GetPlayerState(playerid) == PLAYER_STATE_DRIVER)
+		SetVehiclePosition(GetPlayerVehicleID(playerid), g_old_pos[targetid][0], g_old_pos[targetid][1] + 4, g_old_pos[targetid][2]);
+	else
+		SetPlayerPosEx(playerid, g_old_pos[targetid][0], g_old_pos[targetid][1] + 2, g_old_pos[targetid][2]);
 }
 
-static stock bool:Admin_CanMoveTarget(playerid, targetid)
+
+static stock bool:AdminCanMoveTarget(playerid, targetid)
 {
-	if(!Admin_IsTargetOnline(playerid, targetid)) return false;
-	if(GetPlayerState(targetid) != PLAYER_STATE_SPECTATING) return true;
+	if(!AdminIsTargetOnline(playerid, targetid))
+		return false;
+
+
+	if(GetPlayerState(targetid) != PLAYER_STATE_SPECTATING)
+		return true;
+
+
 	SendClientMessage(playerid, COLOR_WARNING, "[!] Администратор в слежении за игроком");
+
+
 	return false;
 }
 
+
 CMD:go(playerid, params[])
 {
-	if(!Admin_HasLevel(playerid, 3)) return 1;
-	new targetid = Admin_ReadTarget(playerid, params, "/go [id]");
-	if(targetid != INVALID_PLAYER_ID && Admin_CanMoveTarget(playerid, targetid)) Admin_MoveTo(playerid, targetid);
+	if(!AdminHasLevel(playerid, 3))
+		return 1;
+
+
+	new targetid = AdminReadTarget(playerid, params, "/go [id]");
+
+	if(targetid != INVALID_PLAYER_ID && AdminCanMoveTarget(playerid, targetid))
+		AdminMoveTo(playerid, targetid);
+
+
 	return 1;
 }
+
 
 CMD:gethere(playerid, params[])
 {
-	if(!Admin_HasLevel(playerid, 4)) return 1;
-	new targetid = Admin_ReadTarget(playerid, params, "/gethere [id]");
-	if(targetid == INVALID_PLAYER_ID || !Admin_CanMoveTarget(playerid, targetid)) return 1;
-	if(g_PlayerInfo[targetid][pAFK] > 2) return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок в афк");
-	if(g_PlayerInfo[targetid][pJailedTime] > 0) return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок за решеткой");
+	if(!AdminHasLevel(playerid, 4))
+		return 1;
 
-	Admin_MoveTo(targetid, playerid);
-	SendClientMessage(targetid, COLOR_NEON_STAGE_3, "Вас телепортировал администратор RAKNET RP");
+
+	new targetid = AdminReadTarget(playerid, params, "/gethere [id]");
+
+	if(targetid == INVALID_PLAYER_ID)
+		return 1;
+
+
+	if(!AdminCanMoveTarget(playerid, targetid))
+		return 1;
+
+
+	if(g_player_info[targetid][pi_afk] > 2)
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок в афк");
+
+
+	if(g_player_info[targetid][pi_jailed_time] > 0)
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок за решеткой");
+
+
+	AdminMoveTo(targetid, playerid);
+	SendClientMessage(targetid, COLOR_DANGER, "Вас телепортировал администратор RAKNET RP");
+
+
 	return 1;
 }
+
 
 // ------------------------------ flight and spectating ------------------------------
 
 CMD:look(playerid, params[])
 {
-	if(!Admin_HasLevel(playerid, 3)) return 1;
-	if(GetPlayerState(playerid) == PLAYER_STATE_SPECTATING && !GetPVarInt(playerid, "FlyMode")) return SendClientMessage(playerid, COLOR_WARNING, "[!] /reoff - для выхода из режима слежения");
-	if(g_PlayerUnofficialJob[playerid][FOOT_JOB_SAWMILL] || g_PlayerUnofficialJob[playerid][FOOT_JOB_MINE] || g_PlayerUnofficialJob[playerid][FOOT_JOB_FACTORY]) return SendClientMessage(playerid, COLOR_WARNING, "[!] Должен уволиться с работы");
-	if(g_IsCamMoving[playerid]) return 1;
+	if(!AdminHasLevel(playerid, 3))
+		return 1;
 
-	if(GetPVarType(playerid, "FlyMode"))
+
+	if(GetPlayerState(playerid) == PLAYER_STATE_SPECTATING && !g_player_temp[playerid][pt_flying])
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] /reoff - для выхода из режима слежения");
+
+
+	if(g_player_unofficial_job[playerid][FOOT_JOB_SAWMILL] || g_player_unofficial_job[playerid][FOOT_JOB_MINE] || g_player_unofficial_job[playerid][FOOT_JOB_FACTORY])
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Должен уволиться с работы");
+
+
+	if(g_is_cam_moving[playerid])
+		return 1;
+
+
+	if(g_player_temp[playerid][pt_flying])
 		CancelFlyMode(playerid);
-	else FlyMode(playerid);
+	else
+		FlyMode(playerid);
+
+
 	return 1;
 }
+
 
 CMD:recon(playerid, params[])
 {
-	if(!g_HasAccess[playerid] || g_DeathTimer[playerid] != -1) return 1;
-	if(IsPlayerInAnyVehicle(playerid)) return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы должны быть пешком");
-	new targetid = Admin_ReadTarget(playerid, params, "/recon [ID игрока]");
-	if(targetid == INVALID_PLAYER_ID || targetid == playerid) return 1;
+	if(!g_has_access[playerid])
+		return 1;
+
+
+	if(g_death_timer[playerid] != -1)
+		return 1;
+
+
+	if(IsPlayerInAnyVehicle(playerid))
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы должны быть пешком");
+
+
+	new targetid = AdminReadTarget(playerid, params, "/recon [ID игрока]");
+
+	if(targetid == INVALID_PLAYER_ID || targetid == playerid)
+		return 1;
+
 
 	switch(GetPlayerState(targetid))
 	{
-		case PLAYER_STATE_ONFOOT, PLAYER_STATE_DRIVER, PLAYER_STATE_PASSENGER: {}
+		case PLAYER_STATE_ONFOOT, PLAYER_STATE_DRIVER, PLAYER_STATE_PASSENGER:
+		{
+		}
+
 		default:
 		{
-			if(g_SpectateID[targetid] != INVALID_PLAYER_ID && GetPlayerState(targetid) == PLAYER_STATE_SPECTATING) return 1;
-			return SendClientMessage(playerid, COLOR_NEON_STAGE_3, "Игрок не вступил в игру ");
+			if(g_spectate_id[targetid] != INVALID_PLAYER_ID && GetPlayerState(targetid) == PLAYER_STATE_SPECTATING)
+				return 1;
+
+			return SendClientMessage(playerid, COLOR_DANGER, "Игрок не вступил в игру ");
 		}
 	}
-	if(g_WashroomTimer[targetid] != -1) return SendClientMessage(playerid, COLOR_NEON_STAGE_3, "Игрок моется слежение не возможно");
 
-	g_AirbreakWait[playerid] = g_Unix + 10;
-	if(g_SpectateID[playerid] == -1) Spectate_SavePlace(playerid); // going on to the next player keeps the place
+
+	if(g_washroom_timer[targetid] != -1)
+		return SendClientMessage(playerid, COLOR_DANGER, "Игрок моется слежение не возможно");
+
+
+	g_airbreak_wait[playerid] = g_unix + 10;
+
+	if(g_spectate_id[playerid] == -1) // going on to the next player keeps the place
+		SpectateSavePlace(playerid);
+
+
 	StartSpectate(playerid, targetid);
-	g_Spectate[playerid] = targetid;
-	ShowMenuForPlayer(g_Reconmenu, playerid);
+	g_spectate[playerid] = targetid;
+	ShowMenuForPlayer(g_recon_menu, playerid);
+
+
 	return 1;
 }
 
+
 CMD:reoff(playerid)
 {
-	if(g_HasAccess[playerid] && g_SpectateID[playerid] != -1) StopSpectate(playerid);
+	if(g_has_access[playerid] && g_spectate_id[playerid] != -1)
+		StopSpectate(playerid);
+
 	return 1;
 }

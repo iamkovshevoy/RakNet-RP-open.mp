@@ -5,21 +5,30 @@
 
 // A session token identifies one connection. Player ids are reused, so every delayed callback
 // (MySQL, timer) must carry the token and compare it before touching the player's data.
-static SessionToken:g_PlayerSessionId[MAX_PLAYERS];
+static SessionToken:g_player_session_id[MAX_PLAYERS];
 
-stock SessionToken:Session_Get(playerid)
+stock SessionToken:SessionGet(playerid)
 {
-	return g_PlayerSessionId[playerid];
+	return g_player_session_id[playerid];
 }
+
 
 // Call first in OnPlayerConnect and last in OnPlayerDisconnect.
-stock Session_Renew(playerid)
+stock SessionRenew(playerid)
 {
-	g_PlayerSessionId[playerid]++;
+	g_player_session_id[playerid]++;
 }
 
-stock bool:Session_IsValid(playerid, SessionToken:session)
+
+stock bool:SessionIsValid(playerid, SessionToken:session)
 {
-	if(!(0 <= playerid < MAX_PLAYERS) || !IsPlayerConnected(playerid)) return false;
-	return g_PlayerSessionId[playerid] == session;
+	if(!(0 <= playerid < MAX_PLAYERS))
+		return false;
+
+
+	if(!IsPlayerConnected(playerid))
+		return false;
+
+
+	return g_player_session_id[playerid] == session;
 }

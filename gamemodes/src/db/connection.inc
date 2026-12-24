@@ -3,29 +3,34 @@
 #endif
 #define _db_connection_included
 
-new MySQL:g_SQL = MYSQL_INVALID_HANDLE;
+new MySQL:g_sql = MYSQL_INVALID_HANDLE;
 
 // Some inserts leave out columns that have no default value, and strict mode rejects them.
 // The setting belongs to the connection and is lost when the plugin reconnects.
-stock Database_DisableStrictMode()
+stock DatabaseDisableStrictMode()
 {
-	mysql_tquery(g_SQL, "SET SESSION sql_mode=REPLACE(REPLACE(@@SESSION.sql_mode,'STRICT_TRANS_TABLES',''),'STRICT_ALL_TABLES','')", "", "");
+	mysql_tquery(g_sql, "SET SESSION sql_mode=REPLACE(REPLACE(@@SESSION.sql_mode,'STRICT_TRANS_TABLES',''),'STRICT_ALL_TABLES','')", "", "");
 }
 
-stock Database_Connect()
+
+stock DatabaseConnect()
 {
-	g_SQL = mysql_connect_file("mysql.ini");
-	if(g_SQL == MYSQL_INVALID_HANDLE || mysql_errno(g_SQL) != 0) print("База данных не подключена: проверьте mysql.ini");
+	g_sql = mysql_connect_file("mysql.ini");
 
-	mysql_set_charset("cp1251", g_SQL);
-	mysql_tquery(g_SQL, "SET NAMES 'cp1251'", "", "");
-	mysql_tquery(g_SQL, "SET CHARACTER SET 'cp1251'", "", "");
-	Database_DisableStrictMode();
+	if(g_sql == MYSQL_INVALID_HANDLE || mysql_errno(g_sql) != 0)
+		print("База данных не подключена: проверьте mysql.ini");
 
-	new stats[150];
-	mysql_stat(stats, sizeof(stats), g_SQL);
+
+	mysql_set_charset("cp1251", g_sql);
+	mysql_tquery(g_sql, "SET NAMES 'cp1251'", "", "");
+	mysql_tquery(g_sql, "SET CHARACTER SET 'cp1251'", "", "");
+	DatabaseDisableStrictMode();
+
+	new stats[LEN_MYSQL_STATS];
+
+	mysql_stat(stats, sizeof stats, g_sql);
 	print(stats);
 
-	mysql_get_charset(stats, sizeof(stats), g_SQL);
+	mysql_get_charset(stats, sizeof stats, g_sql);
 	print(stats);
 }

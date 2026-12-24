@@ -5,23 +5,23 @@
 
 // Loading, saving, buying and selling vehicles.
 
-forward LoadVeh();
-forward LoadVeh2();
-forward LoadPlayerVehicle(playerAccountId,playerid,Float:posX,Float:posY,Float:posZ,Float:posR,interior,vworld,SessionToken:session);
-forward AddVehicleBuyCar(playerAccountId,playerid,modelid,color1,color2,Float:posX,Float:posY,Float:posZ,Float:posR,Float:hp,Float:fuel,unix_date,SessionToken:session);
+forward OnVehiclesLoaded();
+forward OnFactionVehiclesLoaded();
+forward OnPlayerVehicleLoaded(player_account_id, playerid, Float:posX, Float:posY, Float:posZ, Float:pos_r, interior, vworld, SessionToken:session);
+forward OnBoughtVehicleSaved(player_account_id, playerid, modelid, color1, color2, Float:posX, Float:posY, Float:posZ, Float:pos_r, Float:hp, Float:fuel, unix_date, SessionToken:session);
 
 // ------------------------------ public vehicles ------------------------------
 
-enum VehicleKindEnum
+static enum E_VEHICLE_KIND
 {
-	vkFaction, // the column Faction: whose it is or for which work
-	vkRespawn, // seconds
-	bool:vkSign, // a taxi has the fare on the roof
-	bool:vkRent,
-	bool:vkFullTank // the fuel from the database is not used
-};
+	vk_faction, // the column Faction: whose it is or for which work
+	vk_respawn, // seconds
+	bool:vk_sign, // a taxi has the fare on the roof
+	bool:vk_rent,
+	bool:vk_full_tank // the fuel from the database is not used
+}
 
-static const VEHICLE_KINDS[][VehicleKindEnum] =
+static const VEHICLE_KINDS[][E_VEHICLE_KIND] =
 {
 	{5, 1800, false, false, false},
 	{6, 1800, false, false, false},
@@ -48,330 +48,466 @@ static const VEHICLE_KINDS[][VehicleKindEnum] =
 const FACTION_VEHICLE_RESPAWN = 900;
 const FACTION_VEHICLE_RESPAWN_LONG = 1800; // of the ones that are in the table of public vehicles
 
-static stock bool:Vehicle_IsOfFaction(faction)
+static stock bool:VehicleIsOfFaction(faction)
 {
-	for(new i; i < sizeof(VEHICLE_ACCESS); i++)
+	for(new i = 0; i < sizeof VEHICLE_ACCESS; i++)
 	{
-		if(VEHICLE_ACCESS[i][vaFaction] == faction) return true;
+		if(VEHICLE_ACCESS[i][va_faction] == faction)
+			return true;
 	}
+
 	return false;
 }
 
-static stock VehicleKind_Find(faction)
+
+static stock VehicleKindFind(faction)
 {
-	for(new i; i < sizeof(VEHICLE_KINDS); i++)
+	for(new i = 0; i < sizeof VEHICLE_KINDS; i++)
 	{
-		if(VEHICLE_KINDS[i][vkFaction] == faction) return i;
+		if(VEHICLE_KINDS[i][vk_faction] == faction)
+			return i;
 	}
+
 	return -1;
 }
 
-static stock Vehicle_SetPosition(vehicleid, Float:x, Float:y, Float:z, Float:angle)
+
+static stock VehicleSetPosition(vehicleid, Float:x, Float:y, Float:z, Float:angle)
 {
-	g_VehicleInfo[vehicleid][vCurrentPos][0] = x;
-	g_VehicleInfo[vehicleid][vCurrentPos][1] = y;
-	g_VehicleInfo[vehicleid][vCurrentPos][2] = z;
-	g_VehicleInfo[vehicleid][vCurrentPos][3] = angle;
+	g_vehicle_info[vehicleid][vi_current_pos][0] = x;
+	g_vehicle_info[vehicleid][vi_current_pos][1] = y;
+	g_vehicle_info[vehicleid][vi_current_pos][2] = z;
+	g_vehicle_info[vehicleid][vi_current_pos][3] = angle;
 }
+
 
 // What all the tables of vehicles have in common
-static stock Vehicle_LoadRow(vehicleid, row)
+static stock VehicleLoadRow(vehicleid, row)
 {
-	g_VehicleInfo[vehicleid][Model] = Cache_GetInt(row, "Model");
-	g_VehicleInfo[vehicleid][vColor][0] = max(Cache_GetInt(row, "vColor1"), 0); // -1 is a random colour
-	g_VehicleInfo[vehicleid][vColor][1] = max(Cache_GetInt(row, "vColor2"), 0);
-	g_VehicleInfo[vehicleid][vID] = Cache_GetInt(row, "ID");
-	g_VehicleInfo[vehicleid][Owned] = Cache_GetInt(row, "Owned");
-	g_VehicleInfo[vehicleid][Key] = Cache_GetInt(row, "KeyBroken");
-	g_VehicleInfo[vehicleid][Locked] = Cache_GetInt(row, "Locked");
-	g_VehicleInfo[vehicleid][Faction] = Cache_GetInt(row, "Faction");
-	g_VehicleInfo[vehicleid][Fuel] = Cache_GetFloat(row, "Fuel");
-	g_VehicleInfo[vehicleid][vDate] = Cache_GetInt(row, "vDate");
-	g_VehicleInfo[vehicleid][Mileage] = Cache_GetFloat(row, "Probeg");
-	g_VehicleInfo[vehicleid][BASE_TYPE] = Cache_GetInt(row, "BASE_TYPE");
+	g_vehicle_info[vehicleid][vi_model] = CacheGetInt(row, "Model");
+	g_vehicle_info[vehicleid][vi_color][0] = max(CacheGetInt(row, "vColor1"), 0); // -1 is a random colour
+	g_vehicle_info[vehicleid][vi_color][1] = max(CacheGetInt(row, "vColor2"), 0);
+	g_vehicle_info[vehicleid][vi_id] = CacheGetInt(row, "ID");
+	g_vehicle_info[vehicleid][vi_owned] = CacheGetInt(row, "Owned");
+	g_vehicle_info[vehicleid][vi_key] = CacheGetInt(row, "KeyBroken");
+	g_vehicle_info[vehicleid][vi_locked] = CacheGetInt(row, "Locked");
+	g_vehicle_info[vehicleid][vi_faction] = CacheGetInt(row, "Faction");
+	g_vehicle_info[vehicleid][vi_fuel] = CacheGetFloat(row, "Fuel");
+	g_vehicle_info[vehicleid][vi_date] = CacheGetInt(row, "vDate");
+	g_vehicle_info[vehicleid][vi_mileage] = CacheGetFloat(row, "Probeg");
+	g_vehicle_info[vehicleid][vi_base_type] = CacheGetInt(row, "BASE_TYPE");
 
 	new column[16];
-	for(new i; i < VEHICLE_COMPONENTS; i++)
+
+	for(new i = 0; i < VEHICLE_COMPONENTS; i++)
 	{
-		format(column, sizeof(column), "Car_Component%i", i);
-		g_VehicleInfo[vehicleid][Car_Component][i] = Cache_GetInt(row, column);
+		format(column, sizeof column, "Car_Component%i", i);
+		g_vehicle_info[vehicleid][vi_components][i] = CacheGetInt(row, column);
 	}
-	g_DriverVehicle[vehicleid] = g_DriverVehicleOld[vehicleid] = -1;
-	g_AdminVehicle[vehicleid] = false;
+
+
+	g_driver_vehicle[vehicleid] = g_driver_vehicle_old[vehicleid] = -1;
+	g_admin_vehicle[vehicleid] = false;
 }
 
+
 // A vehicle that always stands at its place on the map. Returns its id or INVALID_VEHICLE_ID.
-static stock Vehicle_AddStatic(row, respawn)
+static stock VehicleAddStatic(row, respawn)
 {
-	new const Float:x = Cache_GetFloat(row, "CurrentPos1");
-	new const Float:y = Cache_GetFloat(row, "CurrentPos2");
-	new const Float:z = Cache_GetFloat(row, "CurrentPos3");
-	new const Float:angle = Cache_GetFloat(row, "CurrentPos4");
-	new const vehicleid = AddStaticVehicleEx(Cache_GetInt(row, "Model"), x, y, z, angle, Cache_GetInt(row, "vColor1"), Cache_GetInt(row, "vColor2"), respawn);
+	new const Float:x = CacheGetFloat(row, "CurrentPos1");
+	new const Float:y = CacheGetFloat(row, "CurrentPos2");
+	new const Float:z = CacheGetFloat(row, "CurrentPos3");
+	new const Float:angle = CacheGetFloat(row, "CurrentPos4");
+	new const vehicleid = AddStaticVehicleEx(CacheGetInt(row, "Model"), x, y, z, angle, CacheGetInt(row, "vColor1"), CacheGetInt(row, "vColor2"), respawn);
+
 	if(!(0 < vehicleid < MAX_VEHICLES))
 	{
-		printf("[VEHICLES] The vehicle %i is not created: a wrong model or too many vehicles", Cache_GetInt(row, "ID"));
+		printf("[VEHICLES] The vehicle %i is not created: a wrong model or too many vehicles", CacheGetInt(row, "ID"));
+
 		return INVALID_VEHICLE_ID;
 	}
-	Vehicle_LoadRow(vehicleid, row);
-	Vehicle_SetPosition(vehicleid, x, y, z, angle);
-	g_VehicleInfo[vehicleid][vInt] = Cache_GetInt(row, "vInt");
-	g_VehicleInfo[vehicleid][vVirt] = Cache_GetInt(row, "vVirt");
-	SetVehicleHealth_R(vehicleid, 1000.0);
+
+
+	VehicleLoadRow(vehicleid, row);
+	VehicleSetPosition(vehicleid, x, y, z, angle);
+	g_vehicle_info[vehicleid][vi_interior] = CacheGetInt(row, "vInt");
+	g_vehicle_info[vehicleid][vi_world] = CacheGetInt(row, "vVirt");
+	SetVehicleHealthEx(vehicleid, 1000.0);
 	SetVehicleNumberPlate(vehicleid, "RakNet");
+
+
 	return vehicleid;
 }
 
-static stock Vehicle_FillTank(vehicleid)
+
+static stock VehicleFillTank(vehicleid)
 {
-	g_VehicleInfo[vehicleid][Fuel] = CAR_DATA[g_VehicleInfo[vehicleid][Model]][vMaxFuel];
+	g_vehicle_info[vehicleid][vi_fuel] = CAR_DATA[g_vehicle_info[vehicleid][vi_model]][vm_max_fuel];
 }
 
-static stock Taxi_AddSign(vehicleid)
+
+static stock TaxiAddSign(vehicleid)
 {
-	new fare[20], sign = CreateDynamicObject(19477, 0.0, 0.0, -10.0, -50.0, 0.0, 0.0);
-	format(fare, sizeof(fare), "%i$", g_TaxiFare);
-	g_VehicleInfo[vehicleid][Car_Objects][0] = sign;
+	new
+		fare[20],
+		sign = CreateDynamicObject(19477, 0.0, 0.0, -10.0, -50.0, 0.0, 0.0);
+
+	format(fare, sizeof fare, "%i$", g_taxi_fare);
+	g_vehicle_info[vehicleid][vi_objects][0] = sign;
 	AttachDynamicObjectToVehicle(sign, vehicleid, -0.389999, 1.540000, 0.119999, 3.099999, 306.100006, 81.300056);
 	SetDynamicObjectMaterialText(sign, 0, fare);
 }
 
-static stock Vehicle_ReportKind(row)
+
+static stock VehicleReportKind(row)
 {
-	printf("[VEHICLES] The vehicle %i is skipped: unknown Faction %i", Cache_GetInt(row, "ID"), Cache_GetInt(row, "Faction"));
+	printf("[VEHICLES] The vehicle %i is skipped: unknown Faction %i", CacheGetInt(row, "ID"), CacheGetInt(row, "Faction"));
 }
+
 
 // The table vehicles: rent, taxi, buses, driving school
-public LoadVeh()
+public OnVehiclesLoaded()
 {
-	if(!g_VehiclesLoad) return 1;
+	if(!g_vehicles_load)
+		return 1;
 
-	new rows;
-	cache_get_row_count(rows);
-	for(new row; row < rows; row++)
+
+	new rows = cache_num_rows();
+
+	for(new row = 0; row < rows; row++)
 	{
-		new faction = Cache_GetInt(row, "Faction"), kind = VehicleKind_Find(faction);
+		new
+			faction = CacheGetInt(row, "Faction"),
+			kind = VehicleKindFind(faction);
+
 		if(kind == -1)
 		{
-			if(Vehicle_IsOfFaction(faction)) Vehicle_AddStatic(row, FACTION_VEHICLE_RESPAWN_LONG);
-			else Vehicle_ReportKind(row);
+			if(VehicleIsOfFaction(faction))
+				VehicleAddStatic(row, FACTION_VEHICLE_RESPAWN_LONG);
+			else
+				VehicleReportKind(row);
+
 			continue;
 		}
-		new vehicleid = Vehicle_AddStatic(row, VEHICLE_KINDS[kind][vkRespawn]);
-		if(vehicleid == INVALID_VEHICLE_ID) continue;
-		if(VEHICLE_KINDS[kind][vkSign]) Taxi_AddSign(vehicleid);
-		if(VEHICLE_KINDS[kind][vkRent]) g_RentCarTF[vehicleid] = true;
-		if(VEHICLE_KINDS[kind][vkFullTank]) Vehicle_FillTank(vehicleid);
+
+
+		new vehicleid = VehicleAddStatic(row, VEHICLE_KINDS[kind][vk_respawn]);
+
+		if(vehicleid == INVALID_VEHICLE_ID)
+			continue;
+
+
+		if(VEHICLE_KINDS[kind][vk_sign])
+			TaxiAddSign(vehicleid);
+
+
+		if(VEHICLE_KINDS[kind][vk_rent])
+			g_rent_car_tf[vehicleid] = true;
+
+
+		if(VEHICLE_KINDS[kind][vk_full_tank])
+			VehicleFillTank(vehicleid);
 	}
+
+
 	return 1;
 }
+
 
 // The table vehicles_frac
-public LoadVeh2()
+public OnFactionVehiclesLoaded()
 {
-	if(!g_FactionVehiclesLoad) return 1;
+	if(!g_faction_vehicles_load)
+		return 1;
 
-	new rows;
-	cache_get_row_count(rows);
-	for(new row; row < rows; row++)
+
+	new rows = cache_num_rows();
+
+	for(new row = 0; row < rows; row++)
 	{
-		if(!Vehicle_IsOfFaction(Cache_GetInt(row, "Faction")))
+		if(!VehicleIsOfFaction(CacheGetInt(row, "Faction")))
 		{
-			Vehicle_ReportKind(row);
+			VehicleReportKind(row);
 			continue;
 		}
-		new vehicleid = Vehicle_AddStatic(row, FACTION_VEHICLE_RESPAWN);
-		if(vehicleid != INVALID_VEHICLE_ID) Vehicle_FillTank(vehicleid);
+
+
+		new vehicleid = VehicleAddStatic(row, FACTION_VEHICLE_RESPAWN);
+
+		if(vehicleid != INVALID_VEHICLE_ID)
+			VehicleFillTank(vehicleid);
 	}
+
+
 	return 1;
 }
+
 
 // ------------------------------ vehicles of players ------------------------------
 
-static stock Vehicle_LoadBoot(vehicleid)
+static stock VehicleLoadBoot(vehicleid)
 {
 	new column[4];
-	for(new i; i < INV_CELLS; i++)
+
+	for(new i = 0; i < INV_CELLS; i++)
 	{
-		format(column, sizeof(column), "C%i", i);
-		g_VehicleInfo[vehicleid][Inventory_Car][i] = Cache_GetInt(0, column);
-		format(column, sizeof(column), "V%i", i);
-		g_VehicleInfo[vehicleid][Inventory_Car_Value][i] = Cache_GetInt(0, column);
+		format(column, sizeof column, "C%i", i);
+		g_vehicle_info[vehicleid][vi_items][i] = CacheGetInt(0, column);
+		format(column, sizeof column, "V%i", i);
+		g_vehicle_info[vehicleid][vi_amounts][i] = CacheGetInt(0, column);
 	}
 }
 
-// Puts what is loaded into g_VehicleInfo on the vehicle itself
-static stock Vehicle_Apply(vehicleid, const plate[])
-{
-	for(new i; i < VEHICLE_COMPONENTS; i++) AddVehicleComponent(vehicleid, ITEM_INFO[g_VehicleInfo[vehicleid][Car_Component][i]][Objectid]);
 
-	LinkVehicleToInterior(vehicleid, g_VehicleInfo[vehicleid][vInt]);
-	SetVehicleVirtualWorld(vehicleid, g_VehicleInfo[vehicleid][vVirt]);
-	SetVehicleHealth_R(vehicleid, (g_VehicleInfo[vehicleid][vehicleHealth] < 250.0) ? 250.0 : g_VehicleInfo[vehicleid][vehicleHealth]);
-	Vehicle_ApplyParams(vehicleid);
+// Puts what is loaded into g_vehicle_info on the vehicle itself
+static stock VehicleApply(vehicleid, const plate[])
+{
+	for(new i = 0; i < VEHICLE_COMPONENTS; i++)
+		AddVehicleComponent(vehicleid, ITEM_INFO[g_vehicle_info[vehicleid][vi_components][i]][ii_objectid]);
+
+
+	LinkVehicleToInterior(vehicleid, g_vehicle_info[vehicleid][vi_interior]);
+	SetVehicleVirtualWorld(vehicleid, g_vehicle_info[vehicleid][vi_world]);
+	SetVehicleHealthEx(vehicleid, (g_vehicle_info[vehicleid][vi_vehicle_health] < 250.0) ? 250.0 : g_vehicle_info[vehicleid][vi_vehicle_health]);
+	VehicleApplyParams(vehicleid);
 	SetVehicleNumberPlate(vehicleid, plate);
-	if(g_VehicleInfo[vehicleid][vPaintJob] != -1) ChangeVehiclePaintjob(vehicleid, g_VehicleInfo[vehicleid][vPaintJob]);
+
+	if(g_vehicle_info[vehicleid][vi_paint_job] != -1)
+		ChangeVehiclePaintjob(vehicleid, g_vehicle_info[vehicleid][vi_paint_job]);
 }
 
-public LoadPlayerVehicle(playerAccountId,playerid,Float:posX,Float:posY,Float:posZ,Float:posR,interior,vworld,SessionToken:session)
+
+public OnPlayerVehicleLoaded(player_account_id, playerid, Float:posX, Float:posY, Float:posZ, Float:pos_r, interior, vworld, SessionToken:session)
 {
-	if(!Session_IsValid(playerid, session)) return 1;
-	if(playerAccountId != g_PlayerInfo[playerid][pID]) return 1;
-	for(new i; i < MAX_VEHICLES; i++)
+	if(!SessionIsValid(playerid, session))
+		return 1;
+
+
+	if(player_account_id != g_player_info[playerid][pi_id])
+		return 1;
+
+
+	for(new i = 0; i < MAX_VEHICLES; i++)
 	{
-		if(g_VehicleInfo[i][Owned] == g_PlayerInfo[playerid][pID]) return 1;
+		if(g_vehicle_info[i][vi_owned] == g_player_info[playerid][pi_id])
+			return 1;
 	}
 
-	new rows;
-	cache_get_row_count(rows);
-	if(!rows || g_PlayerInfo[playerid][pPLAYER_CAR] != 0) return 1;
 
-	new modelid = Cache_GetInt(0, "Model");
-	new vehicleid = CreateVehicle(modelid, posX, posY, (modelid == 553) ? posZ + 1.0 : posZ, posR, Cache_GetInt(0, "vColor1"), Cache_GetInt(0, "vColor2"), 43200);
-	if(vehicleid == INVALID_VEHICLE_ID) return SendClientMessage(playerid, COLOR_WARNING, "[!] Сейчас мы не можем выдать транспорт. Попробуйте позже");
+	new rows = cache_num_rows();
 
-	g_PlayerInfo[playerid][pPLAYER_CAR] = vehicleid;
-	Vehicle_LoadRow(vehicleid, 0);
-	Vehicle_LoadBoot(vehicleid);
-	Vehicle_SetPosition(vehicleid, posX, posY, posZ, posR);
-	g_VehicleInfo[vehicleid][vInt] = interior;
-	g_VehicleInfo[vehicleid][vVirt] = vworld;
-	g_VehicleInfo[vehicleid][vPaintJob] = Cache_GetInt(0, "vPaintJob");
-	g_VehicleInfo[vehicleid][vehicleHealth] = Cache_GetFloat(0, "vehicleHealth");
-	g_VehicleInfo[vehicleid][Engine] = 0;
-	g_RentCarTF[vehicleid] = g_CarWrecked[vehicleid] = false;
-	Vehicle_Apply(vehicleid, g_PlayerInfo[playerid][pName]);
+	if(rows == 0)
+		return 1;
+
+
+	if(g_player_info[playerid][pi_vehicleid] != 0)
+		return 1;
+
+
+	new modelid = CacheGetInt(0, "Model");
+	new vehicleid = CreateVehicle(
+		modelid,
+		posX,
+		posY,
+		(modelid == 553) ? posZ + 1.0 : posZ,
+		pos_r,
+		CacheGetInt(0, "vColor1"),
+		CacheGetInt(0, "vColor2"),
+		43200
+	);
+
+	if(vehicleid == INVALID_VEHICLE_ID)
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Сейчас мы не можем выдать транспорт. Попробуйте позже");
+
+
+	g_player_info[playerid][pi_vehicleid] = vehicleid;
+	VehicleLoadRow(vehicleid, 0);
+	VehicleLoadBoot(vehicleid);
+	VehicleSetPosition(vehicleid, posX, posY, posZ, pos_r);
+	g_vehicle_info[vehicleid][vi_interior] = interior;
+	g_vehicle_info[vehicleid][vi_world] = vworld;
+	g_vehicle_info[vehicleid][vi_paint_job] = CacheGetInt(0, "vPaintJob");
+	g_vehicle_info[vehicleid][vi_vehicle_health] = CacheGetFloat(0, "vehicleHealth");
+	g_vehicle_info[vehicleid][vi_engine] = 0;
+	g_rent_car_tf[vehicleid] = g_car_wrecked[vehicleid] = false;
+	VehicleApply(vehicleid, g_player_info[playerid][pi_name]);
+
+
 	return 1;
 }
 
-static stock Vehicle_DeleteUnpaid(rowId)
+
+static stock VehicleDeleteUnpaid(row_id)
 {
-	new query[64];
-	format(query, sizeof(query), "DELETE FROM vehicles_player WHERE ID=%i", rowId);
-	mysql_tquery(g_SQL, query, "", "");
+	new query[72];
+
+	format(query, sizeof query, "DELETE FROM `"TBL_VEHICLES_PLAYER"` WHERE `ID` = '%i'", row_id);
+	mysql_tquery(g_sql, query, "", "");
 }
+
 
 // Saves and hides the vehicle that the player has now, the place is free for another one.
-stock Vehicle_PutAway(playerid)
+stock VehiclePutAway(playerid)
 {
-	if(g_PlayerInfo[playerid][pPLAYER_CAR] == 0) return;
-	mysql_vehicle_INVENTORY_ALL(g_PlayerInfo[playerid][pPLAYER_CAR]);
-	g_PlayerInfo[playerid][pPLAYER_CAR] = 0;
+	if(g_player_info[playerid][pi_vehicleid] == 0)
+		return;
+
+
+	InventorySaveVehicle(g_player_info[playerid][pi_vehicleid]);
+	g_player_info[playerid][pi_vehicleid] = 0;
 }
+
 
 // Brings the player's vehicle chosen in the list (LoadID) instead of the present one.
-stock Vehicle_Deliver(playerid, Float:x, Float:y, Float:z, Float:angle, interior, world)
+stock VehicleDeliver(playerid, Float:x, Float:y, Float:z, Float:angle, interior, world)
 {
-	Vehicle_PutAway(playerid);
+	VehiclePutAway(playerid);
 
-	new query[100];
-	format(query, sizeof(query), "SELECT * FROM vehicles_player WHERE ID=%i AND Owned=%i LIMIT 0,1", GetPVarInt(playerid, "LoadID"), g_PlayerInfo[playerid][pID]);
-	mysql_tquery(g_SQL, query, "LoadPlayerVehicle", "iiffffiii", g_PlayerInfo[playerid][pID], playerid, x, y, z, angle, interior, world, _:Session_Get(playerid));
+	new query[112];
+
+	format(
+		query,
+		sizeof query,
+		"SELECT * FROM `"TBL_VEHICLES_PLAYER"` WHERE `ID` = '%i' AND `Owned` = '%i' LIMIT 1",
+		g_player_temp[playerid][pt_deliver_id],
+		g_player_info[playerid][pi_id]
+	);
+	mysql_tquery(
+		g_sql,
+		query,
+		"OnPlayerVehicleLoaded",
+		"iiffffiii",
+		g_player_info[playerid][pi_id],
+		playerid,
+		x,
+		y,
+		z,
+		angle,
+		interior,
+		world,
+		_:SessionGet(playerid)
+	);
 }
+
 
 // A new vehicle right from the dealer: locked, with an empty boot
-static stock Vehicle_InitBought(vehicleid, playerid, rowId, modelid, color1, color2, Float:hp, Float:fuel, date)
+static stock VehicleInitBought(vehicleid, playerid, row_id, modelid, color1, color2, Float:hp, Float:fuel, date)
 {
-	Vehicle_ClearData(vehicleid);
-	g_VehicleInfo[vehicleid][vID] = rowId;
-	g_VehicleInfo[vehicleid][Model] = modelid;
-	g_VehicleInfo[vehicleid][Owned] = g_PlayerInfo[playerid][pID];
-	g_VehicleInfo[vehicleid][BASE_TYPE] = 3;
-	g_VehicleInfo[vehicleid][Fuel] = fuel;
-	g_VehicleInfo[vehicleid][vColor][0] = color1;
-	g_VehicleInfo[vehicleid][vColor][1] = color2;
-	g_VehicleInfo[vehicleid][vDate] = date;
-	g_VehicleInfo[vehicleid][Locked] = 1;
+	VehicleClearData(vehicleid);
+	g_vehicle_info[vehicleid][vi_id] = row_id;
+	g_vehicle_info[vehicleid][vi_model] = modelid;
+	g_vehicle_info[vehicleid][vi_owned] = g_player_info[playerid][pi_id];
+	g_vehicle_info[vehicleid][vi_base_type] = 3;
+	g_vehicle_info[vehicleid][vi_fuel] = fuel;
+	g_vehicle_info[vehicleid][vi_color][0] = color1;
+	g_vehicle_info[vehicleid][vi_color][1] = color2;
+	g_vehicle_info[vehicleid][vi_date] = date;
+	g_vehicle_info[vehicleid][vi_locked] = 1;
 
-	Vehicle_ApplyParams(vehicleid);
-	SetVehicleNumberPlate(vehicleid, g_PlayerInfo[playerid][pName]);
-	g_VehicleInfo[vehicleid][vehicleHealth] = hp;
-	SetVehicleHealth_R(vehicleid, hp);
+	VehicleApplyParams(vehicleid);
+	SetVehicleNumberPlate(vehicleid, g_player_info[playerid][pi_name]);
+	g_vehicle_info[vehicleid][vi_vehicle_health] = hp;
+	SetVehicleHealthEx(vehicleid, hp);
 }
 
+
 // The row of the vehicle is in the database: brings it and takes the money. The row is deleted if the player can not buy it any more.
-public AddVehicleBuyCar(playerAccountId,playerid,modelid,color1,color2,Float:posX,Float:posY,Float:posZ,Float:posR,Float:hp,Float:fuel,unix_date,SessionToken:session)
+public OnBoughtVehicleSaved(player_account_id, playerid, modelid, color1, color2, Float:posX, Float:posY, Float:posZ, Float:pos_r, Float:hp, Float:fuel, unix_date, SessionToken:session)
 {
-	new rowId = cache_insert_id();
-	if(!Session_IsValid(playerid, session) || playerAccountId != g_PlayerInfo[playerid][pID])
+	new row_id = cache_insert_id();
+
+	if(!SessionIsValid(playerid, session) || player_account_id != g_player_info[playerid][pi_id])
 	{
-		Vehicle_DeleteUnpaid(rowId); // the player left
+		VehicleDeleteUnpaid(row_id); // the player left
+
 		return 1;
 	}
-	if(g_PlayerInfo[playerid][pRCash] < CAR_DATA[modelid][vPrice])
+
+
+	if(g_player_info[playerid][pi_cash] < CAR_DATA[modelid][vm_price])
 	{
-		Vehicle_DeleteUnpaid(rowId); // the money was spent during the query
+		VehicleDeleteUnpaid(row_id); // the money was spent during the query
+
 		return SendClientMessage(playerid, COLOR_WARNING, "Продавец: У вас недостаточно денег для покупки");
 	}
 
-	new vehicleid = CreateVehicle(modelid, posX, posY, (modelid == 553) ? posZ + 1.0 : posZ, posR, color1, color2, 0);
+
+	new vehicleid = CreateVehicle(modelid, posX, posY, (modelid == 553) ? posZ + 1.0 : posZ, pos_r, color1, color2, 0);
+
 	if(vehicleid == INVALID_VEHICLE_ID)
 	{
-		Vehicle_DeleteUnpaid(rowId);
+		VehicleDeleteUnpaid(row_id);
+
 		return SendClientMessage(playerid, COLOR_WARNING, "[!] Продавец: Сейчас мы не можем выдать транспорт, деньги не списаны. Попробуйте позже");
 	}
 
-	g_PlayerInfo[playerid][pPLAYER_CAR] = vehicleid;
-	Vehicle_InitBought(vehicleid, playerid, rowId, modelid, color1, color2, hp, fuel, unix_date);
-	Vehicle_SetPosition(vehicleid, posX, posY, posZ, posR);
-	GivePlayerMoney_J(playerid, -CAR_DATA[modelid][vPrice]);
+
+	g_player_info[playerid][pi_vehicleid] = vehicleid;
+	VehicleInitBought(vehicleid, playerid, row_id, modelid, color1, color2, hp, fuel, unix_date);
+	VehicleSetPosition(vehicleid, posX, posY, posZ, pos_r);
+	MoneyGiveCash(playerid, -CAR_DATA[modelid][vm_price]);
 	SendClientMessage(playerid, COLOR_WARNING, "[!] Продавец: Мы выгнали транспорт к входу в автосалон");
 	SendClientMessage(playerid, COLOR_WARNING, "[!] Продавец: Спасибо за покупку, удачи на дорогах");
+
+
 	return 1;
 }
 
 
 // The vehicle changes its owner. Without a house only its state is saved.
-stock give_car(playerid, vehicleid)
+stock VehicleGiveToPlayer(playerid, vehicleid)
 {
-	g_VehicleInfo[vehicleid][Owned] = g_PlayerInfo[playerid][pID];
-	if(g_PlayerInfo[playerid][pHouse1] == -1)
+	g_vehicle_info[vehicleid][vi_owned] = g_player_info[playerid][pi_id];
+
+	if(g_player_info[playerid][pi_house] == -1)
 	{
-		mysql_vehicle_INVENTORY_ALL(vehicleid);
+		InventorySaveVehicle(vehicleid);
+
 		return;
 	}
 
-	new query[80];
-	format(query, sizeof(query), "UPDATE vehicles_player SET Owned=%i WHERE ID=%i", g_VehicleInfo[vehicleid][Owned], g_VehicleInfo[vehicleid][vID]);
-	mysql_tquery(g_SQL, query, "", "");
-	g_PlayerInfo[playerid][pPLAYER_CAR] = vehicleid;
-	SetVehicleNumberPlate(vehicleid, g_PlayerInfo[playerid][pName]);
+
+	new query[94];
+
+	format(
+		query,
+		sizeof query,
+		"UPDATE `"TBL_VEHICLES_PLAYER"` SET `Owned` = '%i' WHERE `ID` = '%i'",
+		g_vehicle_info[vehicleid][vi_owned],
+		g_vehicle_info[vehicleid][vi_id]
+	);
+	mysql_tquery(g_sql, query, "", "");
+	g_player_info[playerid][pi_vehicleid] = vehicleid;
+	SetVehicleNumberPlate(vehicleid, g_player_info[playerid][pi_name]);
 }
+
 
 // The vehicle is sold to the state for a half of the price
-stock DestroyVehMySQL(vehicleid, playerid)
+stock VehicleSellToState(vehicleid, playerid)
 {
-	if(!GetVehicleModel(vehicleid) || !DestroyVehicle(vehicleid)) return 1;
+	if(!GetVehicleModel(vehicleid))
+		return 1;
 
-	new sql[75];
-	format(sql, sizeof(sql), "DELETE FROM vehicles_player WHERE ID=%i AND Owned=%i", g_VehicleInfo[vehicleid][vID], g_VehicleInfo[vehicleid][Owned]);
-	mysql_tquery(g_SQL, sql, "", "");
 
-	GivePlayerMoney_J(playerid, CAR_DATA[g_VehicleInfo[vehicleid][Model]][vPrice] / 2);
-	Vehicle_ClearData(vehicleid);
-	g_VehicleInfo[vehicleid][Model] = g_PlayerInfo[playerid][pPLAYER_CAR] = 0;
-	return 1;
-}
+	if(!DestroyVehicle(vehicleid))
+		return 1;
 
-stock mysql_vehicle_update_int(vehicleid,VarName[],VarValue)
-{
-	if(g_VehicleInfo[vehicleid][BASE_TYPE] == 1)
-	{
-		new bufferText[130];
-		format(bufferText,sizeof(bufferText),"UPDATE vehicles SET %s=%i WHERE ID=%i",VarName,VarValue,g_VehicleInfo[vehicleid][vID]);
-		mysql_tquery(g_SQL, bufferText, "", "");
-	}
-	else if(g_VehicleInfo[vehicleid][BASE_TYPE] == 2)
-	{
-		new bufferText[130];
-		format(bufferText,sizeof(bufferText),"UPDATE vehicles_frac SET %s=%i WHERE ID=%i",VarName,VarValue,g_VehicleInfo[vehicleid][vID]);
-		mysql_tquery(g_SQL, bufferText, "", "");
-	}
-	else if(g_VehicleInfo[vehicleid][BASE_TYPE] == 3)
-	{
-		new bufferText[130];
-		format(bufferText,sizeof(bufferText),"UPDATE vehicles_player SET %s=%i WHERE ID=%i",VarName,VarValue,g_VehicleInfo[vehicleid][vID]);
-		mysql_tquery(g_SQL, bufferText, "", "");
-	}
+
+	new sql[89];
+
+	format(
+		sql,
+		sizeof sql,
+		"DELETE FROM `"TBL_VEHICLES_PLAYER"` WHERE `ID` = '%i' AND `Owned` = '%i'",
+		g_vehicle_info[vehicleid][vi_id],
+		g_vehicle_info[vehicleid][vi_owned]
+	);
+	mysql_tquery(g_sql, sql, "", "");
+
+	MoneyGiveCash(playerid, CAR_DATA[g_vehicle_info[vehicleid][vi_model]][vm_price] / 2);
+	VehicleClearData(vehicleid);
+	g_vehicle_info[vehicleid][vi_model] = g_player_info[playerid][pi_vehicleid] = 0;
+
+
 	return 1;
 }

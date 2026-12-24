@@ -5,68 +5,105 @@
 
 // The timers that work all the time, 8 times in a second. They are started in startup.inc.
 
-forward Timer_Unix();
-forward Timer_Anticheat();
-forward Timer_Mover();
+forward UnixTimer();
+forward AnticheatTimer();
+forward MoverTimer();
 forward KickTimer(playerid);
 
-static g_LastCheck; // when the anticheat works the next time
+static g_last_check; // when the anticheat works the next time
 
-public Timer_Unix()
+public UnixTimer()
 {
-	if(g_TimersUnix > -1)
+	if(g_timers_unix > -1)
 	{
-		g_Unix = gettime(g_Tmphour, g_Tmpminute, g_Tmpsecond);
+		g_unix = gettime(g_hour, g_minute, g_second);
 
-		if(g_UnixHour <= g_Unix)
+		if(g_unix_hour <= g_unix)
 		{
-			Payday_Start();
-			g_UnixHour = g_Unix+3600;
+			PaydayStart();
+			g_unix_hour = g_unix + 3600;
 		}
-		else if(g_UnixMin <= g_Unix)
+
+		else if(g_unix_min <= g_unix)
 		{
 			Minutes();
-			g_UnixMin = g_Unix - g_Tmpsecond + 60; // the next minute of the clock
+			g_unix_min = g_unix - g_second + 60; // the next minute of the clock
 		}
-		else if(g_UnixSec <= g_Unix)
+
+		else if(g_unix_sec <= g_unix)
 		{
 			Second();
-			g_UnixSec = g_Unix+1;
+			g_unix_sec = g_unix + 1;
 		}
 	}
+
 	return 1;
 }
 
-public Timer_Anticheat()
+
+public AnticheatTimer()
 {
-	if(g_TimerAnticheat == -1 || g_Unix < g_LastCheck) return 1;
-	if(g_Unix - g_LastCheck <= 3) RAC(); // not after a freeze of the server
-	g_LastCheck = g_Unix+2;
+	if(g_timer_anticheat == -1)
+		return 1;
+
+
+	if(g_unix < g_last_check)
+		return 1;
+
+
+	if(g_unix - g_last_check <= 3) // not after a freeze of the server
+		TrackPlayerPositions();
+
+
+	g_last_check = g_unix + 2;
+
+
 	return 1;
 }
 
-public Timer_Mover()
+
+public MoverTimer()
 {
-	if(g_TimerMover == -1) return 1;
+	if(g_timer_mover == -1)
+		return 1;
+
+
 	foreach(new playerid: Player)
 	{
-		if(!g_PlayerInfo[playerid][pOnline] || g_PlayerInfo[playerid][pAFK] <= -2) continue;
-		if(g_CasinoTableId[playerid])
+		if(g_player_info[playerid][pi_online] == 0)
+			continue;
+
+
+		if(g_player_info[playerid][pi_afk] <= -2)
+			continue;
+
+
+		if(g_casino_table_id[playerid] != 0)
 		{
-			if(g_StatusGame[playerid] == 1) Casino_MoveMarker(playerid);
+			if(g_status_game[playerid] == 1)
+				CasinoMoveMarker(playerid);
 		}
-		else if(g_Noclipdata[playerid][cameramode] == CAMERA_MODE_FLY) Noclip_ReadKeys(playerid);
+
+		else if(g_noclip_data[playerid][nc_cameramode] == CAMERA_MODE_FLY)
+			NoclipReadKeys(playerid);
 	}
+
+
 	return 1;
 }
+
 
 // A kick waits a little for the message to reach the player
 public KickTimer(playerid)
 {
-	if(g_Kicktime[playerid] > -1)
+	if(g_kick_timer[playerid] > -1)
 	{
-		if(playerid != INVALID_PLAYER_ID) Kick(playerid);
-		g_Kicktime[playerid] = -1;
+		if(playerid != INVALID_PLAYER_ID)
+			Kick(playerid);
+
+
+		g_kick_timer[playerid] = -1;
 	}
+
 	return 1;
 }

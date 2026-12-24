@@ -5,8 +5,10 @@
 
 // The commands of a player, the second row of /menu.
 
+const LEN_COMMAND_HELP = 96;
+
 // Rows of the dialog
-enum
+static enum
 {
 	COMMANDS_MAIN,
 	COMMANDS_FACTION,
@@ -17,7 +19,7 @@ enum
 	COMMANDS_VEHICLE,
 	COMMANDS_JOB,
 	COMMANDS_BUSINESS
-};
+}
 
 // Who sees the line: a bit for every faction, the number of the bit is the number in FACTION_NAMES
 const HELP_CITY = 1 << 1 | 1 << 2 | 1 << 3;
@@ -33,15 +35,15 @@ const HELP_NEWS = 1 << 23;
 const HELP_STREET = HELP_GANGS | HELP_MAFIA | HELP_BIKERS | HELP_NEWS;
 const HELP_ALL_FACTIONS = HELP_STATE | HELP_STREET;
 
-enum CommandHelpEnum
+static enum E_COMMAND_HELP
 {
-	chPage,
-	chFactions, // HELP_*, -1 for everyone
-	chColour,
-	chText[96]
-};
+	ch_page,
+	ch_factions, // HELP_*, -1 for everyone
+	ch_colour,
+	ch_text[LEN_COMMAND_HELP]
+}
 
-static const COMMAND_HELP[][CommandHelpEnum] =
+static const COMMAND_HELP[][E_COMMAND_HELP] =
 {
 	{COMMANDS_MAIN, -1, 0x69A561C8, "/menu - меню управления персонажем"},
 	{COMMANDS_MAIN, -1, 0x69A561C8, "/hm - меню управления домом"},
@@ -115,16 +117,33 @@ static const COMMAND_HELP[][CommandHelpEnum] =
 
 DialogResponse:CommandList(playerid, response, listitem, inputtext[])
 {
-	if(!response) return 1;
+	if(!response)
+		return 1;
 
-	new const member = g_PlayerInfo[playerid][pMember];
-	if(listitem == COMMANDS_FACTION && member == 0) return SendClientMessage(playerid, COLOR_WARNING, "Вы не состоите во фракциях");
-	if(listitem == COMMANDS_LEADER && !IsDeputy(playerid)) return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы не лидер фракции");
 
-	for(new i; i < sizeof(COMMAND_HELP); i++)
+	new const member = g_player_info[playerid][pi_member];
+
+	if(listitem == COMMANDS_FACTION && member == 0)
+		return SendClientMessage(playerid, COLOR_WARNING, "Вы не состоите во фракциях");
+
+
+	if(listitem == COMMANDS_LEADER && !IsDeputy(playerid))
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы не лидер фракции");
+
+
+	for(new i = 0; i < sizeof COMMAND_HELP; i++)
 	{
-		if(COMMAND_HELP[i][chPage] != listitem || !(COMMAND_HELP[i][chFactions] & 1 << member)) continue;
-		SendClientMessage(playerid, COMMAND_HELP[i][chColour], "%s", COMMAND_HELP[i][chText]);
+		if(COMMAND_HELP[i][ch_page] != listitem)
+			continue;
+
+
+		if(!(COMMAND_HELP[i][ch_factions] & 1 << member))
+			continue;
+
+
+		SendClientMessage(playerid, COMMAND_HELP[i][ch_colour], "%s", COMMAND_HELP[i][ch_text]);
 	}
+
+
 	return 1;
 }

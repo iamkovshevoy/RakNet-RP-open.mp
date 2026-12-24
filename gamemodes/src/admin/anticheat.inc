@@ -4,7 +4,7 @@
 #define _admin_anticheat_included
 
 // Punishments for what rakcheat finds. The checks themselves are in the library.
-// Rules of the server itself (rent, green zone, ammo of the inventory) stay in Kick_R and Kick_S.
+// Rules of the server itself (rent, green zone, ammo of the inventory) stay in KickPlayer and KickAtOnce.
 
 const RCON_BLOCK_MS = 600000;
 
@@ -66,59 +66,104 @@ static const CHEAT_NAMES[][] =
 	"Быстрое перемещение"
 };
 
-stock Anticheat_Name(code)
+static stock AnticheatName(code)
 {
 	new name[32] = "?";
-	if (0 <= code < sizeof(CHEAT_NAMES)) strcopy(name, CHEAT_NAMES[code]);
+
+	if(0 <= code < sizeof CHEAT_NAMES)
+		strcopy(name, CHEAT_NAMES[code]);
+
 	return name;
 }
 
+
 // The server moves the player itself: respawn, teleport, death.
-static stock bool:Anticheat_IsMoveCheck(code)
+static stock bool:AnticheatIsMoveCheck(code)
 {
-	switch (code)
+	switch(code)
 	{
-		case 0..3, 7..10, 53: return true;
+		case 0..3, 7..10, 53:
+			return true;
 	}
+
 	return false;
 }
 
-// These can crash other players, so nobody waits until the message is delivered.
-static stock bool:Anticheat_IsCrasher(code) return (43 <= code <= 47);
 
-static stock bool:Anticheat_IsAllowed(playerid, code, code2)
+// These can crash other players, so nobody waits until the message is delivered.
+static stock bool:AnticheatIsCrasher(code) return (43 <= code <= 47);
+
+static stock bool:AnticheatIsAllowed(playerid, code, code2)
 {
-	if (Anticheat_IsMoveCheck(code) && g_Unix <= g_AirbreakWait[playerid]) return true;
-	if (code == 7 && g_PlayerInfo[playerid][pAdminLevel]) return true;
+	if(AnticheatIsMoveCheck(code) && g_unix <= g_airbreak_wait[playerid])
+		return true;
+
+
+	if(code == 7 && g_player_info[playerid][pi_admin_level] != 0)
+		return true;
+
+
 	// ClearAnimations takes the phone, the handcuffs or the box away, and rakcheat does not know about it.
 	return code == 18 && code2 == 1;
 }
 
-static stock Anticheat_TellKick(playerid, code, code2)
+
+static stock AnticheatTellKick(playerid, code, code2)
 {
-	new message[144];
-	format(message, sizeof(message), "[RAC] %s[%i] кикнут %s {b9c7be}(Код:AC||%i/%i)", g_PlayerInfo[playerid][pName], playerid, Anticheat_Name(code), code, code2);
+	new message[LEN_MESSAGE];
+
+	format(
+		message,
+		sizeof message,
+		"[RAC] %s[%i] кикнут %s {b9c7be}(Код:AC||%i/%i)",
+		g_player_info[playerid][pi_name],
+		playerid,
+		AnticheatName(code),
+		code,
+		code2
+	);
 	AdminMessage(message, COLOR_WARNING);
 	SendClientMessage(playerid, COLOR_WARNING, "[!] [RAC] Вы были кикнуты, в подозрении использовании чита {b9c7be}(Код:AC||%i/%i)", code, code2);
 }
+
 
 // Called by rakcheat. type is 1 when only the address is known (guessing the RCON password).
 forward OnCheatDetected(playerid, const ip_address[], type, code, code2);
 public OnCheatDetected(playerid, const ip_address[], type, code, code2)
 {
-	if (type)
+	if(type != 0)
 	{
 		BlockIpAddress(ip_address, RCON_BLOCK_MS);
+
 		return 1;
 	}
-	if (!IsPlayerConnected(playerid) || g_Kicktime[playerid] != -1) return 1;
 
-	if (code <= 35 || code >= 52)
+
+	if(!IsPlayerConnected(playerid))
+		return 1;
+
+
+	if(g_kick_timer[playerid] != -1)
+		return 1;
+
+
+	if(code <= 35 || code >= 52)
 	{
-		if (!g_PlayerInfo[playerid][pOnline] || Anticheat_IsAllowed(playerid, code, code2)) return 1;
+		if(g_player_info[playerid][pi_online] == 0)
+			return 1;
+
+
+		if(AnticheatIsAllowed(playerid, code, code2))
+			return 1;
 	}
-	Anticheat_TellKick(playerid, code, code2);
-	Kick_R(playerid, KICK_RAKCHEAT);
-	if (Anticheat_IsCrasher(code)) Kick(playerid);
+
+
+	AnticheatTellKick(playerid, code, code2);
+	KickPlayer(playerid, KICK_RAKCHEAT);
+
+	if(AnticheatIsCrasher(code))
+		Kick(playerid);
+
+
 	return 1;
 }

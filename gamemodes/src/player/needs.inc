@@ -6,13 +6,13 @@
 // Eat, drink, hygiene and withdrawal of a player, and the four bars of the inventory window that show them.
 // The same bars show the state of a vehicle and the account of a house.
 
-enum
+static enum
 {
 	BAR_EAT,
 	BAR_DRINK,
 	BAR_HYGIENE,
 	BAR_WITHDRAWAL
-};
+}
 
 const BAR_VEHICLE_HEALTH = 0;
 const BAR_VEHICLE_FUEL = 1;
@@ -31,95 +31,127 @@ static const HOMELESS_SKINS_MAN[] = {78, 230, 212, 200}; // by the race
 // ------------------------------ bars ------------------------------
 
 // Green, yellow or red. The bar is seen only while its list is open.
-static stock Bar_Show(playerid, list, bar, Float:value, Float:good, Float:low)
+static stock BarShow(playerid, list, bar, Float:value, Float:good, Float:low)
 {
-	if(g_Shower[playerid] != 1 || g_IdList[playerid] != list) return;
+	if(g_inventory_open[playerid] != 1)
+		return;
 
-	new const PlayerText:textdraw = g_GuiInventory[playerid][INV_TD_NEED + bar];
-	PlayerTextDrawBoxColour(playerid, textdraw, value >= good ? COLOR_NEON_STAGE_1 : value >= low ? COLOR_NEON_STAGE_2 : COLOR_NEON_STAGE_3);
+
+	if(g_id_list[playerid] != list)
+		return;
+
+
+	new const PlayerText:textdraw = g_gui_inventory[playerid][INV_TD_NEED + bar];
+
+	PlayerTextDrawBoxColour(playerid, textdraw, value >= good ? COLOR_SUCCESS : value >= low ? COLOR_NOTICE : COLOR_DANGER);
 	PlayerTextDrawShow(playerid, textdraw);
 }
 
-stock Need_ShowEat(playerid) Bar_Show(playerid, INV_LIST_PLAYER, BAR_EAT, float(g_PlayerInfo[playerid][pEat]), 70.0, 30.0);
-stock Need_ShowDrink(playerid) Bar_Show(playerid, INV_LIST_PLAYER, BAR_DRINK, float(g_PlayerInfo[playerid][pDrink]), 70.0, 30.0);
-stock Need_ShowHygiene(playerid) Bar_Show(playerid, INV_LIST_PLAYER, BAR_HYGIENE, float(g_PlayerInfo[playerid][pHygiene]), 70.0, 30.0);
+
+stock NeedShowEat(playerid) BarShow(playerid, INV_LIST_PLAYER, BAR_EAT, float(g_player_info[playerid][pi_eat]), 70.0, 30.0);
+stock NeedShowDrink(playerid) BarShow(playerid, INV_LIST_PLAYER, BAR_DRINK, float(g_player_info[playerid][pi_drink]), 70.0, 30.0);
+stock NeedShowHygiene(playerid) BarShow(playerid, INV_LIST_PLAYER, BAR_HYGIENE, float(g_player_info[playerid][pi_hygiene]), 70.0, 30.0);
 
 // The less the better
-stock Need_ShowWithdrawal(playerid) Bar_Show(playerid, INV_LIST_PLAYER, BAR_WITHDRAWAL, float(-g_PlayerInfo[playerid][pWithdrawal]), float(1 - WITHDRAWAL_YELLOW), float(1 - WITHDRAWAL_RED));
+stock NeedShowWithdrawal(playerid) BarShow(playerid, INV_LIST_PLAYER, BAR_WITHDRAWAL, float(-g_player_info[playerid][pi_withdrawal]), float(1 - WITHDRAWAL_YELLOW), float(1 - WITHDRAWAL_RED));
 
-stock Need_ShowAll(playerid)
+stock NeedShowAll(playerid)
 {
-	Need_ShowEat(playerid);
-	Need_ShowDrink(playerid);
-	Need_ShowHygiene(playerid);
-	Need_ShowWithdrawal(playerid);
+	NeedShowEat(playerid);
+	NeedShowDrink(playerid);
+	NeedShowHygiene(playerid);
+	NeedShowWithdrawal(playerid);
 }
+
 
 // The four bars with their names, after a list that has others
-stock Need_ShowPage(playerid)
+stock NeedShowPage(playerid)
 {
 	new const NAMES[][] = {"EAT", "DRINK", "WASH", "DRUG"};
-	for(new i; i < sizeof(NAMES); i++) PlayerTextDrawSetString(playerid, g_GuiInventory[playerid][INV_TD_NEED + i], NAMES[i]);
-	Need_ShowAll(playerid);
+
+	for(new i = 0; i < sizeof NAMES; i++)
+		PlayerTextDrawSetString(playerid, g_gui_inventory[playerid][INV_TD_NEED + i], NAMES[i]);
+
+
+	NeedShowAll(playerid);
 }
 
-stock Vehicle_ShowBars(playerid, vehicleid)
+
+stock VehicleShowBars(playerid, vehicleid)
 {
-	Bar_Show(playerid, INV_LIST_VEHICLE, BAR_VEHICLE_HEALTH, g_VehicleInfo[vehicleid][vehicleHealth], 700.0, 300.0);
-	Bar_Show(playerid, INV_LIST_VEHICLE, BAR_VEHICLE_FUEL, g_VehicleInfo[vehicleid][Fuel], 40.0, 10.0);
+	BarShow(playerid, INV_LIST_VEHICLE, BAR_VEHICLE_HEALTH, g_vehicle_info[vehicleid][vi_vehicle_health], 700.0, 300.0);
+	BarShow(playerid, INV_LIST_VEHICLE, BAR_VEHICLE_FUEL, g_vehicle_info[vehicleid][vi_fuel], 40.0, 10.0);
 }
 
-stock House_ShowRentBar(playerid, houseid)
+
+stock HouseShowRentBar(playerid, houseid)
 {
-	Bar_Show(playerid, INV_LIST_HOUSE, BAR_HOUSE_RENT, float(g_HouseInfo[houseid][hCash]), float(HOUSE_RENT_GOOD), float(g_HouseInfo[houseid][hTakings]));
+	BarShow(playerid, INV_LIST_HOUSE, BAR_HOUSE_RENT, float(g_house_info[houseid][hi_cash]), float(HOUSE_RENT_GOOD), float(g_house_info[houseid][hi_takings]));
 }
+
 
 // ------------------------------ values ------------------------------
 
-stock Need_AddEat(playerid, amount) g_PlayerInfo[playerid][pEat] = clamp(g_PlayerInfo[playerid][pEat] + amount, 0, 100);
-stock Need_AddDrink(playerid, amount) g_PlayerInfo[playerid][pDrink] = clamp(g_PlayerInfo[playerid][pDrink] + amount, 0, 100);
+stock NeedAddEat(playerid, amount) g_player_info[playerid][pi_eat] = clamp(g_player_info[playerid][pi_eat] + amount, 0, 100);
+stock NeedAddDrink(playerid, amount) g_player_info[playerid][pi_drink] = clamp(g_player_info[playerid][pi_drink] + amount, 0, 100);
 
 // Hunger and thirst. Administrators do not suffer.
-stock Need_Hurt(playerid)
+stock NeedHurt(playerid)
 {
-	if(g_PlayerInfo[playerid][pAdminLevel] != 0) return;
-	SetPlayerHealth_R(playerid, g_PlayerInfo[playerid][pHealth] - (g_PlayerInfo[playerid][pHealth] > 50.0 ? 10.0 : 5.0));
+	if(g_player_info[playerid][pi_admin_level] != 0)
+		return;
+
+
+	SetPlayerHealthEx(playerid, g_player_info[playerid][pi_health] - (g_player_info[playerid][pi_health] > 50.0 ? 10.0 : 5.0));
 }
 
+
 // Puts the skin of the player on, for a dirty one it becomes the skin of a homeless
-stock Need_UpdateSkin(playerid)
+stock NeedUpdateSkin(playerid)
 {
-	new const race = g_PlayerInfo[playerid][pRace] - 1;
-	if(g_PlayerInfo[playerid][pAdminLevel] == 0 && g_PlayerInfo[playerid][pHygiene] <= 0 && 0 <= race < sizeof(HOMELESS_SKINS_MAN))
-	{
-		g_PlayerInfo[playerid][pSkin] = g_PlayerInfo[playerid][pSex] == 1 ? HOMELESS_SKINS_MAN[race] : HOMELESS_SKIN_WOMAN;
-	}
-	SetPlayerSkin(playerid, g_PlayerInfo[playerid][pSkin]);
+	new const race = g_player_info[playerid][pi_race] - 1;
+
+	if(g_player_info[playerid][pi_admin_level] == 0 && g_player_info[playerid][pi_hygiene] <= 0 && 0 <= race < sizeof HOMELESS_SKINS_MAN)
+		g_player_info[playerid][pi_skin] = g_player_info[playerid][pi_sex] == 1 ? HOMELESS_SKINS_MAN[race] : HOMELESS_SKIN_WOMAN;
+
+
+	SetPlayerSkin(playerid, g_player_info[playerid][pi_skin]);
 	PlayerPlaySound(playerid, 20802, 0.0, 0.0, 0.0);
 }
+
 
 // ------------------------------ without clothes ------------------------------
 
 // By the sex and the race, the skins that a player has without any clothes
-static const DEFAULT_SKINS[2][] =
+static const DEFAULT_SKINS[MAX_SEXES][] =
 {
 	{251, 139, 138, 140},
 	{154, 18, 252, 45}
 };
 
-stock bool:Skin_TakeOff(playerid)
+stock bool:SkinTakeOff(playerid)
 {
-	new const race = g_PlayerInfo[playerid][pRace] - 1;
-	if(!(0 <= race < sizeof(DEFAULT_SKINS[]))) return false;
-	g_PlayerInfo[playerid][pSkin] = DEFAULT_SKINS[g_PlayerInfo[playerid][pSex] == 1][race];
+	new const race = g_player_info[playerid][pi_race] - 1;
+
+	if(!(0 <= race < sizeof DEFAULT_SKINS[]))
+		return false;
+
+
+	g_player_info[playerid][pi_skin] = DEFAULT_SKINS[g_player_info[playerid][pi_sex] == 1][race];
+
+
 	return true;
 }
 
+
 // The clothes are worn out
-stock Skin_Tear(playerid, const text[])
+stock SkinTear(playerid, const text[])
 {
-	if(Skin_TakeOff(playerid)) g_PlayerInfo[playerid][pSkinWear] = 0;
-	SetPlayerSkin(playerid, g_PlayerInfo[playerid][pSkin]);
+	if(SkinTakeOff(playerid))
+		g_player_info[playerid][pi_skin_wear] = 0;
+
+
+	SetPlayerSkin(playerid, g_player_info[playerid][pi_skin]);
 	PlayerPlaySound(playerid, 17807, 0.0, 0.0, 0.0);
 	SetPlayerChatBubble(playerid, "%s", COLOR_PURPLE, RADIUS_TAG, 10000, text);
 }

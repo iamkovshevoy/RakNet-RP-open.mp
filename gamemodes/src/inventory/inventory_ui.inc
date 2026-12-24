@@ -5,9 +5,13 @@
 
 // The inventory window: its textdraws, tabs, opening and closing.
 
+const LEN_ITEM_STATE = 80;
+
+const LEN_LAYOUT_TEXT = 12;
+
 // The window is made of 86 textdraws: every one has a style, the 48 slots stand in a grid.
 
-enum InventoryStyle
+static enum E_INVENTORY_STYLE
 {
 	INV_STYLE_WINDOW,
 	INV_STYLE_SLOTS_PANEL,
@@ -27,23 +31,23 @@ enum InventoryStyle
 	INV_STYLE_TITLE
 }
 
-enum InventoryStyleEnum
+static enum E_INVENTORY_STYLE_INFO
 {
-	TEXT_DRAW_FONT:isFont,
-	TEXT_DRAW_ALIGN:isAlign,
-	Float:isLetterX,
-	Float:isLetterY,
-	Float:isSizeX,
-	Float:isSizeY,
-	isColour,
-	isBackground,
-	isBox, // 0 - without a box
-	isOutline,
-	isShadow,
-	bool:isSelectable
+	TEXT_DRAW_FONT:isi_font,
+	TEXT_DRAW_ALIGN:isi_align,
+	Float:isi_letter_x,
+	Float:isi_letter_y,
+	Float:isi_size_x,
+	Float:isi_size_y,
+	isi_colour,
+	isi_background,
+	isi_box, // 0 - without a box
+	isi_outline,
+	isi_shadow,
+	bool:isi_selectable
 }
 
-stock const INVENTORY_STYLES[InventoryStyle][InventoryStyleEnum] =
+static const INVENTORY_STYLES[E_INVENTORY_STYLE][E_INVENTORY_STYLE_INFO] =
 {
 	{TEXT_DRAW_FONT_1, TEXT_DRAW_ALIGN_CENTER, 0.5, 36.0, 31.0, 200.0, COLOR_WHITE, BOX_BACKGROUND_COLOR, BOX_COLOR_GLOBAL, 0, 1, false},
 	{TEXT_DRAW_FONT_1, TEXT_DRAW_ALIGN_CENTER, 0.5, 23.2, 31.0, 186.0, COLOR_WHITE, BOX_COLOR_GLOBAL_2, BOX_COLOR_GLOBAL_2, 0, 1, false},
@@ -63,16 +67,16 @@ stock const INVENTORY_STYLES[InventoryStyle][InventoryStyleEnum] =
 	{TEXT_DRAW_FONT_1, TEXT_DRAW_ALIGN_CENTER, 0.15, 0.599999, 8.0, 98.0, -1, 255, 0xB1413DFF, 0, 0, true}
 };
 
-enum InventoryLayoutEnum
+static enum E_INVENTORY_LAYOUT
 {
-	InventoryStyle:ilStyle,
-	Float:ilX,
-	Float:ilY,
-	ilText[12]
+	E_INVENTORY_STYLE:il_style,
+	Float:il_x,
+	Float:il_y,
+	il_text[LEN_LAYOUT_TEXT]
 }
 
 // All of them in the order of their numbers, only the slots 12-59 are left out.
-stock const INVENTORY_LAYOUT[MAX_INVENTORY_TD - INV_CELLS][InventoryLayoutEnum] =
+static const INVENTORY_LAYOUT[MAX_INVENTORY_TD - INV_CELLS][E_INVENTORY_LAYOUT] =
 {
 	{INV_STYLE_WINDOW, 519.0, 109.399993, "_"}, // 0
 	{INV_STYLE_SLOTS_PANEL, 518.5, 151.0, "_"}, // 1
@@ -114,307 +118,434 @@ stock const INVENTORY_LAYOUT[MAX_INVENTORY_TD - INV_CELLS][InventoryLayoutEnum] 
 	{INV_STYLE_TITLE, 120.0, 241.0, "_"} // 85
 };
 
-static stock Inventory_GetLayoutRow(id) return (id < INV_TD_FIRST_SLOT) ? id : id - INV_CELLS;
+static stock InventoryGetLayoutRow(id) return (id < INV_TD_FIRST_SLOT) ? id : id - INV_CELLS;
 
-static stock Inventory_CreateTextdraw(playerid, id, InventoryStyle:style, Float:x, Float:y, const text[])
+static stock InventoryCreateTextdraw(playerid, id, E_INVENTORY_STYLE:style, Float:x, Float:y, const text[])
 {
 	new PlayerText:textdraw = CreatePlayerTextDraw(playerid, x, y, "%s", text);
-	g_GuiInventory[playerid][id] = textdraw;
 
-	PlayerTextDrawAlignment(playerid, textdraw, INVENTORY_STYLES[style][isAlign]);
-	PlayerTextDrawFont(playerid, textdraw, INVENTORY_STYLES[style][isFont]);
-	PlayerTextDrawLetterSize(playerid, textdraw, INVENTORY_STYLES[style][isLetterX], INVENTORY_STYLES[style][isLetterY]);
-	PlayerTextDrawColour(playerid, textdraw, INVENTORY_STYLES[style][isColour]);
-	PlayerTextDrawBackgroundColour(playerid, textdraw, INVENTORY_STYLES[style][isBackground]);
-	PlayerTextDrawSetOutline(playerid, textdraw, INVENTORY_STYLES[style][isOutline]);
-	PlayerTextDrawSetShadow(playerid, textdraw, INVENTORY_STYLES[style][isShadow]);
+	g_gui_inventory[playerid][id] = textdraw;
+
+	PlayerTextDrawAlignment(playerid, textdraw, INVENTORY_STYLES[style][isi_align]);
+	PlayerTextDrawFont(playerid, textdraw, INVENTORY_STYLES[style][isi_font]);
+	PlayerTextDrawLetterSize(playerid, textdraw, INVENTORY_STYLES[style][isi_letter_x], INVENTORY_STYLES[style][isi_letter_y]);
+	PlayerTextDrawColour(playerid, textdraw, INVENTORY_STYLES[style][isi_colour]);
+	PlayerTextDrawBackgroundColour(playerid, textdraw, INVENTORY_STYLES[style][isi_background]);
+	PlayerTextDrawSetOutline(playerid, textdraw, INVENTORY_STYLES[style][isi_outline]);
+	PlayerTextDrawSetShadow(playerid, textdraw, INVENTORY_STYLES[style][isi_shadow]);
 	PlayerTextDrawSetProportional(playerid, textdraw, true);
-	PlayerTextDrawSetSelectable(playerid, textdraw, INVENTORY_STYLES[style][isSelectable]);
-	if(INVENTORY_STYLES[style][isSizeX] != 0.0) PlayerTextDrawTextSize(playerid, textdraw, INVENTORY_STYLES[style][isSizeX], INVENTORY_STYLES[style][isSizeY]);
-	if(INVENTORY_STYLES[style][isBox] != 0)
+	PlayerTextDrawSetSelectable(playerid, textdraw, INVENTORY_STYLES[style][isi_selectable]);
+
+	if(INVENTORY_STYLES[style][isi_size_x] != 0.0)
+		PlayerTextDrawTextSize(playerid, textdraw, INVENTORY_STYLES[style][isi_size_x], INVENTORY_STYLES[style][isi_size_y]);
+
+
+	if(INVENTORY_STYLES[style][isi_box] != 0)
 	{
 		PlayerTextDrawUseBox(playerid, textdraw, true);
-		PlayerTextDrawBoxColour(playerid, textdraw, INVENTORY_STYLES[style][isBox]);
+		PlayerTextDrawBoxColour(playerid, textdraw, INVENTORY_STYLES[style][isi_box]);
 	}
 }
 
-// Creates the textdraws of the window once for a player.
-stock Load_TD(playerid)
-{
-	if(GetPVarInt(playerid, "TDLOAD") != 0) return;
-	SetPVarInt(playerid, "TDLOAD", 1);
 
-	for(new id; id < MAX_INVENTORY_TD; id++)
+// Creates the textdraws of the window once for a player.
+stock InventoryCreateTextdraws(playerid)
+{
+	if(g_player_temp[playerid][pt_has_inventory])
+		return;
+
+
+	g_player_temp[playerid][pt_has_inventory] = true;
+
+	for(new id = 0; id < MAX_INVENTORY_TD; id++)
 	{
 		if(INV_TD_FIRST_SLOT <= id < MAX_SLOT_TD)
 		{
 			new cell = id - INV_TD_FIRST_SLOT;
-			Inventory_CreateTextdraw(playerid, id, INV_STYLE_SLOT, 426.0 + 31.0 * (cell % 6), 151.0 + 26.0 * (cell / 6), "_");
+
+			InventoryCreateTextdraw(playerid, id, INV_STYLE_SLOT, 426.0 + 31.0 * (cell % 6), 151.0 + 26.0 * (cell / 6), "_");
 			continue;
 		}
-		new row = Inventory_GetLayoutRow(id);
-		Inventory_CreateTextdraw(playerid, id, INVENTORY_LAYOUT[row][ilStyle], INVENTORY_LAYOUT[row][ilX], INVENTORY_LAYOUT[row][ilY], INVENTORY_LAYOUT[row][ilText]);
+
+
+		new row = InventoryGetLayoutRow(id);
+
+		InventoryCreateTextdraw(
+			playerid,
+			id,
+			INVENTORY_LAYOUT[row][il_style],
+			INVENTORY_LAYOUT[row][il_x],
+			INVENTORY_LAYOUT[row][il_y],
+			INVENTORY_LAYOUT[row][il_text]
+		);
 	}
 }
 
-stock Inventory_SetFree(playerid, id)
+
+stock InventorySetFree(playerid, id)
 {
-	PlayerTextDrawSetPreviewModel(playerid, g_GuiInventory[playerid][id], OBJECT_FREE_SLOT);
-	PlayerTextDrawSetPreviewRot(playerid, g_GuiInventory[playerid][id], FREE_SLOT_POS);
+	PlayerTextDrawSetPreviewModel(playerid, g_gui_inventory[playerid][id], OBJECT_FREE_SLOT);
+	PlayerTextDrawSetPreviewRot(playerid, g_gui_inventory[playerid][id], FREE_SLOT_POS);
 }
 
-stock freeslot(playerid, slotid)
+
+stock InventoryFreeSlot(playerid, slotid)
 {
-	PlayerTextDrawBackgroundColour(playerid, g_GuiInventory[playerid][slotid], BOX_BACKGROUND_COLOR);
-	Inventory_SetFree(playerid, slotid);
-	PlayerTextDrawShow(playerid, g_GuiInventory[playerid][slotid]);
+	PlayerTextDrawBackgroundColour(playerid, g_gui_inventory[playerid][slotid], BOX_BACKGROUND_COLOR);
+	InventorySetFree(playerid, slotid);
+	PlayerTextDrawShow(playerid, g_gui_inventory[playerid][slotid]);
 }
 
-stock Inventory_ShowColour(playerid, id, colour)
+
+stock InventoryShowColour(playerid, id, colour)
 {
-	PlayerTextDrawBackgroundColour(playerid, g_GuiInventory[playerid][id], colour);
-	PlayerTextDrawShow(playerid, g_GuiInventory[playerid][id]);
+	PlayerTextDrawBackgroundColour(playerid, g_gui_inventory[playerid][id], colour);
+	PlayerTextDrawShow(playerid, g_gui_inventory[playerid][id]);
 }
 
-stock Inventory_SetItem(playerid, id, item)
+
+static stock InventorySetItem(playerid, id, item)
 {
-	PlayerTextDrawSetPreviewModel(playerid, g_GuiInventory[playerid][id], ITEM_INFO[item][Objectid]);
-	PlayerTextDrawSetPreviewRot(playerid, g_GuiInventory[playerid][id], ITEM_INFO[item][coords_x], ITEM_INFO[item][coords_y], ITEM_INFO[item][coords_z], ITEM_INFO[item][coords_r]);
+	PlayerTextDrawSetPreviewModel(playerid, g_gui_inventory[playerid][id], ITEM_INFO[item][ii_objectid]);
+	PlayerTextDrawSetPreviewRot(
+		playerid,
+		g_gui_inventory[playerid][id],
+		ITEM_INFO[item][ii_coords_x],
+		ITEM_INFO[item][ii_coords_y],
+		ITEM_INFO[item][ii_coords_z],
+		ITEM_INFO[item][ii_coords_r]
+	);
 }
+
 
 // A slot out of the grid, 0 is an empty one
-stock Inventory_SetSideItem(playerid, id, item)
+stock InventorySetSideItem(playerid, id, item)
 {
-	if(item > 0) Inventory_SetItem(playerid, id, item);
-	else Inventory_SetFree(playerid, id);
+	if(item > 0)
+		InventorySetItem(playerid, id, item);
+	else
+		InventorySetFree(playerid, id);
 }
 
-stock Inventory_ShowPreview(playerid, id, item)
+
+stock InventoryShowPreview(playerid, id, item)
 {
-	Inventory_SetItem(playerid, id, item);
-	PlayerTextDrawShow(playerid, g_GuiInventory[playerid][id]);
+	InventorySetItem(playerid, id, item);
+	PlayerTextDrawShow(playerid, g_gui_inventory[playerid][id]);
 }
 
-stock Inventory_ShowItem(playerid, id, item, colour = BOX_BACKGROUND_COLOR)
+
+stock InventoryShowItem(playerid, id, item, colour = BOX_BACKGROUND_COLOR)
 {
-	PlayerTextDrawBackgroundColour(playerid, g_GuiInventory[playerid][id], colour);
-	Inventory_ShowPreview(playerid, id, item);
+	PlayerTextDrawBackgroundColour(playerid, g_gui_inventory[playerid][id], colour);
+	InventoryShowPreview(playerid, id, item);
 }
+
 
 // The colour of the chosen slot; a can of paint is chosen in its own colour. It is seen after the next show.
-stock Inventory_HighlightSlot(playerid, id)
+stock InventoryHighlightSlot(playerid, id)
 {
-	new list = g_IdList[playerid], cell = id - INV_TD_FIRST_SLOT, colour = PRESS_SLOT;
-	if(g_InventorySlotObject[playerid][list][SLOT_INVENTORY][cell] == PAINT_CAN)
+	new
+		list = g_id_list[playerid],
+		cell = id - INV_TD_FIRST_SLOT,
+		colour = PRESS_SLOT;
+
+	if(g_inventory_slot_object[playerid][list][isl_item][cell] == PAINT_CAN)
 	{
-		for(new i; i < sizeof(VEHICLE_COLOURS_TABLE_RGBA); i++)
+		for(new i = 0; i < sizeof VEHICLE_COLOURS_TABLE_RGBA; i++)
 		{
-			if(g_InventorySlotObject[playerid][list][SLOT_INVENTORY_VALUE][cell] == VEHICLE_COLOURS_TABLE_RGBA[i][0]) colour = VEHICLE_COLOURS_TABLE_RGBA[i][1];
+			if(g_inventory_slot_object[playerid][list][isl_amount][cell] == VEHICLE_COLOURS_TABLE_RGBA[i][0])
+				colour = VEHICLE_COLOURS_TABLE_RGBA[i][1];
 		}
 	}
-	PlayerTextDrawBackgroundColour(playerid, g_GuiInventory[playerid][id], colour);
+
+
+	PlayerTextDrawBackgroundColour(playerid, g_gui_inventory[playerid][id], colour);
 }
+
 
 // Releases the chosen slot at the left of the window.
-stock Inventory_UnselectLeft(playerid)
+stock InventoryUnselectLeft(playerid)
 {
-	if(g_IdSlotLeft[playerid] == -1) return;
+	if(g_id_slot_left[playerid] == -1)
+		return;
 
-	Inventory_ShowColour(playerid, g_IdSlotLeft[playerid], BOX_BACKGROUND_COLOR);
-	g_IdSlotLeft[playerid] = -1;
+
+	InventoryShowColour(playerid, g_id_slot_left[playerid], BOX_BACKGROUND_COLOR);
+	g_id_slot_left[playerid] = -1;
 }
 
+
 // Writes the cell of the window and of the store that the list belongs to.
-stock Inventory_SetCell(playerid, list, cell, item, value)
+stock InventorySetCell(playerid, list, cell, item, value)
 {
-	g_InventorySlotObject[playerid][list][SLOT_INVENTORY][cell] = item;
-	g_InventorySlotObject[playerid][list][SLOT_INVENTORY_VALUE][cell] = value;
+	g_inventory_slot_object[playerid][list][isl_item][cell] = item;
+	g_inventory_slot_object[playerid][list][isl_amount][cell] = value;
+
 	switch(list)
 	{
 		case INV_LIST_VEHICLE:
 		{
-			g_VehicleInfo[g_IdVehicleinv[playerid]][Inventory_Car][cell] = item;
-			g_VehicleInfo[g_IdVehicleinv[playerid]][Inventory_Car_Value][cell] = value;
+			g_vehicle_info[g_id_vehicle_inventory[playerid]][vi_items][cell] = item;
+			g_vehicle_info[g_id_vehicle_inventory[playerid]][vi_amounts][cell] = value;
 		}
+
 		case INV_LIST_HOUSE:
 		{
-			g_HouseInfo[g_IdHouse[playerid]][hInventory][cell] = item;
-			g_HouseInfo[g_IdHouse[playerid]][hInventory_Value][cell] = value;
+			g_house_info[g_id_house[playerid]][hi_items][cell] = item;
+			g_house_info[g_id_house[playerid]][hi_amounts][cell] = value;
 		}
+
 		case INV_LIST_FACTION:
 		{
-			g_FactionInfo[g_IdFaction[playerid]][Inventory_Faction][cell] = item;
-			g_FactionInfo[g_IdFaction[playerid]][Inventory_Faction_Value][cell] = value;
+			g_faction_info[g_id_faction[playerid]][fi_items][cell] = item;
+			g_faction_info[g_id_faction[playerid]][fi_amounts][cell] = value;
 		}
 	}
 }
 
+
 // How many are in the cell of the store. The window has a copy that is made when it is opened.
-static stock Inventory_GetStored(playerid, list, cell)
+static stock InventoryGetStored(playerid, list, cell)
 {
 	switch(list)
 	{
-		case INV_LIST_VEHICLE: return g_VehicleInfo[g_IdVehicleinv[playerid]][Inventory_Car_Value][cell];
-		case INV_LIST_HOUSE: return g_HouseInfo[g_IdHouse[playerid]][hInventory_Value][cell];
-		case INV_LIST_FACTION: return g_FactionInfo[g_IdFaction[playerid]][Inventory_Faction_Value][cell];
+		case INV_LIST_VEHICLE:
+			return g_vehicle_info[g_id_vehicle_inventory[playerid]][vi_amounts][cell];
+
+		case INV_LIST_HOUSE:
+			return g_house_info[g_id_house[playerid]][hi_amounts][cell];
+
+		case INV_LIST_FACTION:
+			return g_faction_info[g_id_faction[playerid]][fi_amounts][cell];
 	}
-	return g_InventorySlotObject[playerid][list][SLOT_INVENTORY_VALUE][cell];
+
+	return g_inventory_slot_object[playerid][list][isl_amount][cell];
 }
+
 
 // What is really left in the cell: another player could take it from the same storage after the window was opened
-stock Inventory_GetAmount(playerid, list, cell)
+stock InventoryGetAmount(playerid, list, cell)
 {
-	return min(g_InventorySlotObject[playerid][list][SLOT_INVENTORY_VALUE][cell], Inventory_GetStored(playerid, list, cell));
+	return min(g_inventory_slot_object[playerid][list][isl_amount][cell], InventoryGetStored(playerid, list, cell));
 }
 
+
 // Takes the amount from the cell, the last one leaves it empty. Returns the item that is left there.
-stock Inventory_TakeFromCell(playerid, list, cell, amount)
+stock InventoryTakeFromCell(playerid, list, cell, amount)
 {
-	new item = g_InventorySlotObject[playerid][list][SLOT_INVENTORY][cell];
-	new left = Inventory_GetAmount(playerid, list, cell) - amount;
-	if(left <= 0) item = left = 0;
-	Inventory_SetCell(playerid, list, cell, item, left);
+	new item = g_inventory_slot_object[playerid][list][isl_item][cell];
+	new left = InventoryGetAmount(playerid, list, cell) - amount;
+
+	if(left <= 0)
+		item = left = 0;
+
+
+	InventorySetCell(playerid, list, cell, item, left);
+
+
 	return item;
 }
 
-stock setbuttonpressed(playerid,buttonIndex,const buttonText[])
+
+stock InventorySetBigSlot(playerid, object_model)
 {
-	PlayerTextDrawSetString(playerid,g_GuiInventory[playerid][buttonIndex], "%s", buttonText);
-	PlayerTextDrawBoxColour(playerid,g_GuiInventory[playerid][buttonIndex], PRESS_BUTTON);
-	PlayerTextDrawShow(playerid, g_GuiInventory[playerid][buttonIndex]);
+	PlayerTextDrawBackgroundColour(playerid, g_gui_inventory[playerid][66], BOX_BACKGROUND_COLOR);
+	PlayerTextDrawSetPreviewModel(playerid, g_gui_inventory[playerid][66], object_model);
+	PlayerTextDrawSetPreviewRot(playerid, g_gui_inventory[playerid][66], 0.0, 0.0, 0.0, 1.0);
+	PlayerTextDrawShow(playerid, g_gui_inventory[playerid][66]);
 }
 
-stock changebigslot(playerid,object_model)
-{
-	PlayerTextDrawBackgroundColour(playerid,g_GuiInventory[playerid][66], BOX_BACKGROUND_COLOR);
-	PlayerTextDrawSetPreviewModel(playerid,g_GuiInventory[playerid][66], object_model);
-	PlayerTextDrawSetPreviewRot(playerid,g_GuiInventory[playerid][66], 0.0, 0.0, 0.0, 1.0);
-	PlayerTextDrawShow(playerid, g_GuiInventory[playerid][66]);
-}
 
-stock SetDefaultTD(playerid)
+stock SetDefaultTd(playerid)
 {
 	new const BUTTONS[] = {INV_TD_BUY, INV_TD_INFO, INV_TD_PLAYER, INV_TD_PARK, INV_TD_SELL, INV_TD_FACTION, INV_TD_VEHICLE, INV_TD_HOUSE, INV_TD_USE, INV_TD_GIVE, INV_TD_DROP, INV_TD_DELETE};
-	for(new i; i < sizeof(BUTTONS); i++)
+
+	for(new i = 0; i < sizeof BUTTONS; i++)
 	{
-		PlayerTextDrawBoxColour(playerid, g_GuiInventory[playerid][BUTTONS[i]], BOX_COLOR_ON_OVER_GLOBAL);
-		PlayerTextDrawShow(playerid, g_GuiInventory[playerid][BUTTONS[i]]);
+		PlayerTextDrawBoxColour(playerid, g_gui_inventory[playerid][BUTTONS[i]], BOX_COLOR_ON_OVER_GLOBAL);
+		PlayerTextDrawShow(playerid, g_gui_inventory[playerid][BUTTONS[i]]);
 	}
 }
 
+
 // The storage is not available any more: the item chosen in it cannot be used
-stock Inventory_ForgetStorage(playerid, list)
+stock InventoryForgetStorage(playerid, list)
 {
 	switch(list)
 	{
-		case INV_LIST_VEHICLE: g_IdVehicleinv[playerid] = -1;
-		case INV_LIST_HOUSE: g_IdHouse[playerid] = -1;
-		case INV_LIST_FACTION: g_IdFaction[playerid] = -1;
+		case INV_LIST_VEHICLE:
+			g_id_vehicle_inventory[playerid] = -1;
+
+		case INV_LIST_HOUSE:
+			g_id_house[playerid] = -1;
+
+		case INV_LIST_FACTION:
+			g_id_faction[playerid] = -1;
 	}
-	if(g_OldList[playerid] != list) return;
-	g_IdSlot[playerid] = -1;
-	g_OldList[playerid] = g_IdList[playerid];
+
+
+	if(g_old_list[playerid] != list)
+		return;
+
+
+	g_id_slot[playerid] = -1;
+	g_old_list[playerid] = g_id_list[playerid];
 }
+
 
 // The button that opened the page stays pressed. The page is filled afterwards.
-stock Inventory_OpenPage(playerid, list, button)
+stock InventoryOpenPage(playerid, list, button)
 {
 	PlayerPlaySound(playerid, 17803, 0.0, 0.0, 0.0);
-	Inventory_UnselectLeft(playerid);
-	SetDefaultTD(playerid);
+	InventoryUnselectLeft(playerid);
+	SetDefaultTd(playerid);
 
-	g_IdList[playerid] = g_OldListOver[playerid] = list;
-	PlayerTextDrawBoxColour(playerid, g_GuiInventory[playerid][button], PRESS_BUTTON);
-	PlayerTextDrawShow(playerid, g_GuiInventory[playerid][button]);
+	g_id_list[playerid] = g_old_list_over[playerid] = list;
+	PlayerTextDrawBoxColour(playerid, g_gui_inventory[playerid][button], PRESS_BUTTON);
+	PlayerTextDrawShow(playerid, g_gui_inventory[playerid][button]);
 }
+
 
 // The cells of the open list, those after the count are hidden
-stock Inventory_ShowCells(playerid, count = INV_CELLS)
+stock InventoryShowCells(playerid, count = INV_CELLS)
 {
-	new list = g_IdList[playerid];
-	for(new i; i < INV_CELLS; i++)
+	new list = g_id_list[playerid];
+
+	for(new i = 0; i < INV_CELLS; i++)
 	{
 		new id = INV_TD_FIRST_SLOT + i;
+
 		if(i >= count)
 		{
-			PlayerTextDrawHide(playerid, g_GuiInventory[playerid][id]);
+			PlayerTextDrawHide(playerid, g_gui_inventory[playerid][id]);
 			continue;
 		}
-		PlayerTextDrawFont(playerid, g_GuiInventory[playerid][id], TEXT_DRAW_FONT_MODEL_PREVIEW);
-		PlayerTextDrawColour(playerid, g_GuiInventory[playerid][id], -1);
 
-		new item = g_InventorySlotObject[playerid][list][SLOT_INVENTORY][i];
+
+		PlayerTextDrawFont(playerid, g_gui_inventory[playerid][id], TEXT_DRAW_FONT_MODEL_PREVIEW);
+		PlayerTextDrawColour(playerid, g_gui_inventory[playerid][id], -1);
+
+		new item = g_inventory_slot_object[playerid][list][isl_item][i];
+
 		if(item == 0)
 		{
-			freeslot(playerid, id);
+			InventoryFreeSlot(playerid, id);
 			continue;
 		}
-		if(g_OldList[playerid] == list && g_IdSlot[playerid] == id) Inventory_HighlightSlot(playerid, id);
-		else PlayerTextDrawBackgroundColour(playerid, g_GuiInventory[playerid][id], BOX_BACKGROUND_COLOR);
-		Inventory_ShowPreview(playerid, id, item);
+
+
+		if(g_old_list[playerid] == list && g_id_slot[playerid] == id)
+			InventoryHighlightSlot(playerid, id);
+		else
+			PlayerTextDrawBackgroundColour(playerid, g_gui_inventory[playerid][id], BOX_BACKGROUND_COLOR);
+
+
+		InventoryShowPreview(playerid, id, item);
 	}
 }
 
+
 // The slot of a list that is not open now is left alone: its textdraw shows a cell of another list
-stock UpdateInventorySlot(playerid,item,id,update = -1)
+stock UpdateInventorySlot(playerid, item, id, update = -1)
 {
-	if(g_Shower[playerid] == 1 && (update == g_IdList[playerid] || !(INV_TD_FIRST_SLOT <= id < MAX_SLOT_TD)))
+	if(g_inventory_open[playerid] == 1 && (update == g_id_list[playerid] || !(INV_TD_FIRST_SLOT <= id < MAX_SLOT_TD)))
 	{
-		PlayerTextDrawBackgroundColour(playerid,g_GuiInventory[playerid][id], ITEM_INFO[item][Color]);//не выбран
-		PlayerTextDrawSetPreviewModel(playerid,g_GuiInventory[playerid][id], ITEM_INFO[item][Objectid]);
-		PlayerTextDrawSetPreviewRot(playerid,g_GuiInventory[playerid][id], ITEM_INFO[item][coords_x],ITEM_INFO[item][coords_y],ITEM_INFO[item][coords_z],ITEM_INFO[item][coords_r]);
-		if(update == g_IdList[playerid]) PlayerTextDrawShow(playerid, g_GuiInventory[playerid][id]);
+		PlayerTextDrawBackgroundColour(playerid, g_gui_inventory[playerid][id], ITEM_INFO[item][ii_color]); // не выбран
+		PlayerTextDrawSetPreviewModel(playerid, g_gui_inventory[playerid][id], ITEM_INFO[item][ii_objectid]);
+		PlayerTextDrawSetPreviewRot(
+			playerid,
+			g_gui_inventory[playerid][id],
+			ITEM_INFO[item][ii_coords_x],
+			ITEM_INFO[item][ii_coords_y],
+			ITEM_INFO[item][ii_coords_z],
+			ITEM_INFO[item][ii_coords_r]
+		);
+
+		if(update == g_id_list[playerid])
+			PlayerTextDrawShow(playerid, g_gui_inventory[playerid][id]);
 	}
+
+
 	PlayerPlaySound(playerid, 17803, 0.0, 0.0, 0.0);
+
+
 	return 1;
 }
+
 
 const ITEM_ARMOUR = 13;
 const CLOTHES_DROP_OBJECT = 2386;
 
 // The line about the amount or the condition of the item, some have none
-static stock Item_FormatState(item, value, text[], size)
+static stock ItemFormatState(item, value, text[], size)
 {
 	switch(item)
 	{
 		case ITEM_ARMOUR:
 		{
 			format(text, size, "\nСостояние: %i%%", value);
+
 			return;
 		}
+
 		case 502, 503, 567..569:
 		{
 			format(text, size, "\nКоличество: %i", value);
+
 			return;
 		}
 	}
-	if(ITEM_INFO[item][itemType] == 0 || ITEM_INFO[item][type_used] == 6) format(text, size, "\nКоличество: %i", value);
-	else if(ITEM_INFO[item][hands_gun] == 2) format(text, size, "\nПатроны: %i шт", value);
-	else if(ITEM_INFO[item][hands_gun] == 4) format(text, size, "\nПатроны: 0 шт");
-	else if(ITEM_INFO[item][Drop_Objectid] == CLOTHES_DROP_OBJECT)
+
+
+	if(ITEM_INFO[item][ii_type] == 0 || ITEM_INFO[item][ii_type_used] == 6)
+		format(text, size, "\nКоличество: %i", value);
+
+	else if(ITEM_INFO[item][ii_hands_gun] == 2)
+		format(text, size, "\nПатроны: %i шт", value);
+
+	else if(ITEM_INFO[item][ii_hands_gun] == 4)
+		format(text, size, "\nПатроны: 0 шт");
+
+	else if(ITEM_INFO[item][ii_drop_objectid] == CLOTHES_DROP_OBJECT)
 	{
-		new skin = GetItemSkin(item), faction = SKIN_DATA[skin][sFaction], collection[20] = "Нет"; // 255 is a skin of nobody
-		if(0 <= faction < sizeof(FACTION_NAMES)) format(collection, sizeof(collection), "%s", FACTION_NAMES[faction]);
-		format(text, size, "\nСостояние: %i%%\nКоллекция: %s\nЦена: %d$", value, collection, SKIN_DATA[skin][sPrice]);
+		new
+			skin = GetItemSkin(item),
+			faction = SKIN_DATA[skin][sk_faction],
+			collection[20] = "Нет"; // 255 is a skin of nobody
+
+		if(0 <= faction < sizeof FACTION_NAMES)
+			format(collection, sizeof collection, "%s", FACTION_NAMES[faction]);
+
+
+		format(text, size, "\nСостояние: %i%%\nКоллекция: %s\nЦена: %i$", value, collection, SKIN_DATA[skin][sk_price]);
 	}
 }
 
-stock ShowPlayerInventoryDialog(playerid, item, value, bool:canSplit)
+
+stock ShowPlayerInventoryDialog(playerid, item, value, bool:can_split)
 {
-	new itemState[80], text[660];
-	Item_FormatState(item, value, itemState, sizeof(itemState));
-	format(text, sizeof(text), "Предмет: %s%s\n\n%s", ITEM_NAMES[item][itemName], itemState, ITEM_NAMES[item][itemDescription]);
-	Dialog_Open(playerid, Dialog:ItemInfo, DIALOG_STYLE_MSGBOX, "Информация", text, canSplit ? "Разделить" : "Отмена", canSplit ? "Отмена" : "");
+	new
+		item_state[LEN_ITEM_STATE],
+		text[660];
+
+	ItemFormatState(item, value, item_state, sizeof item_state);
+	format(text, sizeof text, "Предмет: %s%s\n\n%s", ITEM_NAMES[item][in_name], item_state, ITEM_NAMES[item][in_description]);
+	Dialog_Open(playerid, Dialog:ItemInfo, DIALOG_STYLE_MSGBOX, "Информация", text, can_split ? "Разделить" : "Отмена", can_split ? "Отмена" : "");
+
 	return 1;
 }
 
+
 // The window as it was created: the names and the colours of the buttons, empty slots
-static stock Inventory_ResetLook(playerid)
+static stock InventoryResetLook(playerid)
 {
-	for(new id; id < MAX_INVENTORY_TD; id++)
+	for(new id = 0; id < MAX_INVENTORY_TD; id++)
 	{
-		new PlayerText:textdraw = g_GuiInventory[playerid][id];
+		new PlayerText:textdraw = g_gui_inventory[playerid][id];
+
 		PlayerTextDrawHide(playerid, textdraw);
+
 		if(INV_TD_FIRST_SLOT <= id < MAX_SLOT_TD)
 		{
 			PlayerTextDrawSetString(playerid, textdraw, "_");
@@ -423,128 +554,231 @@ static stock Inventory_ResetLook(playerid)
 			PlayerTextDrawColour(playerid, textdraw, -1);
 			continue;
 		}
-		if(id == INV_TD_HANDS || id > INV_TD_AMMO) PlayerTextDrawBackgroundColour(playerid, textdraw, BOX_BACKGROUND_COLOR);
 
-		new row = Inventory_GetLayoutRow(id), InventoryStyle:style = INVENTORY_LAYOUT[row][ilStyle];
-		if(style != INV_STYLE_BUTTON && style != INV_STYLE_BUTTON_PRESSED && style != INV_STYLE_NEED) continue;
-		PlayerTextDrawSetString(playerid, textdraw, "%s", INVENTORY_LAYOUT[row][ilText]);
-		if(style != INV_STYLE_NEED) PlayerTextDrawBoxColour(playerid, textdraw, INVENTORY_STYLES[style][isBox]);
+
+		if(id == INV_TD_HANDS || id > INV_TD_AMMO)
+			PlayerTextDrawBackgroundColour(playerid, textdraw, BOX_BACKGROUND_COLOR);
+
+
+		new
+			row = InventoryGetLayoutRow(id),
+			E_INVENTORY_STYLE:style = INVENTORY_LAYOUT[row][il_style];
+
+		if(style != INV_STYLE_BUTTON && style != INV_STYLE_BUTTON_PRESSED && style != INV_STYLE_NEED)
+			continue;
+
+
+		PlayerTextDrawSetString(playerid, textdraw, "%s", INVENTORY_LAYOUT[row][il_text]);
+
+		if(style != INV_STYLE_NEED)
+			PlayerTextDrawBoxColour(playerid, textdraw, INVENTORY_STYLES[style][isi_box]);
 	}
 }
 
-// Closes the window; it was open only if g_Shower is set.
+
+// Closes the window; it was open only if g_inventory_open is set.
 stock HidePlayerInventory(playerid, bool:sound = true, bool:cancel_select = true)
 {
-	if(g_Shower[playerid] != 1) return 1;
+	if(g_inventory_open[playerid] != 1)
+		return 1;
+
 
 	Dialog_Hide(playerid);
-	Inventory_ResetLook(playerid);
-	for(new cell; cell < INV_CELLS; cell++) g_InventorySlotObject[playerid][INV_LIST_SHOP][SLOT_INVENTORY][cell] = g_InventorySlotObject[playerid][INV_LIST_SHOP][SLOT_INVENTORY_VALUE][cell] = 0;
-	g_DialogSlot[playerid] = g_DealershipPage[playerid] = 0;
-	g_IdSlot[playerid] = g_IdSlotLeft[playerid] = g_IdList[playerid] = g_OldList[playerid] = g_OldListOver[playerid] = -1;
-	g_IdVehicleinv[playerid] = g_IdHouse[playerid] = g_IdFaction[playerid] = g_IdBiz[playerid] = -1;
+	InventoryResetLook(playerid);
+
+	for(new cell = 0; cell < INV_CELLS; cell++)
+		g_inventory_slot_object[playerid][INV_LIST_SHOP][isl_item][cell] = g_inventory_slot_object[playerid][INV_LIST_SHOP][isl_amount][cell] = 0;
+
+
+	g_dialog_slot[playerid] = g_dealership_page[playerid] = 0;
+	g_id_slot[playerid] = g_id_slot_left[playerid] = g_id_list[playerid] = g_old_list[playerid] = g_old_list_over[playerid] = -1;
+	g_id_vehicle_inventory[playerid] = g_id_house[playerid] = g_id_faction[playerid] = g_id_biz[playerid] = -1;
 
 	if(GetPlayerState(playerid) == PLAYER_STATE_DRIVER)
 	{
 		new vehicleid = GetPlayerVehicleID(playerid);
-		if(SPEEDOMETER_SHOWN[g_VehicleInfo[vehicleid][Model]]) Speedometer_Show(playerid, vehicleid);
+
+		if(SPEEDOMETER_SHOWN[g_vehicle_info[vehicleid][vi_model]])
+			SpeedometerShow(playerid, vehicleid);
 	}
-	if(sound) PlayerPlaySound(playerid, 17803, 0.0, 0.0, 0.0);
-	if(cancel_select) CancelSelectTextDraw(playerid);
-	g_Shower[playerid] = 0;
-	g_TicksFlood[playerid][3] = g_Unix;
+
+
+	if(sound)
+		PlayerPlaySound(playerid, 17803, 0.0, 0.0, 0.0);
+
+
+	if(cancel_select)
+		CancelSelectTextDraw(playerid);
+
+
+	g_inventory_open[playerid] = 0;
+	g_ticks_flood[playerid][3] = g_unix;
+
+
 	return 1;
 }
 
+
 // Fills the slot in the hands and the one of its ammo
-static stock Inventory_LoadHands(playerid)
+static stock InventoryLoadHands(playerid)
 {
-	new item = g_LeftInventory[playerid][SLOT_LEFT_INVENTORY][1];
-	Inventory_SetSideItem(playerid, INV_TD_HANDS, item);
+	new item = g_left_inventory[playerid][li_item][1];
+
+	InventorySetSideItem(playerid, INV_TD_HANDS, item);
+
 	if(item <= 0)
 	{
 		ResetPlayerGun(playerid);
+
 		return;
 	}
-	g_IdSlotLeft[playerid] = INV_TD_HANDS;
-	PlayerTextDrawBackgroundColour(playerid, g_GuiInventory[playerid][INV_TD_HANDS], PRESS_SLOT);
 
-	new kind = ITEM_INFO[item][hands_gun];
-	if(kind != 2 && kind != 4) return; // not a firearm or its dummy
-	new bool:loaded = (kind == 2 && g_LeftInventory[playerid][SLOT_LEFT_INVENTORY_VALUE][1] > 0);
-	Inventory_SetSideItem(playerid, INV_TD_AMMO, loaded ? ITEM_INFO[item][gun_ammo_id] : 0);
-	PlayerTextDrawShow(playerid, g_GuiInventory[playerid][INV_TD_AMMO]);
+
+	g_id_slot_left[playerid] = INV_TD_HANDS;
+	PlayerTextDrawBackgroundColour(playerid, g_gui_inventory[playerid][INV_TD_HANDS], PRESS_SLOT);
+
+	new kind = ITEM_INFO[item][ii_hands_gun];
+
+	if(kind != 2 && kind != 4) // not a firearm or its dummy
+		return;
+
+
+	new bool:loaded = (kind == 2 && g_left_inventory[playerid][li_amount][1] > 0);
+
+	InventorySetSideItem(playerid, INV_TD_AMMO, loaded ? ITEM_INFO[item][ii_gun_ammo_id] : 0);
+	PlayerTextDrawShow(playerid, g_gui_inventory[playerid][INV_TD_AMMO]);
 }
 
-stock Inventory_LoadArmour(playerid)
+
+static stock InventoryLoadArmour(playerid)
 {
-	new bool:worn = (g_PlayerInfo[playerid][pArmour] > 0.0);
-	g_LeftInventory[playerid][SLOT_LEFT_INVENTORY][0] = worn ? ARMOUR : 0;
-	g_LeftInventory[playerid][SLOT_LEFT_INVENTORY_VALUE][0] = worn ? floatround(g_PlayerInfo[playerid][pArmour]) : 0;
-	Inventory_SetSideItem(playerid, INV_TD_ARMOUR, g_LeftInventory[playerid][SLOT_LEFT_INVENTORY][0]);
+	new bool:worn = (g_player_info[playerid][pi_armour] > 0.0);
+
+	g_left_inventory[playerid][li_item][0] = worn ? ITEM_ARMOUR_VEST : 0;
+	g_left_inventory[playerid][li_amount][0] = worn ? floatround(g_player_info[playerid][pi_armour]) : 0;
+	InventorySetSideItem(playerid, INV_TD_ARMOUR, g_left_inventory[playerid][li_item][0]);
 }
+
 
 // The left side: GPS, documents, phone, money, armour, watch
-stock Inventory_LoadSide(playerid)
+stock InventoryLoadSide(playerid)
 {
-	new const member = g_PlayerInfo[playerid][pMember];
-	Inventory_SetSideItem(playerid, INV_TD_GPS, 580);
-	Inventory_SetSideItem(playerid, INV_TD_DOCUMENTS, member > 0 ? member + 514 : 594); // the pass of the faction or a passport
-	Inventory_SetSideItem(playerid, INV_TD_PHONE, g_PlayerInfo[playerid][pPhoneNumber] > 0 ? 505 : 0);
-	Inventory_SetSideItem(playerid, INV_TD_MONEY, 593);
-	Inventory_LoadArmour(playerid);
-	Inventory_SetSideItem(playerid, INV_TD_CLOCK, g_PlayerInfo[playerid][pClock] > 0 ? 539 : 0);
+	new const member = g_player_info[playerid][pi_member];
+
+	InventorySetSideItem(playerid, INV_TD_GPS, 580);
+	InventorySetSideItem(playerid, INV_TD_DOCUMENTS, member > 0 ? member + 514 : 594); // the pass of the faction or a passport
+	InventorySetSideItem(playerid, INV_TD_PHONE, g_player_info[playerid][pi_phone_number] > 0 ? 505 : 0);
+	InventorySetSideItem(playerid, INV_TD_MONEY, 593);
+	InventoryLoadArmour(playerid);
+	InventorySetSideItem(playerid, INV_TD_CLOCK, g_player_info[playerid][pi_clock] > 0 ? 539 : 0);
 }
 
-static stock Inventory_Open(playerid)
+
+static stock InventoryOpen(playerid)
 {
 	SelectTextDraw(playerid, SLOT_HIGHLIGHT);
-	for(new i; i < INV_CELLS; i++) Inventory_SetItem(playerid, INV_TD_FIRST_SLOT + i, g_InventorySlotObject[playerid][INV_LIST_PLAYER][SLOT_INVENTORY][i]);
 
-	Inventory_LoadSide(playerid);
-	Inventory_LoadHands(playerid);
-	for(new i; i < 3; i++) Inventory_SetSideItem(playerid, INV_TD_CRAFT_LEFT + i, g_LeftInventory[playerid][SLOT_LEFT_INVENTORY][2 + i]);
+	for(new i = 0; i < INV_CELLS; i++)
+		InventorySetItem(playerid, INV_TD_FIRST_SLOT + i, g_inventory_slot_object[playerid][INV_LIST_PLAYER][isl_item][i]);
 
-	g_IdList[playerid] = g_OldListOver[playerid] = g_OldList[playerid] = INV_LIST_PLAYER;
-	g_IdSlot[playerid] = g_IdVehicleinv[playerid] = g_IdHouse[playerid] = g_IdFaction[playerid] = g_IdBiz[playerid] = -1;
-	g_Shower[playerid] = 1;
-	Need_ShowAll(playerid);
 
-	PlayerTextDrawSetString(playerid, g_GuiInventory[playerid][INV_TD_TITLE], "%s", g_PlayerInfo[playerid][pName]);
-	PlayerTextDrawSetString(playerid, g_GuiInventory[playerid][INV_TD_MENU], "PLAYER MENU");
-	changebigslot(playerid, g_PlayerInfo[playerid][pSkin]);
-	for(new id; id < MAX_INVENTORY_TD; id++)
+	InventoryLoadSide(playerid);
+	InventoryLoadHands(playerid);
+
+	for(new i = 0; i < 3; i++)
+		InventorySetSideItem(playerid, INV_TD_CRAFT_LEFT + i, g_left_inventory[playerid][li_item][2 + i]);
+
+
+	g_id_list[playerid] = g_old_list_over[playerid] = g_old_list[playerid] = INV_LIST_PLAYER;
+	g_id_slot[playerid] = g_id_vehicle_inventory[playerid] = g_id_house[playerid] = g_id_faction[playerid] = g_id_biz[playerid] = -1;
+	g_inventory_open[playerid] = 1;
+	NeedShowAll(playerid);
+
+	PlayerTextDrawSetString(playerid, g_gui_inventory[playerid][INV_TD_TITLE], "%s", g_player_info[playerid][pi_name]);
+	PlayerTextDrawSetString(playerid, g_gui_inventory[playerid][INV_TD_MENU], "PLAYER MENU");
+	InventorySetBigSlot(playerid, g_player_info[playerid][pi_skin]);
+
+	for(new id = 0; id < MAX_INVENTORY_TD; id++)
 	{
-		if(id != INV_TD_AMMO && id != INV_TD_BIG_SLOT) PlayerTextDrawShow(playerid, g_GuiInventory[playerid][id]); // these two are shown above
+		if(id != INV_TD_AMMO && id != INV_TD_BIG_SLOT) // these two are shown above
+			PlayerTextDrawShow(playerid, g_gui_inventory[playerid][id]);
 	}
+
+
 	PlayerPlaySound(playerid, 17803, 0.0, 0.0, 0.0);
 }
+
 
 // The key Y: picks up or plants what is near, answers or ends a call, opens the inventory
 stock ToggleInventory(playerid)
 {
-	if(g_Shower[playerid] != 0 || g_Unix == g_TicksFlood[playerid][3]) return 1;
-	g_TicksFlood[playerid][3] = g_Unix;
-	if(!g_PlayerInfo[playerid][pReg]) return 1;
-	if(g_PlayerInfo[playerid][pCuffed] == 1 || g_PlayerInfo[playerid][pRope] == 1 || g_DeathTimer[playerid] != -1) return 1;
+	if(g_inventory_open[playerid] != 0)
+		return 1;
 
-	new PLAYER_STATE:playerState = GetPlayerState(playerid);
-	if(g_PlayerAreaID[playerid] != -1)
+
+	if(g_unix == g_ticks_flood[playerid][3])
+		return 1;
+
+
+	g_ticks_flood[playerid][3] = g_unix;
+
+	if(g_player_info[playerid][pi_registered] == 0)
+		return 1;
+
+
+	if(g_player_info[playerid][pi_cuffed] == 1)
+		return 1;
+
+
+	if(g_player_info[playerid][pi_rope] == 1)
+		return 1;
+
+
+	if(g_death_timer[playerid] != -1)
+		return 1;
+
+
+	new PLAYER_STATE:player_state = GetPlayerState(playerid);
+
+	if(g_player_area_id[playerid] != -1)
 	{
-		new type = g_AreaType[g_PlayerAreaID[playerid]];
-		if(type == D_GUN_AREA_TYPE_1 || type == D_GUN_AREA_TYPE_14)
+		new type = g_area_type[g_player_area_id[playerid]];
+
+		if(type == AREA_TYPE_ITEM || type == AREA_TYPE_PLANT)
 		{
-			if(playerState != PLAYER_STATE_ONFOOT) return 1;
-			if(type == D_GUN_AREA_TYPE_1) DGun_Pick(playerid);
-			else DGun_Plant(playerid);
+			if(player_state != PLAYER_STATE_ONFOOT)
+				return 1;
+
+
+			if(type == AREA_TYPE_ITEM)
+				GroundItemPick(playerid);
+			else
+				GroundItemPlant(playerid);
+
+
 			return 1;
 		}
-		if(Cargo_Open(playerid)) return 1;
-	}
-	if(Phone_OnKey(playerid)) return 1;
 
-	if(playerState == PLAYER_STATE_DRIVER) HideSpeedometer(playerid);
-	if(playerState == PLAYER_STATE_PASSENGER) SetPlayerArmedWeapon(playerid, WEAPON_FIST);
-	Inventory_Open(playerid);
+
+		if(CargoOpen(playerid))
+			return 1;
+	}
+
+
+	if(PhoneOnKey(playerid))
+		return 1;
+
+
+	if(player_state == PLAYER_STATE_DRIVER)
+		HideSpeedometer(playerid);
+
+
+	if(player_state == PLAYER_STATE_PASSENGER)
+		SetPlayerArmedWeapon(playerid, WEAPON_FIST);
+
+
+	InventoryOpen(playerid);
+
+
 	return 1;
 }

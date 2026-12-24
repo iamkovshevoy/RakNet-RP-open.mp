@@ -5,18 +5,26 @@
 
 // Phone calls: services, the studio, other players; /takecall answers a service call.
 
+const LEN_ZONE_NAME = 36;
+const LEN_SERVICE_CALL = 48;
+const LEN_SERVICE_NOBODY = 64;
+const LEN_SERVICE_ANSWER = 56;
+const LEN_SERVICE_WORKER = 24;
+
 // Names of the places on the map: areas and districts.
-enum MapZoneEnum {
-	zone_name[36],
-    Float:zone_minx,
-    Float:zone_miny,
-    Float:zone_minz,
-    Float:zone_maxx,
-    Float:zone_maxy,
-    Float:zone_maxz
+static enum E_MAP_ZONE {
+	mz_name[LEN_ZONE_NAME],
+    Float:mz_minx,
+    Float:mz_miny,
+    Float:mz_minz,
+    Float:mz_maxx,
+    Float:mz_maxy,
+    Float:mz_maxz
 }
 
-static const ZONE_INFO_M[9][MapZoneEnum] = {
+
+static const ZONE_INFO_M[][E_MAP_ZONE] =
+{
 { "Los Santos",                     44.60, -2892.90,  -242.90,  2997.00,  -768.00,   900.00},
 { "Las Venturas",                  869.40,   596.30,  -242.90,  2997.00,  2993.80,   900.00},
 { "Bone County",                  -480.50,   596.30,  -242.90,   869.40,  2993.80,   900.00},
@@ -27,7 +35,8 @@ static const ZONE_INFO_M[9][MapZoneEnum] = {
 { "Flint Country",                -1213.90, -2892.90,  -242.90,    44.60,  -768.00,   900.00},
 { "Whetstone",                   -2997.40, -2892.90,  -242.90, -1213.90, -1115.50,   900.00}};
 
-static const ZONE_INFO_N[355][MapZoneEnum] = {
+static const ZONE_INFO_N[][E_MAP_ZONE] =
+{
 { "'The Big Ear'",                -410.00,  1403.30,    -3.00,  -137.90,  1681.20,   200.00},
 { "Aldea Malvada",               -1372.10,  2498.50,     0.00, -1277.50,  2615.30,   200.00},
 { "Angel Pine",                  -2324.90, -2584.20,    -6.10, -1964.20, -2212.10,   200.00},
@@ -384,163 +393,236 @@ static const ZONE_INFO_N[355][MapZoneEnum] = {
 { "Willowfield",                  2541.70, -2059.20,   -89.00,  2703.50, -1941.40,   110.90},
 { "Yellow Bell Station",          1377.40,  2600.40,   -21.90,  1492.40,  2687.30,    78.00}};
 
-static stock Phone_PutAway(playerid)
+static stock PhonePutAway(playerid)
 {
-	if(g_PlayerInfo[playerid][pCuffed] != 1 && g_PlayerInfo[playerid][pRope] != 1) SetPlayerSpecialAction_R(playerid, SPECIAL_ACTION_STOPUSECELLPHONE);
-	RemovePlayerAttachedObject_R(playerid, 9);
+	if(g_player_info[playerid][pi_cuffed] != 1 && g_player_info[playerid][pi_rope] != 1)
+		SetPlayerSpecialActionEx(playerid, SPECIAL_ACTION_STOPUSECELLPHONE);
+
+
+	RemovePlayerAttachedObjectEx(playerid, 9);
 }
 
-static stock Phone_EndStudioCall(playerid)
+
+static stock PhoneEndStudioCall(playerid)
 {
 	new text[50];
-	format(text, sizeof(text), "Абонент %s положил трубку", g_PlayerInfo[playerid][pName]);
-	FMessage(23, COLOR_ORANGE, text);
-	g_CalledStudio[playerid] = 0;
-	g_Mobile[playerid] = INVALID_PLAYER_ID;
-	Phone_PutAway(playerid);
-	SendClientMessage(playerid, COLOR_NEON_STAGE_2, "Звонок завершён");
+
+	format(text, sizeof text, "Абонент %s положил трубку", g_player_info[playerid][pi_name]);
+	SendFactionMessage(23, COLOR_ORANGE, text);
+	g_called_studio[playerid] = 0;
+	g_mobile[playerid] = INVALID_PLAYER_ID;
+	PhonePutAway(playerid);
+	SendClientMessage(playerid, COLOR_NOTICE, "Звонок завершён");
 }
 
-static stock Phone_Answer(playerid, callerid)
+
+static stock PhoneAnswer(playerid, callerid)
 {
-	g_Mobile[playerid] = callerid;
-	SendClientMessage(callerid, COLOR_NEON_STAGE_4, "Поднял(а) трубку телефона");
-	SetPlayerSpecialAction_R(playerid, SPECIAL_ACTION_USECELLPHONE);
-	SetPlayerAttachedObject_R(playerid, 9, 330, 6);
+	g_mobile[playerid] = callerid;
+	SendClientMessage(callerid, COLOR_INFO, "Поднял(а) трубку телефона");
+	SetPlayerSpecialActionEx(playerid, SPECIAL_ACTION_USECELLPHONE);
+	SetPlayerAttachedObjectEx(playerid, 9, 330, 6);
 	SetPlayerChatBubble(playerid, "Ответил на звонок", COLOR_PURPLE, RADIUS_TAG, 10000);
 	PlayerPlaySound(playerid, 1069, 0.0, 0.0, 0.0);
 }
 
-static stock Phone_HangUp(playerid, otherid)
+
+static stock PhoneHangUp(playerid, otherid)
 {
-	SendClientMessage(otherid, COLOR_NEON_STAGE_4, "Абонент положил(a) трубку");
-	SendClientMessage(playerid, COLOR_NEON_STAGE_4, "Вы положили трубку");
+	SendClientMessage(otherid, COLOR_INFO, "Абонент положил(a) трубку");
+	SendClientMessage(playerid, COLOR_INFO, "Вы положили трубку");
 	SetPlayerChatBubble(playerid, "Положил трубку", COLOR_PURPLE, RADIUS_TAG, 10000);
 	PlayerPlaySound(otherid, 1069, 0.0, 0.0, 0.0);
-	g_Mobile[playerid] = INVALID_PLAYER_ID;
-	Phone_PutAway(playerid);
-	if(g_Mobile[otherid] != playerid) return; // has not answered yet
-	g_Mobile[otherid] = INVALID_PLAYER_ID;
-	Phone_PutAway(otherid);
+	g_mobile[playerid] = INVALID_PLAYER_ID;
+	PhonePutAway(playerid);
+
+	if(g_mobile[otherid] != playerid) // has not answered yet
+		return;
+
+
+	g_mobile[otherid] = INVALID_PLAYER_ID;
+	PhonePutAway(otherid);
 }
 
+
 // Who is on the line with the player or is calling them
-static stock Phone_GetCaller(playerid)
+static stock PhoneGetCaller(playerid)
 {
 	foreach(new i: Player)
 	{
-		if(g_PlayerInfo[i][pOnline] && g_Mobile[i] == playerid) return i;
+		if(g_player_info[i][pi_online] != 0 && g_mobile[i] == playerid)
+			return i;
 	}
+
 	return INVALID_PLAYER_ID;
 }
 
+
 // Answers the call or ends it; 0 if the player has no call
-stock Phone_OnKey(playerid)
+stock PhoneOnKey(playerid)
 {
-	if(g_CalledStudio[playerid] != 0)
+	if(g_called_studio[playerid] != 0)
 	{
-		Phone_EndStudioCall(playerid);
+		PhoneEndStudioCall(playerid);
+
 		return 1;
 	}
-	if(g_Mobile[playerid] != INVALID_PLAYER_ID)
+
+
+	if(g_mobile[playerid] != INVALID_PLAYER_ID)
 	{
-		Phone_HangUp(playerid, g_Mobile[playerid]);
+		PhoneHangUp(playerid, g_mobile[playerid]);
+
 		return 1;
 	}
-	new callerid = Phone_GetCaller(playerid);
-	if(callerid == INVALID_PLAYER_ID) return 0;
-	Phone_Answer(playerid, callerid);
+
+
+	new callerid = PhoneGetCaller(playerid);
+
+	if(callerid == INVALID_PLAYER_ID)
+		return 0;
+
+
+	PhoneAnswer(playerid, callerid);
+
+
 	return 1;
 }
 
+
 // The player died or left: ends their call and the calls they have not answered
-stock Phone_Drop(playerid)
+stock PhoneDrop(playerid)
 {
-	new otherid = g_Mobile[playerid];
-	g_Mobile[playerid] = INVALID_PLAYER_ID;
-	if(otherid != INVALID_PLAYER_ID && g_Mobile[otherid] != playerid) SendClientMessage(otherid, COLOR_NEON_STAGE_4, "[Телефон] Связь оборвалась..");
+	new otherid = g_mobile[playerid];
+
+	g_mobile[playerid] = INVALID_PLAYER_ID;
+
+	if(otherid != INVALID_PLAYER_ID && g_mobile[otherid] != playerid)
+		SendClientMessage(otherid, COLOR_INFO, "[Телефон] Связь оборвалась..");
+
+
 	foreach(new i: Player)
 	{
-		if(g_Mobile[i] != playerid) continue;
-		g_Mobile[i] = INVALID_PLAYER_ID;
-		SendClientMessage(i, COLOR_NEON_STAGE_4, "[Телефон] Связь оборвалась..");
-		Phone_PutAway(i);
+		if(g_mobile[i] != playerid)
+			continue;
+
+
+		g_mobile[i] = INVALID_PLAYER_ID;
+		SendClientMessage(i, COLOR_INFO, "[Телефон] Связь оборвалась..");
+		PhonePutAway(i);
 	}
 }
+
 
 stock CallJimmy(playerid)
 {
 	PlayerPlaySound(playerid, 3600, 0.0, 0.0, 0.0);
-	SetPlayerSpecialAction_R(playerid,SPECIAL_ACTION_USECELLPHONE);
-	SetPlayerAttachedObject_R(playerid, 9, 330, 6);
+	SetPlayerSpecialActionEx(playerid, SPECIAL_ACTION_USECELLPHONE);
+	SetPlayerAttachedObjectEx(playerid, 9, 330, 6);
 	HidePlayerInventory(playerid);
-	Dialog_Open(playerid,Dialog:JimmyCall, DIALOG_STYLE_MSGBOX, "Старый друг",
+	Dialog_Open(playerid, Dialog:JimmyCall, DIALOG_STYLE_MSGBOX, "Старый друг",
 	"Джимми:\n\n\
 	Привет, чувак!\n\
 	Хочешь что то спросить?",
-	"Да","Позже");
+	"Да", "Позже");
+
 	return 1;
 }
 
-stock CallPlayers(playerid,number)//g_DGunNumberId[id]
+
+stock CallPlayers(playerid, number) // g_ground_item_number_id[id]
 {
-	if(g_FloodDropPick[playerid] == g_Unix) return 0;
-	g_FloodDropPick[playerid] = g_Unix;
-	
-	if(number == g_PlayerInfo[playerid][pPhoneNumber]) return 0;
-	SetPlayerChatBubble(playerid,"Достаёт телефон",COLOR_PURPLE,RADIUS_TAG,10000);
+	if(g_flood_drop_pick[playerid] == g_unix)
+		return 0;
+
+
+	g_flood_drop_pick[playerid] = g_unix;
+
+	if(number == g_player_info[playerid][pi_phone_number])
+		return 0;
+
+
+	SetPlayerChatBubble(playerid, "Достаёт телефон", COLOR_PURPLE, RADIUS_TAG, 10000);
 	PlayerPlaySound(playerid, 3600, 0.0, 0.0, 0.0);
+
 	foreach(new i: Player)
 	{
-		if(g_PlayerInfo[i][pPhoneNumber] == number)
+		if(g_player_info[i][pi_phone_number] == number)
 		{
-			if(!g_PlayerInfo[i][pOnline] || g_Mobile[i] != INVALID_PLAYER_ID || g_CalledStudio[i] != 0 || g_PhoneOff[i] == 0 || Phone_GetCaller(i) != INVALID_PLAYER_ID)
+			if(g_player_info[i][pi_online] == 0 || g_mobile[i] != INVALID_PLAYER_ID || g_called_studio[i] != 0 || g_phone_off[i] == 0 || PhoneGetCaller(i) != INVALID_PLAYER_ID)
 			{
 				SendClientMessage(playerid, COLOR_WHITE, "[Телефон] Абонент не доступен в данный момент");
+
 				return 0;
 			}
-			g_Mobile[playerid] = i;
-			SetPlayerSpecialAction_R(playerid,SPECIAL_ACTION_USECELLPHONE);
-			SetPlayerAttachedObject_R(playerid, 9, 330, 6);
+
+
+			g_mobile[playerid] = i;
+			SetPlayerSpecialActionEx(playerid, SPECIAL_ACTION_USECELLPHONE);
+			SetPlayerAttachedObjectEx(playerid, 9, 330, 6);
 			HidePlayerInventory(playerid);
-			
+
 			new string[100];
-			format(string, sizeof(string), "[Телефон] Входящий звонок от: %s", g_PlayerInfo[playerid][pName]);
-			SendClientMessage(i, COLOR_NEON_STAGE_4, "%s", string);
+
+			format(string, sizeof string, "[Телефон] Входящий звонок от: %s", g_player_info[playerid][pi_name]);
+			SendClientMessage(i, COLOR_INFO, "%s", string);
 			PlayerPlaySound(i, 23000, 0.0, 0.0, 0.0);
-			SendClientMessage(i, COLOR_NEON_STAGE_4, "[Телефон] Кнопка Y - ответить/положить трубку");
+			SendClientMessage(i, COLOR_INFO, "[Телефон] Кнопка Y - ответить/положить трубку");
+
+
 			return 0;
 		}
 	}
-	SendClientMessage(playerid, COLOR_NEON_STAGE_4, "[Телефон] Ошиблись номером");
-	SetPlayerSpecialAction_R(playerid,SPECIAL_ACTION_STOPUSECELLPHONE);
-	RemovePlayerAttachedObject_R(playerid, 9);
+
+
+	SendClientMessage(playerid, COLOR_INFO, "[Телефон] Ошиблись номером");
+	SetPlayerSpecialActionEx(playerid, SPECIAL_ACTION_STOPUSECELLPHONE);
+	RemovePlayerAttachedObjectEx(playerid, 9);
+
+
 	return 1;
 }
+
 
 stock CallNews(playerid)
 {
-	if(g_CallStudio == 0) return 1;
-	
+	if(g_call_studio == 0)
+		return 1;
+
+
 	PlayerPlaySound(playerid, 3600, 0.0, 0.0, 0.0);
-	if(g_CalledStudio[playerid] == 0)
+
+	if(g_called_studio[playerid] == 0)
 	{
 		new string2[118];
-		format(string2, sizeof(string2), "[Звонок] В студию звонит %s: Введите /yes [%i], чтобы ответить /off [%i] - разъединить",g_PlayerInfo[playerid][pName], playerid,playerid);
-		FMessage(23,COLOR_NEWS,string2);
-		g_CalledStudio[playerid] = 1;
 
-		SendClientMessage(playerid, COLOR_NEON_STAGE_4, "[Телефон] Чтобы завершить звонок нажмите Y");
-		GivePlayerMoneyPHONE_J(playerid,-g_NewsMoney);
-		g_FactionInfo[23][fTreasury] += g_NewsMoney;
-		SetPlayerSpecialAction_R(playerid,SPECIAL_ACTION_USECELLPHONE);
-		SetPlayerAttachedObject_R(playerid, 9, 330, 6);
+		format(
+			string2,
+			sizeof string2,
+			"[Звонок] В студию звонит %s: Введите /yes [%i], чтобы ответить /off [%i] - разъединить",
+			g_player_info[playerid][pi_name],
+			playerid,
+			playerid
+		);
+		SendFactionMessage(23, COLOR_NEWS, string2);
+		g_called_studio[playerid] = 1;
 
-		Faction_SaveTreasury(23);
+		SendClientMessage(playerid, COLOR_INFO, "[Телефон] Чтобы завершить звонок нажмите Y");
+		MoneyGivePhone(playerid, -g_news_money);
+		g_faction_info[23][fi_treasury] += g_news_money;
+		SetPlayerSpecialActionEx(playerid, SPECIAL_ACTION_USECELLPHONE);
+		SetPlayerAttachedObjectEx(playerid, 9, 330, 6);
+
+		FactionSaveTreasury(23);
 	}
+
+
 	HidePlayerInventory(playerid);
+
+
 	return 1;
 }
+
 
 // ------------------------------ services ------------------------------
 
@@ -552,25 +634,25 @@ enum
 	SERVICE_MEDICS,
 	SERVICE_CLEANERS,
 	MAX_SERVICES
-};
+}
 
 const CALL_LIFETIME = 60; // seconds, meanwhile it can be taken and nobody can be called again
 
-enum ServiceEnum
+static enum E_SERVICE
 {
-	svJob, // pJob of the workers, 0 - the workers are a faction
-	svFirstFaction,
-	svLastFaction,
-	svCall[48], // what the workers see
-	svNobody[64],
-	svSent[56],
-	svWorker[24],
-	svNotCalled[56],
-	svNoDuty[56] // only for jobs
-};
+	sv_job, // pi_job of the workers, 0 - the workers are a faction
+	sv_first_faction,
+	sv_last_faction,
+	sv_call[LEN_SERVICE_CALL], // what the workers see
+	sv_nobody[LEN_SERVICE_NOBODY],
+	sv_sent[LEN_SERVICE_ANSWER],
+	sv_worker[LEN_SERVICE_WORKER],
+	sv_not_called[LEN_SERVICE_ANSWER],
+	sv_no_duty[LEN_SERVICE_ANSWER] // only for jobs
+}
 
 // In the order of the check in /takecall: a job goes before a faction
-static const SERVICES[MAX_SERVICES][ServiceEnum] =
+static const SERVICES[MAX_SERVICES][E_SERVICE] =
 {
 	{
 		2, 0, 0, "[Диспетчер] Нужен таксист",
@@ -599,143 +681,260 @@ static const SERVICES[MAX_SERVICES][ServiceEnum] =
 	}
 };
 
-static g_CallEnd[MAX_PLAYERS][MAX_SERVICES]; // until when the call of the player is valid
-static bool:g_CallTaken[MAX_PLAYERS][MAX_SERVICES]; // somebody is already going, only for jobs: several patrols or doctors may come
+static g_call_end[MAX_PLAYERS][MAX_SERVICES]; // until when the call of the player is valid
+static bool:g_call_taken[MAX_PLAYERS][MAX_SERVICES]; // somebody is already going, only for jobs: several patrols or doctors may come
 
-stock Calls_Reset(playerid)
+stock CallsReset(playerid)
 {
-	for(new i; i < MAX_SERVICES; i++)
+	for(new i = 0; i < MAX_SERVICES; i++)
 	{
-		g_CallEnd[playerid][i] = 0;
-		g_CallTaken[playerid][i] = false;
+		g_call_end[playerid][i] = 0;
+		g_call_taken[playerid][i] = false;
 	}
 }
 
-static stock bool:Service_IsWorker(playerid, service)
+
+static stock bool:ServiceIsWorker(playerid, service)
 {
-	if(SERVICES[service][svJob] != 0) return g_PlayerInfo[playerid][pJob] == SERVICES[service][svJob];
-	return SERVICES[service][svFirstFaction] <= g_PlayerInfo[playerid][pMember] <= SERVICES[service][svLastFaction];
+	if(SERVICES[service][sv_job] != 0)
+		return g_player_info[playerid][pi_job] == SERVICES[service][sv_job];
+
+	return SERVICES[service][sv_first_faction] <= g_player_info[playerid][pi_member] <= SERVICES[service][sv_last_faction];
 }
 
-static stock bool:Service_IsOnDuty(playerid, service)
+
+static stock bool:ServiceIsOnDuty(playerid, service)
 {
 	switch(service)
 	{
-		case SERVICE_TAXI: return g_TransportDuty[playerid] == 1;
-		case SERVICE_MECHANIC: return g_JobDuty[playerid] == 1;
+		case SERVICE_TAXI:
+			return g_transport_duty[playerid] == 1;
+
+		case SERVICE_MECHANIC:
+			return g_job_duty[playerid] == 1;
 	}
+
 	return true;
 }
 
+
 // Tells all the workers who are not on a call, returns how many of them have got it
-static stock Service_Tell(service, colour, const text[], exceptid = INVALID_PLAYER_ID)
+static stock ServiceTell(service, colour, const text[], exceptid = INVALID_PLAYER_ID)
 {
 	new count;
+
 	foreach(new i: Player)
 	{
-		if(!g_PlayerInfo[i][pOnline] || g_WantedMission[i] != -1 || i == exceptid || !Service_IsWorker(i, service)) continue;
+		if(g_player_info[i][pi_online] == 0)
+			continue;
+
+
+		if(g_wanted_mission[i] != -1)
+			continue;
+
+
+		if(i == exceptid)
+			continue;
+
+
+		if(!ServiceIsWorker(i, service))
+			continue;
+
+
 		SendClientMessage(i, colour, "%s", text);
 		count++;
 	}
+
 	return count;
 }
+
 
 // Workers on duty except the caller; free - those of them who are not on a call
-static stock Service_CountOnDuty(service, callerid, &free)
+static stock ServiceCountOnDuty(service, callerid, &free)
 {
 	new count;
+
 	free = 0;
+
 	foreach(new i: Player)
 	{
-		if(!g_PlayerInfo[i][pOnline] || i == callerid || !Service_IsWorker(i, service) || !Service_IsOnDuty(i, service)) continue;
+		if(g_player_info[i][pi_online] == 0)
+			continue;
+
+
+		if(i == callerid)
+			continue;
+
+
+		if(!ServiceIsWorker(i, service))
+			continue;
+
+
+		if(!ServiceIsOnDuty(i, service))
+			continue;
+
+
 		count++;
-		if(g_WantedMission[i] == -1) free++;
+
+		if(g_wanted_mission[i] == -1)
+			free++;
 	}
+
 	return count;
 }
 
-static stock Zone_Find(playerid, const zones[][MapZoneEnum], count)
+
+static stock ZoneFind(playerid, const zones[][E_MAP_ZONE], count)
 {
 	for(new i = count - 1; i >= 0; i--)
 	{
-		if(IsPlayerInCubeArea(playerid, zones[i][zone_minx], zones[i][zone_maxx], zones[i][zone_miny], zones[i][zone_maxy], zones[i][zone_minz], zones[i][zone_maxz])) return i;
+		if(IsPlayerInCubeArea(playerid, zones[i][mz_minx], zones[i][mz_maxx], zones[i][mz_miny], zones[i][mz_maxy], zones[i][mz_minz], zones[i][mz_maxz]))
+			return i;
 	}
+
 	return -1;
 }
 
-static stock Zone_Describe(playerid, text[], size = sizeof(text))
+
+static stock ZoneDescribe(playerid, text[], size = sizeof text)
 {
-	new district = Zone_Find(playerid, ZONE_INFO_N, sizeof(ZONE_INFO_N)), area = Zone_Find(playerid, ZONE_INFO_M, sizeof(ZONE_INFO_M));
-	if(district == -1 || area == -1) format(text, size, " Район: Не определен, область: Не определена");
-	else format(text, size, " Район: %s, область: %s", ZONE_INFO_N[district][zone_name], ZONE_INFO_M[area][zone_name]);
+	new
+		district = ZoneFind(playerid, ZONE_INFO_N, sizeof ZONE_INFO_N),
+		area = ZoneFind(playerid, ZONE_INFO_M, sizeof ZONE_INFO_M);
+
+	if(district == -1 || area == -1)
+		format(text, size, " Район: Не определен, область: Не определена");
+	else
+		format(text, size, " Район: %s, область: %s", ZONE_INFO_N[district][mz_name], ZONE_INFO_M[area][mz_name]);
 }
 
+
 // A wounded player calls without a word: no answer, and the call waits for somebody to come online
-stock Service_Call(playerid, service, bool:wounded = false)
+stock ServiceCall(playerid, service, bool:wounded = false)
 {
-	if(g_CallEnd[playerid][service] > g_Unix) return;
+	if(g_call_end[playerid][service] > g_unix)
+		return;
+
 
 	PlayerPlaySound(playerid, 3600, 0.0, 0.0, 0.0);
 	HidePlayerInventory(playerid);
 
-	new bool:job = SERVICES[service][svJob] != 0;
+	new bool:job = SERVICES[service][sv_job] != 0;
+
 	if(job)
 	{
-		new free, onDuty = Service_CountOnDuty(service, playerid, free);
+		new
+			free,
+			on_duty = ServiceCountOnDuty(service, playerid, free);
+
 		if(free == 0)
 		{
-			if(onDuty == 0) SendClientMessage(playerid, COLOR_NEON_STAGE_4, "%s", SERVICES[service][svNobody]);
-			else SendClientMessage(playerid, COLOR_NEON_STAGE_4, "[Диспетчер] Извините, сейчас все на вызовах. Позвоните позже");
+			if(on_duty == 0)
+				SendClientMessage(playerid, COLOR_INFO, "%s", SERVICES[service][sv_nobody]);
+			else
+				SendClientMessage(playerid, COLOR_INFO, "[Диспетчер] Извините, сейчас все на вызовах. Позвоните позже");
+
 			return;
 		}
 	}
+
+
 	new text[96];
-	format(text, sizeof(text), "%s | (/takecall %i принять вызов)", SERVICES[service][svCall], playerid);
-	new count = Service_Tell(service, COLOR_NEON_STAGE_4, text, playerid);
-	Zone_Describe(playerid, text);
-	Service_Tell(service, COLOR_NEON_STAGE_4, text, playerid);
+
+	format(text, sizeof text, "%s | (/takecall %i принять вызов)", SERVICES[service][sv_call], playerid);
+
+	new count = ServiceTell(service, COLOR_INFO, text, playerid);
+
+	ZoneDescribe(playerid, text);
+	ServiceTell(service, COLOR_INFO, text, playerid);
 
 	if(!wounded)
 	{
 		if(!job && count == 0)
 		{
-			SendClientMessage(playerid, COLOR_NEON_STAGE_4, "%s", SERVICES[service][svNobody]);
+			SendClientMessage(playerid, COLOR_INFO, "%s", SERVICES[service][sv_nobody]);
+
 			return;
 		}
-		SendClientMessage(playerid, COLOR_NEON_STAGE_4, "%s", SERVICES[service][svSent]);
+
+
+		SendClientMessage(playerid, COLOR_INFO, "%s", SERVICES[service][sv_sent]);
 	}
-	g_CallEnd[playerid][service] = g_Unix + CALL_LIFETIME;
-	g_CallTaken[playerid][service] = false;
+
+
+	g_call_end[playerid][service] = g_unix + CALL_LIFETIME;
+	g_call_taken[playerid][service] = false;
 }
 
-static stock Service_Take(playerid, service, callerid)
+
+static stock ServiceTake(playerid, service, callerid)
 {
 	new text[128];
-	SendClientMessage(playerid, COLOR_NEON_STAGE_2, "Вы приняли вызов %s[%i]", g_PlayerInfo[callerid][pName], callerid);
-	SendClientMessage(callerid, COLOR_NEON_STAGE_2, "%s %s[%i] принял Ваш вызов", SERVICES[service][svWorker], g_PlayerInfo[playerid][pName], playerid);
-	format(text, sizeof(text), "  %s %s[%i] принял вызов %s[%i]", SERVICES[service][svWorker], g_PlayerInfo[playerid][pName], playerid, g_PlayerInfo[callerid][pName], callerid);
-	Service_Tell(service, COLOR_NEON_STAGE_2, text);
 
-	GPS_ON(playerid, 1, g_OldPos[callerid][0], g_OldPos[callerid][1], g_OldPos[callerid][2], 0.0, 0.0, 0.0, 8.0);
-	g_WantedMission[playerid] = callerid;
-	g_CallTaken[callerid][service] = SERVICES[service][svJob] != 0;
+	SendClientMessage(playerid, COLOR_NOTICE, "Вы приняли вызов %s[%i]", g_player_info[callerid][pi_name], callerid);
+	SendClientMessage(callerid, COLOR_NOTICE, "%s %s[%i] принял Ваш вызов", SERVICES[service][sv_worker], g_player_info[playerid][pi_name], playerid);
+	format(
+		text,
+		sizeof text,
+		"  %s %s[%i] принял вызов %s[%i]",
+		SERVICES[service][sv_worker],
+		g_player_info[playerid][pi_name],
+		playerid,
+		g_player_info[callerid][pi_name],
+		callerid
+	);
+	ServiceTell(service, COLOR_NOTICE, text);
+
+	GpsStart(playerid, 1, g_old_pos[callerid][0], g_old_pos[callerid][1], g_old_pos[callerid][2], 0.0, 0.0, 0.0, 8.0);
+	g_wanted_mission[playerid] = callerid;
+	g_call_taken[callerid][service] = SERVICES[service][sv_job] != 0;
 }
+
 
 CMD:takecall(playerid, params[])
 {
 	new service;
-	while(service < MAX_SERVICES && !Service_IsWorker(playerid, service)) service++;
-	if(service == MAX_SERVICES) return 1;
+
+	while(service < MAX_SERVICES && !ServiceIsWorker(playerid, service))
+		service++;
+
+
+	if(service == MAX_SERVICES)
+		return 1;
+
 
 	new callerid;
-	if(!Service_IsOnDuty(playerid, service)) return SendClientMessage(playerid, COLOR_WARNING, "%s", SERVICES[service][svNoDuty]);
-	if(g_WantedMission[playerid] != -1) return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы уже на вызове езжайте до маркера на карте");
-	if(sscanf(params, "u", callerid)) return SendClientMessage(playerid, COLOR_WARNING, "[!] Введите: /takecall [ID]");
-	if(callerid == INVALID_PLAYER_ID) return 1;
-	if(callerid == playerid) return SendClientMessage(playerid, COLOR_WARNING, "[!] Нельзя принять свой вызов");
-	if(g_CallEnd[callerid][service] < g_Unix) return SendClientMessage(playerid, COLOR_WARNING, "%s", SERVICES[service][svNotCalled]);
-	if(g_CallTaken[callerid][service]) return SendClientMessage(playerid, COLOR_WARNING, "[!] Этот вызов уже принят");
 
-	Service_Take(playerid, service, callerid);
+	if(!ServiceIsOnDuty(playerid, service))
+		return SendClientMessage(playerid, COLOR_WARNING, "%s", SERVICES[service][sv_no_duty]);
+
+
+	if(g_wanted_mission[playerid] != -1)
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы уже на вызове езжайте до маркера на карте");
+
+
+	if(sscanf(params, "u", callerid))
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Введите: /takecall [ID]");
+
+
+	if(callerid == INVALID_PLAYER_ID)
+		return 1;
+
+
+	if(callerid == playerid)
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Нельзя принять свой вызов");
+
+
+	if(g_call_end[callerid][service] < g_unix)
+		return SendClientMessage(playerid, COLOR_WARNING, "%s", SERVICES[service][sv_not_called]);
+
+
+	if(g_call_taken[callerid][service])
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Этот вызов уже принят");
+
+
+	ServiceTake(playerid, service, callerid);
+
+
 	return 1;
 }

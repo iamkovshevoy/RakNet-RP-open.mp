@@ -3,6 +3,9 @@
 #endif
 #define _ui_menu_dialogs_included
 
+const LEN_SWITCH_NAME = 24;
+const LEN_SWITCH_STATE = 40;
+
 static const REPORT_TEXT[] = "\
 	Вы собираетесь написать сообщение Администрации\n\
 	Перед тем как отправить сообщение убедитесь\n\
@@ -75,159 +78,324 @@ static const GIFTS_TEXT[] = "\
 ";
 
 // Rows of the settings that are switched on and off, from the third one. In the account 1 is off.
-enum SwitchEnum
+static enum E_SWITCH
 {
-	PlayerEnum:swField,
-	swName[24],
-	swOff[40],
-	swOn[40]
-};
+	E_PLAYER_INFO:sw_field,
+	sw_name[LEN_SWITCH_NAME],
+	sw_off[LEN_SWITCH_STATE],
+	sw_on[LEN_SWITCH_STATE]
+}
 
 const SETTINGS_FIRST_SWITCH = 2;
 
-static const SETTINGS_SWITCHES[][SwitchEnum] =
+static const SETTINGS_SWITCHES[][E_SWITCH] =
 {
-	{pNewsChat, "новости", "[!] Новости отключены", "[!] Новости включены"},
-	{pFactionChat, "чат фракции", "[!] Чат фракции отключен", "[!] Чат фракции включен"},
-	{pAdminChat, "чат администрации", "[!] Чат Администрации отключен", "[!] Чат Администрации включен"},
-	{pOOCChat, "общий чат", "[!] Общий чат отключен", "[!] Общий чат включен"}
+	{pi_news_chat, "новости", "[!] Новости отключены", "[!] Новости включены"},
+	{pi_faction_chat, "чат фракции", "[!] Чат фракции отключен", "[!] Чат фракции включен"},
+	{pi_admin_chat, "чат администрации", "[!] Чат Администрации отключен", "[!] Чат Администрации включен"},
+	{pi_ooc_chat, "общий чат", "[!] Общий чат отключен", "[!] Общий чат включен"}
 };
 
-static stock Settings_AddRefer(playerid, body[], size = sizeof(body))
+static stock SettingsAddRefer(playerid, body[], size = sizeof body)
 {
 	new line[80] = "- Вас пригласили в игру? Получите деньги!";
-	if(g_PlayerInfo[playerid][pRefer_ID] == -1) format(line, sizeof(line), "- Меня пригласил: {A6DB82}%s [Выдан]", g_PlayerInfo[playerid][pRefer]);
-	else if(strlen(g_PlayerInfo[playerid][pRefer]) > 0) format(line, sizeof(line), "- Меня пригласил: {A6DB82}%s [%i/%i]", g_PlayerInfo[playerid][pRefer], g_PlayerInfo[playerid][pLevel], REFER_REWARD_LEVEL);
+
+	if(g_player_info[playerid][pi_refer_id] == -1)
+		format(line, sizeof line, "- Меня пригласил: {A6DB82}%s [Выдан]", g_player_info[playerid][pi_refer]);
+
+	else if(g_player_info[playerid][pi_refer][0] != EOS)
+	{
+		format(
+			line,
+			sizeof line,
+			"- Меня пригласил: {A6DB82}%s [%i/%i]",
+			g_player_info[playerid][pi_refer],
+			g_player_info[playerid][pi_level],
+			REFER_REWARD_LEVEL
+		);
+	}
+
+
 	strcat(body, line, size);
 	strcat(body, "\n", size);
 }
 
-static stock Settings_Open(playerid)
+
+static stock SettingsOpen(playerid)
 {
-	new body[450], line[80];
-	format(body, sizeof(body), "1. Защита аккаунта %s\n2. Сменить цвет ника {%06x}[Цвет]\n",
-		strlen(g_PlayerInfo[playerid][pCode]) >= 5 ? "{A6DB82}[Включена]" : "{EE6F6F}[Отключена]", GetPlayerColor(playerid) >>> 8);
-	for(new i; i < sizeof(SETTINGS_SWITCHES); i++)
+	new
+		body[450],
+		line[80];
+
+	format(body, sizeof body, "1. Защита аккаунта %s\n2. Сменить цвет ника {%06x}[Цвет]\n",
+		strlen(g_player_info[playerid][pi_code]) >= 5 ? "{A6DB82}[Включена]" : "{EE6F6F}[Отключена]", GetPlayerColor(playerid) >>> 8);
+
+	for(new i = 0; i < sizeof SETTINGS_SWITCHES; i++)
 	{
-		new bool:on = g_PlayerInfo[playerid][SETTINGS_SWITCHES[i][swField]] == 0;
-		format(line, sizeof(line), "%i. %s %s %s\n", i + SETTINGS_FIRST_SWITCH + 1, on ? "Отключить" : "Включить", SETTINGS_SWITCHES[i][swName], on ? "{A6DB82}[Включена]" : "{EE6F6F}[Отключена]");
+		new bool:on = g_player_info[playerid][SETTINGS_SWITCHES[i][sw_field]] == 0;
+
+		format(
+			line,
+			sizeof line,
+			"%i. %s %s %s\n",
+			i + SETTINGS_FIRST_SWITCH + 1,
+			on ? "Отключить" : "Включить",
+			SETTINGS_SWITCHES[i][sw_name],
+			on ? "{A6DB82}[Включена]" : "{EE6F6F}[Отключена]"
+		);
 		strcat(body, line);
 	}
-	Settings_AddRefer(playerid, body);
+
+
+	SettingsAddRefer(playerid, body);
+
+
 	return Dialog_Open(playerid, Dialog:Settings, DIALOG_STYLE_LIST, "Мои настройки", body, "Выбрать", "Отмена");
 }
 
-static stock Settings_Switch(playerid, index)
+
+static stock SettingsSwitch(playerid, index)
 {
-	new const PlayerEnum:field = SETTINGS_SWITCHES[index][swField];
-	new bool:wasOn = g_PlayerInfo[playerid][field] == 0;
-	g_PlayerInfo[playerid][field] = wasOn;
+	new const E_PLAYER_INFO:field = SETTINGS_SWITCHES[index][sw_field];
+	new bool:was_on = g_player_info[playerid][field] == 0;
+
+	g_player_info[playerid][field] = was_on;
+
 	// not by ?: - of a string from a table it passes only the first letter
-	if(wasOn) SendClientMessage(playerid, COLOR_WARNING, "%s", SETTINGS_SWITCHES[index][swOff]);
-	else SendClientMessage(playerid, COLOR_WARNING, "%s", SETTINGS_SWITCHES[index][swOn]);
+	if(was_on)
+		SendClientMessage(playerid, COLOR_WARNING, "%s", SETTINGS_SWITCHES[index][sw_off]);
+	else
+		SendClientMessage(playerid, COLOR_WARNING, "%s", SETTINGS_SWITCHES[index][sw_on]);
 }
 
-static stock Refer_OpenInput(playerid)
+
+static stock ReferOpenInput(playerid)
 {
-	return Dialog_Open(playerid, Dialog:FriendGift, DIALOG_STYLE_INPUT, "Приглашение", "Введите [Ник] игрока, который вас пригласил.\nПри достижении вами 3 уровня, вы и ваш друг получите по 50000$.\n\n- Ник друга можно изменять до достижения 3 уровня", "Выбрать", "Отмена");
+	return Dialog_Open(
+		playerid,
+		Dialog:FriendGift,
+		DIALOG_STYLE_INPUT,
+		"Приглашение",
+		"Введите [Ник] игрока, который вас пригласил.\nПри достижении вами 3 уровня, вы и ваш друг получите по 50000$.\n\n- Ник друга можно изменять до достижения 3 уровня",
+		"Выбрать",
+		"Отмена"
+	);
 }
+
 
 DialogResponse:MainMenu(playerid, response, listitem, inputtext[])
 {
-	if(!response) return 1;
+	if(!response)
+		return 1;
+
+
 	switch(listitem)
 	{
-		case 0: ShowStats(playerid, playerid);
-		case 1: Dialog_Open(playerid, Dialog:CommandList, DIALOG_STYLE_LIST, "Мои команды", "1. Основные\n2. Фракция\n3. Лидер фракции\n4. Чат\n5. Языки\n6. Дом\n7. Транспорт\n8. Работа\n9. Бизнес", "Принять", "Отмена");
+		case 0:
+			ShowStats(playerid, playerid);
+
+		case 1:
+		{
+			Dialog_Open(
+				playerid,
+				Dialog:CommandList,
+				DIALOG_STYLE_LIST,
+				"Мои команды",
+				"1. Основные\n2. Фракция\n3. Лидер фракции\n4. Чат\n5. Языки\n6. Дом\n7. Транспорт\n8. Работа\n9. Бизнес",
+				"Принять",
+				"Отмена"
+			);
+		}
+
 		case 2:
 		{
-			if(g_Unix < g_FloodReport[playerid]) return SendClientMessage(playerid, COLOR_NEON_STAGE_3, "Вы уже отправили сообщение Администрации, попробуйте позже");
+			if(g_unix < g_flood_report[playerid])
+				return SendClientMessage(playerid, COLOR_DANGER, "Вы уже отправили сообщение Администрации, попробуйте позже");
+
+
 			Dialog_Open(playerid, Dialog:AdminMessage, DIALOG_STYLE_INPUT, "Администрация", REPORT_TEXT, "Отправить", "Отмена");
 		}
-		case 3: Settings_Open(playerid);
-		case 4: Dialog_Message(playerid, "Спасибо RAKNET", DONATE_TEXT, "ОК");
-		case 5: Dialog_Message(playerid, "Спасибо RAKNET", GIFTS_TEXT, "ОК");
-		case 6: JobHelp_Open(playerid);
+
+		case 3:
+			SettingsOpen(playerid);
+
+		case 4:
+			Dialog_Message(playerid, "Спасибо RAKNET", DONATE_TEXT, "ОК");
+
+		case 5:
+			Dialog_Message(playerid, "Спасибо RAKNET", GIFTS_TEXT, "ОК");
+
+		case 6:
+			JobHelpOpen(playerid);
 	}
+
+
 	return 1;
 }
+
 
 DialogResponse:StatsBack(playerid, response, listitem, inputtext[])
 {
-	if(!response) ShowStats(playerid,playerid);
+	if(!response)
+		ShowStats(playerid, playerid);
+
 	return 1;
 }
+
 
 DialogResponse:MyProperty(playerid, response, listitem, inputtext[])
 {
-	if (!response) return Gps_OpenMenu(playerid);
+	if(!response)
+		return GpsOpenMenu(playerid);
+
+
 	switch(listitem)
 	{
 		case 0:
 		{
-			if(g_PlayerInfo[playerid][pHouse1] == -1)return SendClientMessage(playerid, COLOR_WARNING, "У вас нет дома");
-			else GPS_ON(playerid,1,g_HouseInfo[g_PlayerInfo[playerid][pHouse1]][hEntrancex], g_HouseInfo[g_PlayerInfo[playerid][pHouse1]][hEntrancey], g_HouseInfo[g_PlayerInfo[playerid][pHouse1]][hEntrancez],0.0,0.0,0.0,8);
+			if(g_player_info[playerid][pi_house] == -1)
+				return SendClientMessage(playerid, COLOR_WARNING, "У вас нет дома");
+			else
+			{
+				GpsStart(
+					playerid,
+					1,
+					g_house_info[g_player_info[playerid][pi_house]][hi_entrancex],
+					g_house_info[g_player_info[playerid][pi_house]][hi_entrancey],
+					g_house_info[g_player_info[playerid][pi_house]][hi_entrancez],
+					0.0,
+					0.0,
+					0.0,
+					8
+				);
+			}
 		}
+
 		case 1:
 		{
-			if(g_PlayerInfo[playerid][pBiz] == -1)return SendClientMessage(playerid, COLOR_WARNING, "У вас нет бизнеса");
-			else GPS_ON(playerid,1,g_BusinessInfo[g_PlayerInfo[playerid][pBiz]][bEntranceX], g_BusinessInfo[g_PlayerInfo[playerid][pBiz]][bEntranceY], g_BusinessInfo[g_PlayerInfo[playerid][pBiz]][bEntranceZ],0.0,0.0,0.0,8);
+			if(g_player_info[playerid][pi_business] == -1)
+				return SendClientMessage(playerid, COLOR_WARNING, "У вас нет бизнеса");
+			else
+			{
+				GpsStart(
+					playerid,
+					1,
+					g_business_info[g_player_info[playerid][pi_business]][bi_entrance_x],
+					g_business_info[g_player_info[playerid][pi_business]][bi_entrance_y],
+					g_business_info[g_player_info[playerid][pi_business]][bi_entrance_z],
+					0.0,
+					0.0,
+					0.0,
+					8
+				);
+			}
 		}
+
 		case 2:
 		{
-			if(g_PlayerInfo[playerid][pBiz2] == -1)return SendClientMessage(playerid, COLOR_WARNING, "У вас нет автозаправки");
-			else GPS_ON(playerid,1,g_GasStationInfo[g_PlayerInfo[playerid][pBiz2]][b2Fill_X],g_GasStationInfo[g_PlayerInfo[playerid][pBiz2]][b2Fill_Y],g_GasStationInfo[g_PlayerInfo[playerid][pBiz2]][b2Fill_Z],0.0,0.0,0.0,8);
+			if(g_player_info[playerid][pi_gas_station] == -1)
+				return SendClientMessage(playerid, COLOR_WARNING, "У вас нет автозаправки");
+			else
+			{
+				GpsStart(
+					playerid,
+					1,
+					g_gas_station_info[g_player_info[playerid][pi_gas_station]][gs_fill_x],
+					g_gas_station_info[g_player_info[playerid][pi_gas_station]][gs_fill_y],
+					g_gas_station_info[g_player_info[playerid][pi_gas_station]][gs_fill_z],
+					0.0,
+					0.0,
+					0.0,
+					8
+				);
+			}
 		}
 	}
+
+
 	return 1;
 }
+
 
 DialogResponse:Settings(playerid, response, listitem, inputtext[])
 {
-	if(!response) return 1;
+	if(!response)
+		return 1;
+
+
 	switch(listitem)
 	{
 		case 0:
 		{
-			if(g_Unix < g_FloodTickPASS[playerid]) return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы уже меняли код смена будет доступна через 5 минут");
-			Auth_ChangeCode(playerid);
+			if(g_unix < g_flood_tick_pass[playerid])
+				return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы уже меняли код смена будет доступна через 5 минут");
+
+
+			AuthChangeCode(playerid);
 		}
-		case 1: callcmd::clist(playerid);
-		case SETTINGS_FIRST_SWITCH..SETTINGS_FIRST_SWITCH + sizeof(SETTINGS_SWITCHES) - 1: Settings_Switch(playerid, listitem - SETTINGS_FIRST_SWITCH);
-		case SETTINGS_FIRST_SWITCH + sizeof(SETTINGS_SWITCHES): Refer_OpenInput(playerid);
+
+		case 1:
+			callcmd::clist(playerid);
+
+		case SETTINGS_FIRST_SWITCH..SETTINGS_FIRST_SWITCH + sizeof SETTINGS_SWITCHES - 1:
+			SettingsSwitch(playerid, listitem - SETTINGS_FIRST_SWITCH);
+
+		case SETTINGS_FIRST_SWITCH + sizeof SETTINGS_SWITCHES:
+			ReferOpenInput(playerid);
 	}
+
+
 	return 1;
 }
 
+
 DialogResponse:FriendGift(playerid, response, listitem, inputtext[])
 {
-	if(!response)return 1;
-	else if(g_Unix < g_FloodTickMYSQL[playerid]) return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы недавно использовали эту функцию, попробуйте позже");
-	else if(g_PlayerInfo[playerid][pRefer_ID] == -1) return SendClientMessage(playerid, COLOR_WARNING,"[!] Вы и ваш друг уже получили деньги за приглашение");
-	else if(g_PlayerInfo[playerid][pLevel] >= 3) return SendClientMessage(playerid, COLOR_WARNING,"[!] Вы уже достигли 3 уровня вы не можете использовать систему рефералов");
+	if(!response)
+		return 1;
+
+	else if(g_unix < g_flood_tick_mysql[playerid])
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы недавно использовали эту функцию, попробуйте позже");
+
+	else if(g_player_info[playerid][pi_refer_id] == -1)
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы и ваш друг уже получили деньги за приглашение");
+
+	else if(g_player_info[playerid][pi_level] >= 3)
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы уже достигли 3 уровня вы не можете использовать систему рефералов");
+
 	else
 	{
-		if(!validname(inputtext))
+		if(!IsValidName(inputtext))
 		{
-			Refer_OpenInput(playerid);
+			ReferOpenInput(playerid);
+
 			return SendClientMessage(playerid, COLOR_WARNING, "[!] Не корректно введен ник игрока | Пример: James_Braga");
 		}
-		else if(strfind(g_PlayerInfo[playerid][pName], inputtext, true) != -1)
+
+		else if(strfind(g_player_info[playerid][pi_name], inputtext, true) != -1)
 		{
-			Refer_OpenInput(playerid);
+			ReferOpenInput(playerid);
+
 			return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы ввели свой ник");
 		}
-		
-		new query2[100];
-		mysql_format(g_SQL, query2,sizeof(query2),"SELECT * FROM members WHERE name='%e'",inputtext);
-		mysql_tquery(g_SQL, query2, "GetReferNameInDB","siii",inputtext,g_PlayerInfo[playerid][pID],playerid, _:Session_Get(playerid));
-		g_FloodTickMYSQL[playerid] = g_Unix+10;
+
+
+		new query2[106];
+
+		mysql_format(g_sql, query2, sizeof query2, "SELECT * FROM `"TBL_MEMBERS"` WHERE `name` = '%e'", inputtext);
+		mysql_tquery(g_sql, query2, "OnReferLoaded", "siii", inputtext, g_player_info[playerid][pi_id], playerid, _:SessionGet(playerid));
+		g_flood_tick_mysql[playerid] = g_unix + 10;
+
+
 		return 1;
 	}
 }
 
+
 DialogResponse:Animations(playerid, response, listitem, inputtext[])
 {
-	if(response) Animation_Play(playerid, listitem + 1);
+	if(response)
+		AnimationPlay(playerid, listitem + 1);
+
 	return 1;
 }

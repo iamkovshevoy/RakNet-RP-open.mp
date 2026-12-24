@@ -5,16 +5,19 @@
 
 // The languages besides English, everybody speaks it in the usual chat.
 
+const LEN_LANGUAGE_COMMAND = 3;
+const LEN_LANGUAGE_LABEL = 9;
+
 const LANGUAGE_SKILL_MAX = 5000; // from here a player understands the language and speaks it
 
-enum LanguageEnum
+enum E_LANGUAGE
 {
-	PlayerEnum:languageSkill,
-	languageCommand[3],
-	languageName[12],
-	languageSpoken[12], // the same word after "на"
-	languageLabel[9]
-};
+	E_PLAYER_INFO:lng_skill,
+	lng_command[LEN_LANGUAGE_COMMAND],
+	lng_name[LEN_LANGUAGE_NAME],
+	lng_spoken[LEN_LANGUAGE_NAME], // the same word after "на"
+	lng_label[LEN_LANGUAGE_LABEL]
+}
 
 enum
 {
@@ -23,13 +26,13 @@ enum
 	LANGUAGE_JAPANESE,
 	LANGUAGE_RUSSIAN,
 	LANGUAGE_GERMAN
-};
+}
 
-stock const LANGUAGES[][LanguageEnum] =
+stock const LANGUAGES[][E_LANGUAGE] =
 {
-	{pItalian, "it", "Итальянский", "Итальянском", "Italian"},
-	{pSpanish, "is", "Испанский", "Испанском", "Spanish"},
-	{pJapanese, "ja", "Японский", "Японском", "Japanese"},
-	{pRussian, "ru", "Русский", "Русском", "Russian"},
-	{pGerman, "ne", "Немецкий", "Немецком", "German"}
+	{pi_italian, "it", "Итальянский", "Итальянском", "Italian"},
+	{pi_spanish, "is", "Испанский", "Испанском", "Spanish"},
+	{pi_japanese, "ja", "Японский", "Японском", "Japanese"},
+	{pi_russian, "ru", "Русский", "Русском", "Russian"},
+	{pi_german, "ne", "Немецкий", "Немецком", "German"}
 };

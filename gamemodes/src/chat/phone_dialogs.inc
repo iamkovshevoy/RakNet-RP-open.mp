@@ -6,7 +6,7 @@
 const PHONE_NUMBER_JIMMY = 555333;
 const PHONE_NUMBER_NEWS = 444555;
 
-static const PHONE_SERVICES[][2] = // the number, the service
+static const PHONE_SERVICES[][PAIR_SIZE] = // the number, the service
 {
 	{888555, SERVICE_POLICE},
 	{999555, SERVICE_MEDICS},
@@ -17,7 +17,7 @@ static const PHONE_SERVICES[][2] = // the number, the service
 
 const SMS_ONE_LINE = 85; // a longer text does not fit into one message together with the name
 
-static stock Phone_AskNumber(playerid)
+static stock PhoneAskNumber(playerid)
 {
 	return Dialog_Open(playerid, Dialog:PhoneCall, DIALOG_STYLE_INPUT, "Введите номер",
 	"- Записная книжка -\n\n\
@@ -33,115 +33,226 @@ static stock Phone_AskNumber(playerid)
 	"Выбрать", "Отмена");
 }
 
-static stock Phone_AskSmsNumber(playerid, const hint[])
+
+static stock PhoneAskSmsNumber(playerid, const hint[])
 {
 	return Dialog_Open(playerid, Dialog:PhoneSmsNumber, DIALOG_STYLE_INPUT, "Введите номер", hint, "Выбрать", "Отмена");
 }
 
-static stock Phone_AskSmsText(playerid, const hint[])
+
+static stock PhoneAskSmsText(playerid, const hint[])
 {
 	return Dialog_Open(playerid, Dialog:PhoneSmsText, DIALOG_STYLE_INPUT, "Введите сообщение", hint, "Отправка", "Отмена");
 }
 
-static stock Phone_Dial(playerid, number)
+
+static stock PhoneDial(playerid, number)
 {
-	for(new i; i < sizeof(PHONE_SERVICES); i++)
+	for(new i = 0; i < sizeof PHONE_SERVICES; i++)
 	{
-		if(PHONE_SERVICES[i][0] != number) continue;
-		Service_Call(playerid, PHONE_SERVICES[i][1]);
+		if(PHONE_SERVICES[i][0] != number)
+			continue;
+
+
+		ServiceCall(playerid, PHONE_SERVICES[i][1]);
+
+
 		return;
 	}
+
+
 	switch(number)
 	{
-		case PHONE_NUMBER_JIMMY: CallJimmy(playerid);
-		case PHONE_NUMBER_NEWS: CallNews(playerid);
-		default: CallPlayers(playerid, number);
+		case PHONE_NUMBER_JIMMY:
+			CallJimmy(playerid);
+
+		case PHONE_NUMBER_NEWS:
+			CallNews(playerid);
+
+		default:
+			CallPlayers(playerid, number);
 	}
 }
 
+
 // other - the sender for the one who gets it, the receiver for the one who sends it
-static stock Phone_ShowSms(playerid, const text[], const role[], other)
+static stock PhoneShowSms(playerid, const text[], const role[], other)
 {
 	if(strlen(text) <= SMS_ONE_LINE)
 	{
-		SendClientMessage(playerid, COLOR_NEON_STAGE_2, "SMS: %s. %s: %s (%i)", text, role, g_PlayerInfo[other][pName], g_PlayerInfo[other][pPhoneNumber]);
+		SendClientMessage(playerid, COLOR_NOTICE, "SMS: %s. %s: %s (%i)", text, role, g_player_info[other][pi_name], g_player_info[other][pi_phone_number]);
+
 		return;
 	}
-	SendClientMessage(playerid, COLOR_NEON_STAGE_2, "SMS: %s", text);
-	SendClientMessage(playerid, COLOR_NEON_STAGE_2, "%s: %s (%i)", role, g_PlayerInfo[other][pName], g_PlayerInfo[other][pPhoneNumber]);
+
+
+	SendClientMessage(playerid, COLOR_NOTICE, "SMS: %s", text);
+	SendClientMessage(playerid, COLOR_NOTICE, "%s: %s (%i)", role, g_player_info[other][pi_name], g_player_info[other][pi_phone_number]);
 }
+
 
 DialogResponse:PhoneMenu(playerid, response, listitem, inputtext[])
 {
-	if(!response) return 1;
+	if(!response)
+		return 1;
+
+
 	switch(listitem)
 	{
-		case 0: Phone_AskNumber(playerid);
-		case 1: Phone_AskSmsNumber(playerid, "Введите номер");
+		case 0:
+			PhoneAskNumber(playerid);
+
+		case 1:
+			PhoneAskSmsNumber(playerid, "Введите номер");
+
 		case 2:
 		{
-			g_PhoneOff[playerid] = g_PhoneOff[playerid] == 0 ? 1 : 0; // 1 - the phone is on
-			if(g_PhoneOff[playerid]) SendClientMessage(playerid, COLOR_NEON_STAGE_1, "Телефон включен");
-			else SendClientMessage(playerid, COLOR_NEON_STAGE_3, "Телефон выключен");
+			g_phone_off[playerid] = g_phone_off[playerid] == 0 ? 1 : 0; // 1 - the phone is on
+
+			if(g_phone_off[playerid] != 0)
+				SendClientMessage(playerid, COLOR_SUCCESS, "Телефон включен");
+			else
+				SendClientMessage(playerid, COLOR_DANGER, "Телефон выключен");
 		}
 	}
+
+
 	return 1;
 }
+
 
 DialogResponse:PhoneCall(playerid, response, listitem, inputtext[])
 {
 	new number;
-	if(!response) return 1;
-	if(g_PhoneOff[playerid] == 0) return SendClientMessage(playerid, COLOR_NEON_STAGE_4, "[Телефон] Телефон выключен");
-	if(strlen(inputtext) < 4) return SendClientMessage(playerid, COLOR_NEON_STAGE_4, "[Телефон] Ошиблись номером");
-	if(sscanf(inputtext, "i", number)) return Phone_AskNumber(playerid);
-	if(number <= 0) return SendClientMessage(playerid, COLOR_NEON_STAGE_4, "[Телефон] Ошиблись номером"); // 0 is a player without a phone
-	switch(g_CalledStudio[playerid])
+
+	if(!response)
+		return 1;
+
+
+	if(g_phone_off[playerid] == 0)
+		return SendClientMessage(playerid, COLOR_INFO, "[Телефон] Телефон выключен");
+
+
+	if(strlen(inputtext) < 4)
+		return SendClientMessage(playerid, COLOR_INFO, "[Телефон] Ошиблись номером");
+
+
+	if(sscanf(inputtext, "i", number))
+		return PhoneAskNumber(playerid);
+
+
+	if(number <= 0) // 0 is a player without a phone
+		return SendClientMessage(playerid, COLOR_INFO, "[Телефон] Ошиблись номером");
+
+
+	switch(g_called_studio[playerid])
 	{
-		case 1: return SendClientMessage(playerid, COLOR_NEON_STAGE_4, "[Телефон] Вы уже звоните");
-		case 2: return SendClientMessage(playerid, COLOR_NEON_STAGE_4, "[Телефон] Вы уже разговариваете");
-		case 3: return SendClientMessage(playerid, COLOR_NEON_STAGE_4, "[Телефон] В данный момент вы в эфире, телефон вам не доступен");
+		case 1:
+			return SendClientMessage(playerid, COLOR_INFO, "[Телефон] Вы уже звоните");
+
+		case 2:
+			return SendClientMessage(playerid, COLOR_INFO, "[Телефон] Вы уже разговариваете");
+
+		case 3:
+			return SendClientMessage(playerid, COLOR_INFO, "[Телефон] В данный момент вы в эфире, телефон вам не доступен");
 	}
-	if(number == g_PlayerInfo[playerid][pPhoneNumber]) return SendClientMessage(playerid, COLOR_NEON_STAGE_4, "[Телефон] Линия занята");
-	if(g_PlayerInfo[playerid][pMobile] <= 0) return SendClientMessage(playerid, COLOR_NEON_STAGE_4, "[Телефон] Недостаточно денег на балансе");
-	Phone_Dial(playerid, number);
+
+
+	if(number == g_player_info[playerid][pi_phone_number])
+		return SendClientMessage(playerid, COLOR_INFO, "[Телефон] Линия занята");
+
+
+	if(g_player_info[playerid][pi_mobile] <= 0)
+		return SendClientMessage(playerid, COLOR_INFO, "[Телефон] Недостаточно денег на балансе");
+
+
+	PhoneDial(playerid, number);
+
+
 	return 1;
 }
+
 
 DialogResponse:PhoneSmsNumber(playerid, response, listitem, inputtext[])
 {
 	new number;
-	if(!response) return 1;
-	if(g_PhoneOff[playerid] == 0) return Phone_AskSmsNumber(playerid, "Абонент не доступен в данный момент");
-	if(sscanf(inputtext, "i", number)) return Phone_AskSmsNumber(playerid, "Введите номер");
-	if(number <= 0) return Phone_AskSmsNumber(playerid, "Неверный номер телефона"); // 0 is a player without a phone
-	if(number == g_PlayerInfo[playerid][pPhoneNumber]) return Phone_AskSmsNumber(playerid, "Ваш номер совпал с вводимым");
 
-	g_NumberOFSMS[playerid] = number;
-	return Phone_AskSmsText(playerid, "Цена сообщения 1$");
+	if(!response)
+		return 1;
+
+
+	if(g_phone_off[playerid] == 0)
+		return PhoneAskSmsNumber(playerid, "Абонент не доступен в данный момент");
+
+
+	if(sscanf(inputtext, "i", number))
+		return PhoneAskSmsNumber(playerid, "Введите номер");
+
+
+	if(number <= 0) // 0 is a player without a phone
+		return PhoneAskSmsNumber(playerid, "Неверный номер телефона");
+
+
+	if(number == g_player_info[playerid][pi_phone_number])
+		return PhoneAskSmsNumber(playerid, "Ваш номер совпал с вводимым");
+
+
+	g_number_of_sms[playerid] = number;
+
+
+	return PhoneAskSmsText(playerid, "Цена сообщения 1$");
 }
+
 
 DialogResponse:PhoneSmsText(playerid, response, listitem, inputtext[])
 {
-	new text[128];
-	if(!response) return 1;
-	if(sscanf(inputtext, "s[128]", text)) return Phone_AskSmsText(playerid, "Введите текст сообщения");
-	if(g_PlayerInfo[playerid][pMobile] < 1) return Phone_AskSmsText(playerid, "Не достаточно средств для отправки смс");
-	if(IsMessageAdvert(playerid, text)) return 1;
-	if(g_PlayerInfo[playerid][pMuteTime] > 0) return Muted(playerid);
+	new text[LEN_REPORT];
+
+	if(!response)
+		return 1;
+
+
+	if(sscanf(inputtext, "s["#LEN_REPORT"]", text))
+		return PhoneAskSmsText(playerid, "Введите текст сообщения");
+
+
+	if(g_player_info[playerid][pi_mobile] < 1)
+		return PhoneAskSmsText(playerid, "Не достаточно средств для отправки смс");
+
+
+	if(IsMessageAdvert(playerid, text))
+		return 1;
+
+
+	if(g_player_info[playerid][pi_mute_time] > 0)
+		return SendMuteNotice(playerid);
+
 
 	foreach(new i: Player)
 	{
-		if(!g_PlayerInfo[i][pOnline] || g_PlayerInfo[i][pPhoneNumber] != g_NumberOFSMS[playerid]) continue;
-		if(g_PhoneOff[i] == 0) return Phone_AskSmsText(playerid, "Абонент не доступен в данный момент");
+		if(g_player_info[i][pi_online] == 0)
+			continue;
+
+
+		if(g_player_info[i][pi_phone_number] != g_number_of_sms[playerid])
+			continue;
+
+
+		if(g_phone_off[i] == 0)
+			return PhoneAskSmsText(playerid, "Абонент не доступен в данный момент");
+
 
 		PlayerPlaySound(i, 1052, 0.0, 0.0, 0.0);
 		PlayerPlaySound(playerid, 1052, 0.0, 0.0, 0.0);
-		Phone_ShowSms(i, text, "Отправитель", playerid);
-		Phone_ShowSms(playerid, text, "Получатель", i);
-		GivePlayerMoneyPHONE_J(playerid, -1);
-		SetPlayerChatBubble(playerid, "%s достает мобильный телефон", COLOR_PURPLE, RADIUS_TAG, 10000, g_PlayerInfo[playerid][pName]);
-		return Phone_AskSmsText(playerid, "Введите текст сообщения");
+		PhoneShowSms(i, text, "Отправитель", playerid);
+		PhoneShowSms(playerid, text, "Получатель", i);
+		MoneyGivePhone(playerid, -1);
+		SetPlayerChatBubble(playerid, "%s достает мобильный телефон", COLOR_PURPLE, RADIUS_TAG, 10000, g_player_info[playerid][pi_name]);
+
+
+		return PhoneAskSmsText(playerid, "Введите текст сообщения");
 	}
+
+
 	return SendClientMessage(playerid, COLOR_WARNING, "[Телефон] Неверный номер телефона");
 }

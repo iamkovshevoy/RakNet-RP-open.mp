@@ -11,29 +11,29 @@ const MAX_GATES = 11;
 const GATE_DRIVING_SCHOOL = 0; // the only one that closes by itself
 const Float:GATE_SHIFT = 0.004; // an object that only turns does not move without it
 
-enum
+static enum
 {
 	GATE_CLOSED,
 	GATE_OPENING,
 	GATE_OPEN,
 	GATE_CLOSING
-};
+}
 
-enum GateMoveEnum
+static enum E_GATE_MOVE
 {
-	Float:gmX,
-	Float:gmY,
-	Float:gmZ,
-	Float:gmSpeed,
-	Float:gmRotX,
-	Float:gmRotY,
-	Float:gmRotZ
-};
+	Float:gmv_x,
+	Float:gmv_y,
+	Float:gmv_z,
+	Float:gmv_speed,
+	Float:gmv_rot_x,
+	Float:gmv_rot_y,
+	Float:gmv_rot_z
+}
 
-new g_GateObjects[MAX_GATES];
-static g_GateStatus[MAX_GATES];
+new g_gate_objects[MAX_GATES];
+static g_gate_status[MAX_GATES];
 
-static const OPEN_GATES[MAX_GATES][GateMoveEnum] =
+static const OPEN_GATES[MAX_GATES][E_GATE_MOVE] =
 {
 	{-2074.83203125, -88.336456298828, 34.864063262939, 0.002, 0.0, 0.0, 90.0},
 	{343.5809937, 1796.6629639, 18.0799999, 0.002, 0.0, 360.0, 213.9971924},
@@ -48,7 +48,7 @@ static const OPEN_GATES[MAX_GATES][GateMoveEnum] =
 	{-1468.5999756, 501.3999939, 10.8000002, 1.0, 0.0, 0.0, 0.0}
 };
 
-static const CLOSED_GATES[MAX_GATES][GateMoveEnum] =
+static const CLOSED_GATES[MAX_GATES][E_GATE_MOVE] =
 {
 	{-2074.83203125, -88.336456298828, 34.864063262939, 0.002, 0.0, 270.0, 90.0},
 	{343.5809937, 1796.6629639, 18.0799999, 0.002, 0.0, 270.0, 213.9971924},
@@ -63,55 +63,90 @@ static const CLOSED_GATES[MAX_GATES][GateMoveEnum] =
 	{-1465.9000244, 501.3999939, 1.5000000, 0.5, 0.0, 0.0, 0.0}
 };
 
-static stock Gate_Move(gate, const place[GateMoveEnum], Float:shift)
+static stock GateMove(gate, const place[E_GATE_MOVE], Float:shift)
 {
-	MoveDynamicObject(g_GateObjects[gate], place[gmX], place[gmY], place[gmZ] + shift, place[gmSpeed], place[gmRotX], place[gmRotY], place[gmRotZ]);
+	MoveDynamicObject(
+		g_gate_objects[gate],
+		place[gmv_x],
+		place[gmv_y],
+		place[gmv_z] + shift,
+		place[gmv_speed],
+		place[gmv_rot_x],
+		place[gmv_rot_y],
+		place[gmv_rot_z]
+	);
 }
 
-stock bool:Gate_Open(gate)
-{
-	if(g_GateStatus[gate] != GATE_CLOSED) return false;
 
-	g_GateStatus[gate] = GATE_OPENING;
-	Gate_Move(gate, OPEN_GATES[gate], GATE_SHIFT);
+stock bool:GateOpen(gate)
+{
+	if(g_gate_status[gate] != GATE_CLOSED)
+		return false;
+
+
+	g_gate_status[gate] = GATE_OPENING;
+	GateMove(gate, OPEN_GATES[gate], GATE_SHIFT);
+
+
 	return true;
 }
 
-static stock bool:Gate_Close(gate)
-{
-	if(g_GateStatus[gate] != GATE_OPEN) return false;
 
-	g_GateStatus[gate] = GATE_CLOSING;
-	Gate_Move(gate, CLOSED_GATES[gate], -GATE_SHIFT);
+static stock bool:GateClose(gate)
+{
+	if(g_gate_status[gate] != GATE_OPEN)
+		return false;
+
+
+	g_gate_status[gate] = GATE_CLOSING;
+	GateMove(gate, CLOSED_GATES[gate], -GATE_SHIFT);
+
+
 	return true;
 }
+
 
 // The button at the gate, only for the state factions
-stock Gate_OnButton(playerid, gate)
+stock GateOnButton(playerid, gate)
 {
-	if(!GATES_USED[g_PlayerInfo[playerid][pMember]]) return;
-	if(!Gate_Open(gate) && !Gate_Close(gate)) return; // it is moving
+	if(!GATES_USED[g_player_info[playerid][pi_member]])
+		return;
+
+
+	if(!GateOpen(gate) && !GateClose(gate)) // it is moving
+		return;
+
 
 	PlayerPlaySound(playerid, 45400, 0.0, 0.0, 0.0);
-	Gesture_ShowCard(playerid);
-	ApplyAnimation_R(playerid, "CRIB", "CRIB_Use_Switch", 4.0, 0, 0, 0, 0, 0, 1);
+	GestureShowCard(playerid);
+	ApplyAnimationEx(playerid, "CRIB", "CRIB_Use_Switch", 4.0, 0, 0, 0, 0, 0, 1);
 }
+
 
 hook OnDynamicObjectMoved(objectid)
 {
-	for(new i; i < MAX_GATES; i++)
+	for(new i = 0; i < MAX_GATES; i++)
 	{
-		if(g_GateObjects[i] != objectid) continue;
-		if(g_GateStatus[i] != GATE_OPENING)
+		if(g_gate_objects[i] != objectid)
+			continue;
+
+
+		if(g_gate_status[i] != GATE_OPENING)
 		{
-			g_GateStatus[i] = GATE_CLOSED;
+			g_gate_status[i] = GATE_CLOSED;
 			break;
 		}
 
-		g_GateStatus[i] = GATE_OPEN;
+
+		g_gate_status[i] = GATE_OPEN;
 		StopDynamicObject(objectid);
-		if(i == GATE_DRIVING_SCHOOL) Gate_Close(i);
+
+		if(i == GATE_DRIVING_SCHOOL)
+			GateClose(i);
+
+
 		break;
 	}
+
 	return 1;
 }

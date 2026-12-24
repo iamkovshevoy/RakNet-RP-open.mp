@@ -5,23 +5,25 @@
 
 // Skins: what is known of them, their items in the inventory and the lists of the clothes shops.
 
-enum SkinEnum
+const MAX_SKIN_SHOPS = 5;
+
+enum E_SKIN
 {
-	sSex,		// 1 - a man, 0 - a woman
-	sClass,		// the shop: 0 - Binco, 1 - Urban, 2 - Victim, 3 - Ds, 4 - BlackMarket, 255 - not sold
-	sPrice,
-	sFaction,	// whose clothes, 0 - of civilians, 255 - nobody's
-	sWear		// 0 - dressed, 1 - naked, 2 - homeless
+	sk_sex,		// 1 - a man, 0 - a woman
+	sk_class,		// the shop: 0 - Binco, 1 - Urban, 2 - Victim, 3 - Ds, 4 - BlackMarket, 255 - not sold
+	sk_price,
+	sk_faction,	// whose clothes, 0 - of civilians, 255 - nobody's
+	sk_wear		// 0 - dressed, 1 - naked, 2 - homeless
 }
 
-new g_SkinShopListM[5][48],
-	g_SkinShopCountM[5];
+new g_skin_shop_list_m[MAX_SKIN_SHOPS][INV_CELLS];
+new g_skin_shop_count_m[MAX_SKIN_SHOPS];
 
-new g_SkinShopListF[5][48],
-	g_SkinShopCountF[5];
+new g_skin_shop_list_f[MAX_SKIN_SHOPS][INV_CELLS];
+new g_skin_shop_count_f[MAX_SKIN_SHOPS];
 
 // The index is the skin
-stock const SKIN_DATA[][SkinEnum] =
+stock const SKIN_DATA[][E_SKIN] =
 {
 	{1, 255, 0, 255, 0}, // 0 cj
 	{1, 0, 9000, 0, 0}, // 1 truth
@@ -340,27 +342,41 @@ stock const SKIN_DATA[][SkinEnum] =
 // Clothes in the inventory: items 202-501 are skins 0-299, items 741-752 are skins 300-311.
 stock GetItemSkin(itemid) // -1 if the item is not clothes
 {
-	if(202 <= itemid <= 501) return itemid-202;
-	if(741 <= itemid <= 752) return itemid-441;
+	if(202 <= itemid <= 501)
+		return itemid - 202;
+
+
+	if(741 <= itemid <= 752)
+		return itemid - 441;
+
+
 	return -1;
 }
 
+
 stock GetSkinItem(skinid)
 {
-	return (skinid < 300) ? (skinid+202) : (skinid+441);
+	return (skinid < 300) ? (skinid + 202) : (skinid + 441);
 }
 
-// https://open.mp/docs/scripting/resources/skins: skin 74 does not exist, 300-311 need client 0.3.7 RC3 or later
+
+// https: // open.mp/docs/scripting/resources/skins: skin 74 does not exist, 300-311 need client 0.3.7 RC3 or later
 stock bool:IsValidSkin(skinid)
 {
 	return 0 <= skinid <= 311 && skinid != 74;
 }
 
-S_SetPlayerSkin(playerid, skinid)
+
+SetPlayerSkinEx(playerid, skinid)
 {
 	ClearAnimations(playerid, SYNC_ALL);
-	if(!IsValidSkin(skinid)) skinid = 0;
+
+	if(!IsValidSkin(skinid))
+		skinid = 0;
+
+
 	SetPlayerSkin(playerid, skinid);
 }
 
-#define SetPlayerSkin S_SetPlayerSkin
+
+#define SetPlayerSkin SetPlayerSkinEx

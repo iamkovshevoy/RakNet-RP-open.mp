@@ -6,7 +6,7 @@
 // Pickups at the doors: where each one stands, where it leads, who may enter and what else happens.
 // A new entrance is one more line here.
 
-enum TeleportAccess
+enum E_TELEPORT_ACCESS
 {
 	ACCESS_ALL,
 	ACCESS_ARMY_51, // members of area 51
@@ -18,9 +18,9 @@ enum TeleportAccess
 	ACCESS_NOT_HOMELESS,
 	ACCESS_DRESSED,
 	ACCESS_VIP_DRESSED
-};
+}
 
-enum TeleportAction
+enum E_TELEPORT_ACTION
 {
 	ACTION_NONE,
 	ACTION_REMOVE_CHECKPOINT,
@@ -33,30 +33,30 @@ enum TeleportAction
 	ACTION_CASINO_ENTER, // night inside
 	ACTION_CASINO_LEAVE,
 	ACTION_LEAVE_STUDIO // leave the live broadcast
-};
+}
 
-// the door does not touch g_FactionWarehouseId
+// the door does not touch g_faction_warehouse_id
 const KEEP_WAREHOUSE = -1;
 
-enum TeleportEnum
+enum E_TELEPORT
 {
-	Float:tFromX,
-	Float:tFromY,
-	Float:tFromZ,
-	tFromWorld,
-	tFromInterior,
-	Float:tToX,
-	Float:tToY,
-	Float:tToZ,
-	Float:tToAngle,
-	tToWorld,
-	tToInterior,
-	TeleportAccess:tAccess,
-	TeleportAction:tAction,
-	tWarehouse // faction whose warehouse is inside, 0 on the way out
-};
+	Float:tp_from_x,
+	Float:tp_from_y,
+	Float:tp_from_z,
+	tp_from_world,
+	tp_from_interior,
+	Float:tp_to_x,
+	Float:tp_to_y,
+	Float:tp_to_z,
+	Float:tp_to_angle,
+	tp_to_world,
+	tp_to_interior,
+	E_TELEPORT_ACCESS:tp_access,
+	E_TELEPORT_ACTION:tp_action,
+	tp_warehouse // faction whose warehouse is inside, 0 on the way out
+}
 
-stock const TELEPORTS[][TeleportEnum] =
+stock const TELEPORTS[][E_TELEPORT] =
 {
 	// Factory (0-1) and arms factory (3-4)
 	{-86.2334, -299.3628, 2.7646, 0, -1, 2574.7241, -1292.3646, 1044.1250, 175.9917, 2, 2, ACCESS_ALL, ACTION_NONE, KEEP_WAREHOUSE},
@@ -261,4 +261,4 @@ stock const TELEPORTS[][TeleportEnum] =
 	{227.5632, -8.1015, 1002.2109, 2, -1, 2801.6543, 2429.0500, 11.0625, 144.7614, 0, 0, ACCESS_ALL, ACTION_NONE, KEEP_WAREHOUSE}
 };
 
-new g_TeleportPickup[sizeof(TELEPORTS)];
+new g_teleport_pickup[sizeof TELEPORTS];

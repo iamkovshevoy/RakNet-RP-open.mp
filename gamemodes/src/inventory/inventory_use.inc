@@ -5,55 +5,60 @@
 
 // Using the selected item on yourself, a vehicle or another player.
 
+const LEN_DRUG_NAME = 12;
+const LEN_FOOD_TEXT = 40;
+
+const ITEM_PIZZA_BOX = 36; // - пица в коробке
+
 const ITEM_SPRAY_CAN = 37;
 const ITEM_CANISTER = 201;
 const ITEM_TOOLS = 504;
 const ITEM_LOCKPICK = 738;
 
 // The skin shops that a gift with clothes takes from, the other gifts take from UNBOXING.
-#define GIFT_CLOTHES_FIRST			541
-#define GIFT_CLOTHES_LAST			543
-#define GIFT_LAST					545
-#define GIFT_PUMPKIN				613
-#define ITEM_SIM_CARD				570
-#define ITEM_MEDIC_BAG				20
-#define ITEM_HANDCUFFS				611
-#define ITEM_ROPE					612
-#define ITEM_ROPE_KNIFE				706
-#define ITEM_HANDCUFFS_KEY			707
-#define SEALED_GUN_FIRST			599
-#define SEALED_AMMO_FIRST			605
-#define SEALED_AMMO_LAST			610
+const GIFT_CLOTHES_FIRST = 541;
+const GIFT_CLOTHES_LAST = 543;
+const GIFT_LAST = 545;
+const GIFT_PUMPKIN = 613;
+const ITEM_SIM_CARD = 570;
+const ITEM_MEDIC_BAG = 20;
+const ITEM_HANDCUFFS = 611;
+const ITEM_ROPE = 612;
+const ITEM_ROPE_KNIFE = 706;
+const ITEM_HANDCUFFS_KEY = 707;
+const SEALED_GUN_FIRST = 599;
+const SEALED_AMMO_FIRST = 605;
+const SEALED_AMMO_LAST = 610;
 
-enum DrugEnum
+static enum E_DRUG
 {
-	drItem,
-	drPower, // the health, the time and the addiction grow with it
-	drName[12]
+	dr_item,
+	dr_power, // the health, the time and the addiction grow with it
+	dr_name[LEN_DRUG_NAME]
 }
 
-stock const DRUGS[][DrugEnum] =
+static const DRUGS[][E_DRUG] =
 {
-	{D_WHITE, 1, "кокаин"},
-	{D_ORANGE, 2, "эфедрин"},
-	{D_BLUE, 3, "метадон"},
-	{D_YELLOW, 4, "эфедрон"},
-	{D_GREEN, 5, "первитин"},
-	{D_RED, 6, "героин"}
+	{ITEM_WHITE, 1, "кокаин"},
+	{ITEM_ORANGE, 2, "эфедрин"},
+	{ITEM_BLUE, 3, "метадон"},
+	{ITEM_YELLOW, 4, "эфедрон"},
+	{ITEM_GREEN, 5, "первитин"},
+	{ITEM_RED, 6, "героин"}
 };
 
-enum FoodEnum
+static enum E_FOOD
 {
-	fdItem,
-	fdDrink, // added to pDrink
-	fdEat, // added to pEat, only food changes it and water
-	fdDrunk, // seconds
-	fdText[40]
+	fd_item,
+	fd_drink, // added to pi_drink
+	fd_eat, // added to pi_eat, only food changes it and water
+	fd_drunk, // seconds
+	fd_text[LEN_FOOD_TEXT]
 }
 
-stock const FOOD[][FoodEnum] =
+static const FOOD[][E_FOOD] =
 {
-	{D_PIZZA_BOX, -5, 30, 0, "съел(a) пиццу"},
+	{ITEM_PIZZA_BOX, -5, 30, 0, "съел(a) пиццу"},
 	{177, -5, 30, 0, "съел(a) Гамбургер"},
 	{178, -10, 50, 0, "съел(a) Чикенбургер"},
 	{179, -10, 60, 0, "съел(a) МакЧикен"},
@@ -80,456 +85,755 @@ stock const FOOD[][FoodEnum] =
 	{200, 5, 0, 600, "выпил(a) Текила"}
 };
 
-static stock bool:Use_Drug(playerid, drug)
+static stock bool:UseDrug(playerid, drug)
 {
-	if(g_PlayerInfo[playerid][pDrugUse] > 0)
+	if(g_player_info[playerid][pi_drug_use] > 0)
 	{
 		SendClientMessage(playerid, COLOR_WARNING, "[!] Нельзя употреблять наркотик слишком часто");
+
 		return false;
 	}
-	new power = DRUGS[drug][drPower];
-	g_PlayerInfo[playerid][pDrugUse] = power * 2; // minutes
-	g_PlayerInfo[playerid][pJobCash] += power;
-	g_PlayerInfo[playerid][pWithdrawal] = 0;
-	Need_AddDrink(playerid, -5);
-	SetPlayerHealth_R(playerid, g_PlayerInfo[playerid][pHealth] + power * 10);
-	SetPlayerWeather(playerid, 10);
-	setdrink(playerid, power * 120);
-	Need_ShowWithdrawal(playerid);
-	Need_ShowDrink(playerid);
 
-	ApplyAnimation_R(playerid, "SMOKING", "M_smk_drag", 4.1, 0, 0, 0, 0, 0, 1);
-	SetPlayerChatBubble(playerid, "употребил(a) %s", COLOR_PURPLE, RADIUS_TAG, 10000, DRUGS[drug][drName]);
+
+	new power = DRUGS[drug][dr_power];
+
+	g_player_info[playerid][pi_drug_use] = power * 2; // minutes
+	g_player_info[playerid][pi_job_cash] += power;
+	g_player_info[playerid][pi_withdrawal] = 0;
+	NeedAddDrink(playerid, -5);
+	SetPlayerHealthEx(playerid, g_player_info[playerid][pi_health] + power * 10);
+	SetPlayerWeather(playerid, 10);
+	DrinkStart(playerid, power * 120);
+	NeedShowWithdrawal(playerid);
+	NeedShowDrink(playerid);
+
+	ApplyAnimationEx(playerid, "SMOKING", "M_smk_drag", 4.1, 0, 0, 0, 0, 0, 1);
+	SetPlayerChatBubble(playerid, "употребил(a) %s", COLOR_PURPLE, RADIUS_TAG, 10000, DRUGS[drug][dr_name]);
+
+
 	return true;
 }
 
-static stock bool:Use_FirstAid(playerid, bool:hands)
+
+static stock bool:UseFirstAid(playerid, bool:hands)
 {
-	if(g_PlayerInfo[playerid][pHealthUse] > 0)
+	if(g_player_info[playerid][pi_health_use] > 0)
 	{
 		SendClientMessage(playerid, COLOR_WARNING, "[!] Нельзя использовать аптечку слишком часто");
+
 		return false;
 	}
-	g_PlayerInfo[playerid][pHealthUse] = 12; // minutes
-	SetPlayerHealth_R(playerid, g_PlayerInfo[playerid][pHealth] + (hands ? 100 : 60));
+
+
+	g_player_info[playerid][pi_health_use] = 12; // minutes
+	SetPlayerHealthEx(playerid, g_player_info[playerid][pi_health] + (hands ? 100 : 60));
 	PlayerPlaySound(playerid, 20802, 0.0, 0.0, 0.0);
 	SetPlayerChatBubble(playerid, "использовал(a) аптечку", COLOR_PURPLE, RADIUS_TAG, 10000);
-	ApplyAnimation_R(playerid, "INT_HOUSE", "wash_up", 4.1, 0, 0, 0, 0, 0, 1);
+	ApplyAnimationEx(playerid, "INT_HOUSE", "wash_up", 4.1, 0, 0, 0, 0, 0, 1);
+
+
 	return true;
 }
+
 
 // Metadoxil takes the addiction away.
-static stock bool:Use_Antidrug(playerid)
+static stock bool:UseAntidrug(playerid)
 {
-	if(g_PlayerInfo[playerid][pUnDrugUse] > 0)
+	if(g_player_info[playerid][pi_un_drug_use] > 0)
 	{
 		SendClientMessage(playerid, COLOR_WARNING, "[!] Нельзя употреблять Метадоксил слишком часто");
+
 		return false;
 	}
-	g_PlayerInfo[playerid][pUnDrugUse] = 15; // minutes
-	g_PlayerInfo[playerid][pDrugUse] = 1;
-	g_PlayerInfo[playerid][pWithdrawal] = 0;
-	g_PlayerInfo[playerid][pJobCash] = max(g_PlayerInfo[playerid][pJobCash] - 100, 0);
-	Need_AddDrink(playerid, -5);
+
+
+	g_player_info[playerid][pi_un_drug_use] = 15; // minutes
+	g_player_info[playerid][pi_drug_use] = 1;
+	g_player_info[playerid][pi_withdrawal] = 0;
+	g_player_info[playerid][pi_job_cash] = max(g_player_info[playerid][pi_job_cash] - 100, 0);
+	NeedAddDrink(playerid, -5);
 	SetPlayerWeather(playerid, 10);
-	Need_ShowWithdrawal(playerid);
-	Need_ShowDrink(playerid);
+	NeedShowWithdrawal(playerid);
+	NeedShowDrink(playerid);
 	SetPlayerChatBubble(playerid, "использовал(a) метадоксил", COLOR_PURPLE, RADIUS_TAG, 10000);
-	ApplyAnimation_R(playerid, "INT_HOUSE", "wash_up", 4.1, 0, 0, 0, 0, 0, 1);
+	ApplyAnimationEx(playerid, "INT_HOUSE", "wash_up", 4.1, 0, 0, 0, 0, 0, 1);
+
+
 	return true;
 }
 
-static stock Use_Food(playerid, food)
-{
-	SetPlayerChatBubble(playerid, "%s", COLOR_PURPLE, RADIUS_TAG, 10000, FOOD[food][fdText]);
-	if(FOOD[food][fdDrink] > 0) ApplyAnimation_R(playerid, "VENDING", "VEND_Drink_P", 4.0, 0, 0, 0, 0, 0, 1);
-	else ApplyAnimation_R(playerid, "VENDING", "vend_eat1_P", 4.0, 0, 0, 0, 0, 0, 1);
 
-	Need_AddDrink(playerid, FOOD[food][fdDrink]);
-	Need_ShowDrink(playerid);
-	if(FOOD[food][fdEat] != 0)
+static stock UseFood(playerid, food)
+{
+	SetPlayerChatBubble(playerid, "%s", COLOR_PURPLE, RADIUS_TAG, 10000, FOOD[food][fd_text]);
+
+	if(FOOD[food][fd_drink] > 0)
+		ApplyAnimationEx(playerid, "VENDING", "VEND_Drink_P", 4.0, 0, 0, 0, 0, 0, 1);
+	else
+		ApplyAnimationEx(playerid, "VENDING", "vend_eat1_P", 4.0, 0, 0, 0, 0, 0, 1);
+
+
+	NeedAddDrink(playerid, FOOD[food][fd_drink]);
+	NeedShowDrink(playerid);
+
+	if(FOOD[food][fd_eat] != 0)
 	{
-		Need_AddEat(playerid, FOOD[food][fdEat]);
-		Need_ShowEat(playerid);
+		NeedAddEat(playerid, FOOD[food][fd_eat]);
+		NeedShowEat(playerid);
 	}
-	if(FOOD[food][fdDrunk] > 0) setdrink(playerid, FOOD[food][fdDrunk]);
+
+
+	if(FOOD[food][fd_drunk] > 0)
+		DrinkStart(playerid, FOOD[food][fd_drunk]);
 }
 
-static stock Use_SimCard(playerid)
+
+static stock UseSimCard(playerid)
 {
-	g_PlayerInfo[playerid][pPhoneNumber] = 1000000000 + random(410065407);
-	mysql_player_update_int(playerid, "Pnumber", g_PlayerInfo[playerid][pPhoneNumber]);
-	SendClientMessage(playerid, COLOR_NEON_STAGE_4, "[Телефон] Вы сменили номер телефона на [%i]", g_PlayerInfo[playerid][pPhoneNumber]);
-	ApplyAnimation_R(playerid, "INT_HOUSE", "wash_up", 4.1, 0, 0, 0, 0, 0, 1);
+	g_player_info[playerid][pi_phone_number] = 1000000000 + random(410065407);
+	AccountUpdateInt(playerid, "Pnumber", g_player_info[playerid][pi_phone_number]);
+	SendClientMessage(playerid, COLOR_INFO, "[Телефон] Вы сменили номер телефона на [%i]", g_player_info[playerid][pi_phone_number]);
+	ApplyAnimationEx(playerid, "INT_HOUSE", "wash_up", 4.1, 0, 0, 0, 0, 0, 1);
 }
 
-static stock Gift_GetClothes(playerid, shop)
+
+static stock GiftGetClothes(playerid, shop)
 {
-	if(g_PlayerInfo[playerid][pSex] == 1) return GetSkinItem(g_SkinShopListM[shop][random(g_SkinShopCountM[shop])]);
-	return GetSkinItem(g_SkinShopListF[shop][random(g_SkinShopCountF[shop])]);
+	if(g_player_info[playerid][pi_sex] == 1)
+		return GetSkinItem(g_skin_shop_list_m[shop][random(g_skin_shop_count_m[shop])]);
+
+	return GetSkinItem(g_skin_shop_list_f[shop][random(g_skin_shop_count_f[shop])]);
 }
 
-static stock Gift_Give(playerid, item, value, shown)
+
+static stock GiftGive(playerid, item, value, shown)
 {
-	if(GiveInventory(playerid, value, item)) ShowMessageTD(playerid, "+", 1, item, shown);
+	if(GiveInventory(playerid, value, item))
+		ShowMessageTd(playerid, "+", 1, item, shown);
 }
 
-static stock bool:Use_Gift(playerid, gift)
+
+static stock bool:UseGift(playerid, gift)
 {
-	new bool:pumpkin = (gift == GIFT_PUMPKIN), cell;
-	while(cell < INV_CELLS && g_InventorySlotObject[playerid][INV_LIST_PLAYER][SLOT_INVENTORY][cell] != 0) cell++;
+	new
+		bool:pumpkin = (gift == GIFT_PUMPKIN),
+		cell;
+
+	while(cell < INV_CELLS && g_inventory_slot_object[playerid][INV_LIST_PLAYER][isl_item][cell] != 0)
+		cell++;
+
+
 	if(cell == INV_CELLS)
 	{
 		SendClientMessage(playerid, COLOR_WARNING, "[!] Инвентарь переполнен");
+
 		return false;
 	}
+
+
 	SetPlayerChatBubble(playerid, "%s", COLOR_PURPLE, RADIUS_TAG, 10000, pumpkin ? "заглянул(a) в тыкву" : "открыл(a) подарок");
-	ApplyAnimation_R(playerid, "INT_HOUSE", "wash_up", 4.1, 0, 0, 0, 0, 0, 1);
+	ApplyAnimationEx(playerid, "INT_HOUSE", "wash_up", 4.1, 0, 0, 0, 0, 0, 1);
 
 	if(GIFT_CLOTHES_FIRST <= gift <= GIFT_CLOTHES_LAST)
 	{
-		Gift_Give(playerid, Gift_GetClothes(playerid, 1 + gift - GIFT_CLOTHES_FIRST), 200, 1);
+		GiftGive(playerid, GiftGetClothes(playerid, 1 + gift - GIFT_CLOTHES_FIRST), 200, 1);
+
 		return true;
 	}
 
-	new item = UNBOXING[1 + random(sizeof(UNBOXING) - 1)][0], value;
+
+	new
+		item = UNBOXING[1 + random(sizeof UNBOXING - 1)][0],
+		value;
+
 	switch(item)
 	{
 		case 1000:
 		{
 			value = 3000 + random(15000);
-			GivePlayerMoney_J(playerid, value);
-			SendClientMessage(playerid, COLOR_NEON_STAGE_1, "%s оказались деньги: %i$", pumpkin ? "[Тыква] Внутри тыквы" : "[Подарок] Внутри подарка", value);
+			MoneyGiveCash(playerid, value);
+			SendClientMessage(playerid, COLOR_SUCCESS, "%s оказались деньги: %i$", pumpkin ? "[Тыква] Внутри тыквы" : "[Подарок] Внутри подарка", value);
 		}
+
 		case 1001:
 		{
 			value = 6 + random(30);
-			g_PlayerInfo[playerid][pDonateMoney] += value;
-			mysql_player_update_int(playerid, "DonateMREAL", g_PlayerInfo[playerid][pDonateMoney]);
-			SendClientMessage(playerid, COLOR_NEON_STAGE_1, "%s оказались рубли: %iруб", pumpkin ? "[Тыква] Внутри тыквы" : "[Подарок] Внутри подарка", value);
+			g_player_info[playerid][pi_donate_money] += value;
+			AccountUpdateInt(playerid, "DonateMREAL", g_player_info[playerid][pi_donate_money]);
+			SendClientMessage(playerid, COLOR_SUCCESS, "%s оказались рубли: %iруб", pumpkin ? "[Тыква] Внутри тыквы" : "[Подарок] Внутри подарка", value);
 		}
+
 		default:
 		{
-			if(D_WHITE <= item <= D_RED) value = 20 + random(10);
-			else if(item == D_HEALTH || item == D_ADRENALINE) value = 5 + random(10);
-			else value = 1;
-			Gift_Give(playerid, item, value, value);
+			if(ITEM_WHITE <= item <= ITEM_RED)
+				value = 20 + random(10);
+
+			else if(item == ITEM_HEALTH || item == ITEM_ADRENALINE)
+				value = 5 + random(10);
+
+			else
+				value = 1;
+
+
+			GiftGive(playerid, item, value, value);
 		}
 	}
+
+
 	return true;
 }
 
-static stock Hands_Clear(playerid)
+
+static stock HandsClear(playerid)
 {
-	UpdateInventorySlot(playerid, 0, INV_TD_HANDS, g_OldList[playerid]);
+	UpdateInventorySlot(playerid, 0, INV_TD_HANDS, g_old_list[playerid]);
 	ResetPlayerGun(playerid);
 }
 
+
 // One item in the hands less.
-stock Hands_UseOne(playerid)
+stock HandsUseOne(playerid)
 {
-	if(--g_LeftInventory[playerid][SLOT_LEFT_INVENTORY_VALUE][1] <= 0) Hands_Clear(playerid);
-	g_CarryAnim[playerid] = 0;
-	SetPlayerSpecialAction_R(playerid, SPECIAL_ACTION_NONE);
+	if(--g_left_inventory[playerid][li_amount][1] <= 0)
+		HandsClear(playerid);
+
+
+	g_carry_anim[playerid] = 0;
+	SetPlayerSpecialActionEx(playerid, SPECIAL_ACTION_NONE);
 }
+
 
 // The chosen slot has one item less, or none of them.
-static stock Slot_UseChosen(playerid, bool:all = false)
+static stock SlotUseChosen(playerid, bool:all = false)
 {
-	new list = g_OldList[playerid], id = g_IdSlot[playerid], cell = id - INV_TD_FIRST_SLOT;
-	new value = all ? 0 : g_InventorySlotObject[playerid][list][SLOT_INVENTORY_VALUE][cell] - 1;
+	new
+		list = g_old_list[playerid],
+		id = g_id_slot[playerid],
+		cell = id - INV_TD_FIRST_SLOT;
+	new value = all ? 0 : g_inventory_slot_object[playerid][list][isl_amount][cell] - 1;
 
-	if(value > 0) Inventory_SetCell(playerid, list, cell, g_InventorySlotObject[playerid][list][SLOT_INVENTORY][cell], value);
-	else Inventory_SetCell(playerid, list, cell, 0, 0);
-	if(list == g_IdList[playerid])
+	if(value > 0)
+		InventorySetCell(playerid, list, cell, g_inventory_slot_object[playerid][list][isl_item][cell], value);
+	else
+		InventorySetCell(playerid, list, cell, 0, 0);
+
+
+	if(list == g_id_list[playerid])
 	{
-		if(value > 0) Inventory_ShowColour(playerid, id, BOX_BACKGROUND_COLOR);
-		else freeslot(playerid, id);
+		if(value > 0)
+			InventoryShowColour(playerid, id, BOX_BACKGROUND_COLOR);
+		else
+			InventoryFreeSlot(playerid, id);
 	}
-	g_IdSlot[playerid] = -1;
+
+
+	g_id_slot[playerid] = -1;
 }
 
+
 // A sealed box holds a gun or its ammunition. From the hands it is taken into the hands.
-static stock Use_SealedBox(playerid, box, bool:hands)
+static stock UseSealedBox(playerid, box, bool:hands)
 {
 	if(!IsDeputy(playerid))
 	{
 		SendClientMessage(playerid, COLOR_WARNING, "[!] Вы не смогли открыть запечатанный ящик");
+
 		return;
 	}
-	new item = box - 12, value = 1;
+
+
+	new
+		item = box - 12,
+		value = 1;
+
 	if(box >= SEALED_AMMO_FIRST)
 	{
 		item = box - 24;
 		value = 10 + random(90);
 	}
 
+
 	if(!hands)
 	{
-		if(GiveInventory(playerid, value, item)) Slot_UseChosen(playerid);
-		else SendClientMessage(playerid, COLOR_WARNING, "[!] Инвентарь переполнен");
+		if(GiveInventory(playerid, value, item))
+			SlotUseChosen(playerid);
+		else
+			SendClientMessage(playerid, COLOR_WARNING, "[!] Инвентарь переполнен");
+
 		return;
 	}
-	if(g_PlayerInfo[playerid][pCuffed] != 0 || g_PlayerInfo[playerid][pRope] != 0) return;
+
+
+	if(g_player_info[playerid][pi_cuffed] != 0)
+		return;
+
+
+	if(g_player_info[playerid][pi_rope] != 0)
+		return;
+
 
 	ResetPlayerGun(playerid);
-	if(GiveHandsEx(playerid, value, item)) ShowMessageTD(playerid, "+", 1, item, value);
+
+	if(GiveHandsEx(playerid, value, item))
+		ShowMessageTd(playerid, "+", 1, item, value);
 }
+
 
 // The clothes of a faction are only for its people, the cities and the hospitals share them.
-static stock bool:Clothes_IsAllowed(playerid, skin)
+static stock bool:ClothesIsAllowed(playerid, skin)
 {
-	new faction = g_PlayerInfo[playerid][pMember];
+	new faction = g_player_info[playerid][pi_member];
+
 	switch(faction)
 	{
-		case 1..3: faction = 1;
-		case 4..6: faction = 4;
-		case 7, 8: faction = 7;
-		case 9, 10: faction = 9;
+		case 1..3:
+			faction = 1;
+
+		case 4..6:
+			faction = 4;
+
+		case 7, 8:
+			faction = 7;
+
+		case 9, 10:
+			faction = 9;
 	}
-	return SKIN_DATA[skin][sFaction] == 0 || SKIN_DATA[skin][sFaction] == faction;
+
+	return SKIN_DATA[skin][sk_faction] == 0 || SKIN_DATA[skin][sk_faction] == faction;
 }
 
-static stock Use_Clothes(playerid, item, wear, bool:hands)
+
+static stock UseClothes(playerid, item, wear, bool:hands)
 {
-	if(IsPlayerInAnyVehicle(playerid)) return;
+	if(IsPlayerInAnyVehicle(playerid))
+		return;
+
 
 	new skin = GetItemSkin(item);
-	if(SKIN_DATA[g_PlayerInfo[playerid][pSkin]][sWear] == 0)
+
+	if(SKIN_DATA[g_player_info[playerid][pi_skin]][sk_wear] == 0)
 	{
 		SendClientMessage(playerid, COLOR_WARNING, "[!] Вам нужно быть без одежды");
-		return;
-	}
-	if(ITEM_INFO[item][itemSex] != g_PlayerInfo[playerid][pSex])
-	{
-		SendClientMessage(playerid, COLOR_WARNING, "[!] Вы не можете одеть эту одежду");
-		return;
-	}
-	if(!Clothes_IsAllowed(playerid, skin))
-	{
-		SendClientMessage(playerid, COLOR_WARNING, "[!] Вам нужно состоять во фракции, чтобы носить эту одежду");
+
 		return;
 	}
 
-	g_PlayerInfo[playerid][pSkin] = skin;
-	g_PlayerInfo[playerid][pSkinWear] = wear;
+
+	if(ITEM_INFO[item][ii_sex] != g_player_info[playerid][pi_sex])
+	{
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Вы не можете одеть эту одежду");
+
+		return;
+	}
+
+
+	if(!ClothesIsAllowed(playerid, skin))
+	{
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Вам нужно состоять во фракции, чтобы носить эту одежду");
+
+		return;
+	}
+
+
+	g_player_info[playerid][pi_skin] = skin;
+	g_player_info[playerid][pi_skin_wear] = wear;
 	SetPlayerSkin(playerid, skin);
-	if(g_IdList[playerid] == INV_LIST_PLAYER) changebigslot(playerid, skin);
+
+	if(g_id_list[playerid] == INV_LIST_PLAYER)
+		InventorySetBigSlot(playerid, skin);
+
+
 	if(hands)
 	{
-		Hands_Clear(playerid);
-		g_CarryAnim[playerid] = 0;
-		SetPlayerSpecialAction_R(playerid, SPECIAL_ACTION_NONE);
+		HandsClear(playerid);
+		g_carry_anim[playerid] = 0;
+		SetPlayerSpecialActionEx(playerid, SPECIAL_ACTION_NONE);
 	}
 	else
 	{
-		Slot_UseChosen(playerid, .all = true);
-		Hands_PlayTake(playerid, g_LeftInventory[playerid][SLOT_LEFT_INVENTORY][1]);
+		SlotUseChosen(playerid, .all = true);
+		HandsPlayTake(playerid, g_left_inventory[playerid][li_item][1]);
 	}
 }
 
+
 // Returns true when the item is used up.
-static stock bool:Use_Item(playerid, item, bool:hands)
+static stock bool:UseItem(playerid, item, bool:hands)
 {
-	for(new i; i < sizeof(FOOD); i++)
+	for(new i = 0; i < sizeof FOOD; i++)
 	{
-		if(FOOD[i][fdItem] != item) continue;
-		Use_Food(playerid, i);
+		if(FOOD[i][fd_item] != item)
+			continue;
+
+
+		UseFood(playerid, i);
+
+
 		return true;
 	}
-	for(new i; i < sizeof(DRUGS); i++)
+
+
+	for(new i = 0; i < sizeof DRUGS; i++)
 	{
-		if(DRUGS[i][drItem] == item) return Use_Drug(playerid, i);
+		if(DRUGS[i][dr_item] == item)
+			return UseDrug(playerid, i);
 	}
+
+
 	switch(item)
 	{
-		case D_HEALTH: return Use_FirstAid(playerid, hands);
-		case D_ADRENALINE: return Use_Antidrug(playerid);
-		case GIFT_CLOTHES_FIRST..GIFT_LAST, GIFT_PUMPKIN: return Use_Gift(playerid, item);
+		case ITEM_HEALTH:
+			return UseFirstAid(playerid, hands);
+
+		case ITEM_ADRENALINE:
+			return UseAntidrug(playerid);
+
+		case GIFT_CLOTHES_FIRST..GIFT_LAST, GIFT_PUMPKIN:
+			return UseGift(playerid, item);
+
 		case ITEM_SIM_CARD:
 		{
-			Use_SimCard(playerid);
+			UseSimCard(playerid);
+
 			return true;
 		}
 	}
-	return bool:Plant_Seed(playerid, item);
+
+
+	return bool:PlantSeed(playerid, item);
 }
 
+
 // The chosen item is in the hands or in one of the 48 slots.
-stock Use_ItemOnMyself(playerid)
+stock UseItemOnMyself(playerid)
 {
-	new bool:hands = (g_IdSlotLeft[playerid] == INV_TD_HANDS), item, value;
+	new
+		bool:hands = (g_id_slot_left[playerid] == INV_TD_HANDS),
+		item,
+		value;
+
 	if(hands)
 	{
-		item = g_LeftInventory[playerid][SLOT_LEFT_INVENTORY][1];
-		value = g_LeftInventory[playerid][SLOT_LEFT_INVENTORY_VALUE][1];
+		item = g_left_inventory[playerid][li_item][1];
+		value = g_left_inventory[playerid][li_amount][1];
+
 		if(item <= 0)
 		{
 			SendClientMessage(playerid, COLOR_WARNING, "[!] Чтобы использовать предмет вам нужно выбрать его");
+
 			return;
 		}
 	}
 	else
 	{
-		if(g_IdSlot[playerid] == -1) return;
-		item = g_InventorySlotObject[playerid][g_OldList[playerid]][SLOT_INVENTORY][g_IdSlot[playerid] - INV_TD_FIRST_SLOT];
-		value = g_InventorySlotObject[playerid][g_OldList[playerid]][SLOT_INVENTORY_VALUE][g_IdSlot[playerid] - INV_TD_FIRST_SLOT];
+		if(g_id_slot[playerid] == -1)
+			return;
+
+
+		item = g_inventory_slot_object[playerid][g_old_list[playerid]][isl_item][g_id_slot[playerid] - INV_TD_FIRST_SLOT];
+		value = g_inventory_slot_object[playerid][g_old_list[playerid]][isl_amount][g_id_slot[playerid] - INV_TD_FIRST_SLOT];
 	}
 
-	if(GetItemSkin(item) != -1) Use_Clothes(playerid, item, value, hands);
-	else if(SEALED_GUN_FIRST <= item <= SEALED_AMMO_LAST) Use_SealedBox(playerid, item, hands);
-	else if(Use_Item(playerid, item, hands))
+
+	if(GetItemSkin(item) != -1)
+		UseClothes(playerid, item, value, hands);
+
+	else if(SEALED_GUN_FIRST <= item <= SEALED_AMMO_LAST)
+		UseSealedBox(playerid, item, hands);
+
+	else if(UseItem(playerid, item, hands))
 	{
-		if(hands) Hands_UseOne(playerid);
-		else Slot_UseChosen(playerid);
+		if(hands)
+			HandsUseOne(playerid);
+		else
+			SlotUseChosen(playerid);
 	}
 }
 
-// The item selected in a cell goes to the hands first
-static stock bool:Use_TakeSelected(playerid)
-{
-	if(g_IdSlot[playerid] == -1) return true;
 
-	new list = g_OldList[playerid], cell = g_IdSlot[playerid] - INV_TD_FIRST_SLOT;
-	new amount = Inventory_GetAmount(playerid, list, cell);
-	if(amount <= 0 && g_InventorySlotObject[playerid][list][SLOT_INVENTORY_VALUE][cell] > 0)
+// The item selected in a cell goes to the hands first
+static stock bool:UseTakeSelected(playerid)
+{
+	if(g_id_slot[playerid] == -1)
+		return true;
+
+
+	new
+		list = g_old_list[playerid],
+		cell = g_id_slot[playerid] - INV_TD_FIRST_SLOT;
+	new amount = InventoryGetAmount(playerid, list, cell);
+
+	if(amount <= 0 && g_inventory_slot_object[playerid][list][isl_amount][cell] > 0)
 	{
 		SendClientMessage(playerid, COLOR_WARNING, "[!] Этот предмет уже забрали");
+
 		return false;
 	}
-	if(!GiveHands(playerid, amount, g_InventorySlotObject[playerid][list][SLOT_INVENTORY][cell])) return false;
 
-	Inventory_SetCell(playerid, list, cell, 0, 0);
-	UpdateInventorySlot(playerid, 0, g_IdSlot[playerid], list);
-	g_IdSlot[playerid] = -1;
-	g_IdSlotLeft[playerid] = INV_TD_HANDS;
-	PlayerTextDrawBoxColour(playerid, g_GuiInventory[playerid][INV_TD_HANDS], PRESS_BUTTON);
+
+	if(!GiveHands(playerid, amount, g_inventory_slot_object[playerid][list][isl_item][cell]))
+		return false;
+
+
+	InventorySetCell(playerid, list, cell, 0, 0);
+	UpdateInventorySlot(playerid, 0, g_id_slot[playerid], list);
+	g_id_slot[playerid] = -1;
+	g_id_slot_left[playerid] = INV_TD_HANDS;
+	PlayerTextDrawBoxColour(playerid, g_gui_inventory[playerid][INV_TD_HANDS], PRESS_BUTTON);
+
+
 	return true;
 }
 
-stock Use_ItemOnVehicle(vehicleid, playerid)
-{
-	if(GetVehicleDistanceFromPoint(vehicleid, g_OldPos[playerid][0], g_OldPos[playerid][1], g_OldPos[playerid][2]) > 5) return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы слишком далеко");
-	if(g_Tazer[playerid] > 0 || g_PlayerInfo[playerid][pCuffed] == 1 || g_PlayerInfo[playerid][pRope] == 1) return 1;
-	if(!Use_TakeSelected(playerid) || g_IdSlotLeft[playerid] != INV_TD_HANDS) return 1;
 
-	switch(g_LeftInventory[playerid][SLOT_LEFT_INVENTORY][1])
+stock UseItemOnVehicle(vehicleid, playerid)
+{
+	if(GetVehicleDistanceFromPoint(vehicleid, g_old_pos[playerid][0], g_old_pos[playerid][1], g_old_pos[playerid][2]) > 5)
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы слишком далеко");
+
+
+	if(g_tazer[playerid] > 0)
+		return 1;
+
+
+	if(g_player_info[playerid][pi_cuffed] == 1)
+		return 1;
+
+
+	if(g_player_info[playerid][pi_rope] == 1)
+		return 1;
+
+
+	if(!UseTakeSelected(playerid))
+		return 1;
+
+
+	if(g_id_slot_left[playerid] != INV_TD_HANDS)
+		return 1;
+
+
+	switch(g_left_inventory[playerid][li_item][1])
 	{
-		case ITEM_SPRAY_CAN: Dialog_Open(playerid, Dialog:VehPaint, DIALOG_STYLE_MSGBOX, "Покраска", "Выберите слой", "Слой I", "Слой II");
-		case ITEM_TOOLS: Dialog_Open(playerid, Dialog:VehRepair, DIALOG_STYLE_MSGBOX, "Ремонт", "Хотите отремонтировать это авто?", "Ремонт", "Отмена");
-		case ITEM_CANISTER: Dialog_Open(playerid, Dialog:VehRefuel, DIALOG_STYLE_MSGBOX, "Заправка", "Хотите заправить это авто?", "Да", "Отмена");
-		case ITEM_LOCKPICK: if(g_VehicleInfo[vehicleid][Locked] == 1) Dialog_Open(playerid, Dialog:VehBreakIn, DIALOG_STYLE_MSGBOX, "Взлом", "Хотите взломать это авто?", "Да", "Отмена");
+		case ITEM_SPRAY_CAN:
+			Dialog_Open(playerid, Dialog:VehPaint, DIALOG_STYLE_MSGBOX, "Покраска", "Выберите слой", "Слой I", "Слой II");
+
+		case ITEM_TOOLS:
+			Dialog_Open(playerid, Dialog:VehRepair, DIALOG_STYLE_MSGBOX, "Ремонт", "Хотите отремонтировать это авто?", "Ремонт", "Отмена");
+
+		case ITEM_CANISTER:
+			Dialog_Open(playerid, Dialog:VehRefuel, DIALOG_STYLE_MSGBOX, "Заправка", "Хотите заправить это авто?", "Да", "Отмена");
+
+		case ITEM_LOCKPICK:
+			if(g_vehicle_info[vehicleid][vi_locked] == 1)
+				Dialog_Open(playerid, Dialog:VehBreakIn, DIALOG_STYLE_MSGBOX, "Взлом", "Хотите взломать это авто?", "Да", "Отмена");
 	}
+
+
 	return 1;
 }
 
+
 // ------------------------------ on another player ------------------------------
 
-static stock bool:Bind_IsPossible(playerid, targetid)
+static stock bool:BindIsPossible(playerid, targetid)
 {
-	if(g_PlayerInfo[targetid][pRope] == 1) SendClientMessage(playerid, COLOR_WARNING, "[!] Он связан");
-	else if(g_PlayerInfo[targetid][pCuffed] == 1) SendClientMessage(playerid, COLOR_WARNING, "[!] На нём одеты наручники");
-	else if(IsPlayerInAnyVehicle(targetid)) SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не должен находиться в транспорте");
-	else return true;
+	if(g_player_info[targetid][pi_rope] == 1)
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Он связан");
+
+	else if(g_player_info[targetid][pi_cuffed] == 1)
+		SendClientMessage(playerid, COLOR_WARNING, "[!] На нём одеты наручники");
+
+	else if(IsPlayerInAnyVehicle(targetid))
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не должен находиться в транспорте");
+
+	else
+		return true;
+
 	return false;
 }
 
+
 // Common for the handcuffs and the rope, both leave the hands of the player
-static stock Bind_Apply(playerid, targetid)
+static stock BindApply(playerid, targetid)
 {
-	if(g_IsAnimating[playerid] == 1) Animation_Stop(playerid);
-	SetPlayerSpecialAction_R(targetid, SPECIAL_ACTION_CUFFED);
-	g_Tazer[targetid] = 0;
-	TogglePlayerControllable_R(targetid, 1);
-	UpdateInventorySlot(playerid, 0, INV_TD_HANDS, g_OldList[playerid]);
+	if(g_is_animating[playerid] == 1)
+		AnimationStop(playerid);
+
+
+	SetPlayerSpecialActionEx(targetid, SPECIAL_ACTION_CUFFED);
+	g_tazer[targetid] = 0;
+	TogglePlayerControllableEx(targetid, 1);
+	UpdateInventorySlot(playerid, 0, INV_TD_HANDS, g_old_list[playerid]);
 	ResetPlayerGun(playerid);
 }
 
-static stock Bind_Remove(playerid, targetid, const text[])
+
+static stock BindRemove(playerid, targetid, const text[])
 {
-	ApplyAnimation_R(playerid, "INT_HOUSE", "wash_up", 4.1, 0, 0, 0, 0, 0, 1);
-	SetPlayerSpecialAction_R(targetid, SPECIAL_ACTION_NONE);
-	RemovePlayerAttachedObject_R(targetid, 8);
+	ApplyAnimationEx(playerid, "INT_HOUSE", "wash_up", 4.1, 0, 0, 0, 0, 0, 1);
+	SetPlayerSpecialActionEx(targetid, SPECIAL_ACTION_NONE);
+	RemovePlayerAttachedObjectEx(targetid, 8);
 	SetPlayerChatBubble(playerid, "%s", COLOR_PURPLE, RADIUS_TAG, 10000, text);
 }
 
-static stock Use_Handcuffs(playerid, targetid)
+
+static stock UseHandcuffs(playerid, targetid)
 {
-	if(!IsLawFaction(playerid) || !Bind_IsPossible(playerid, targetid)) return;
-	Bind_Apply(playerid, targetid);
-	SetPlayerAttachedObject_R(targetid, 8, 19418, 6, 0.037000, 0.039999, -0.019999, -0.400003, -15.500006, 92.200042, 1.131999, 1.000000, 1.659999);
-	g_PlayerInfo[targetid][pCuffed] = 1;
-	mysql_player_update_int(targetid, "Cuffed", 1);
+	if(!IsLawFaction(playerid))
+		return;
+
+
+	if(!BindIsPossible(playerid, targetid))
+		return;
+
+
+	BindApply(playerid, targetid);
+	SetPlayerAttachedObjectEx(targetid, 8, 19418, 6, 0.037000, 0.039999, -0.019999, -0.400003, -15.500006, 92.200042, 1.131999, 1.000000, 1.659999);
+	g_player_info[targetid][pi_cuffed] = 1;
+	AccountUpdateInt(targetid, "Cuffed", 1);
 }
 
-static stock Use_Rope(playerid, targetid)
+
+static stock UseRope(playerid, targetid)
 {
-	if(!Bind_IsPossible(playerid, targetid)) return;
-	Bind_Apply(playerid, targetid);
-	SetPlayerAttachedObject_R(targetid, 8, 19088, 6, 0.023000, -0.026000, -0.073000, -119.300086, -94.599998, 32.899997, 0.319999, 0.561999, 0.014000);
-	g_PlayerInfo[targetid][pRope] = 1;
+	if(!BindIsPossible(playerid, targetid))
+		return;
+
+
+	BindApply(playerid, targetid);
+	SetPlayerAttachedObjectEx(targetid, 8, 19088, 6, 0.023000, -0.026000, -0.073000, -119.300086, -94.599998, 32.899997, 0.319999, 0.561999, 0.014000);
+	g_player_info[targetid][pi_rope] = 1;
 }
 
-static stock Use_HandcuffsKey(playerid, targetid)
+
+static stock UseHandcuffsKey(playerid, targetid)
 {
-	if(!IsLawFaction(playerid) || g_PlayerInfo[targetid][pCuffed] != 1 || !GiveHandsEx(playerid, 1, ITEM_HANDCUFFS)) return;
-	Bind_Remove(playerid, targetid, "снял(a) наручники");
-	g_PlayerInfo[targetid][pCuffed] = 0;
-	mysql_player_update_int(targetid, "Cuffed", 0);
+	if(!IsLawFaction(playerid))
+		return;
+
+
+	if(g_player_info[targetid][pi_cuffed] != 1)
+		return;
+
+
+	if(!GiveHandsEx(playerid, 1, ITEM_HANDCUFFS))
+		return;
+
+
+	BindRemove(playerid, targetid, "снял(a) наручники");
+	g_player_info[targetid][pi_cuffed] = 0;
+	AccountUpdateInt(targetid, "Cuffed", 0);
 }
 
-static stock Use_Knife(playerid, targetid)
+
+static stock UseKnife(playerid, targetid)
 {
-	if(g_PlayerInfo[targetid][pRope] != 1 || !GiveHandsEx(playerid, 1, ITEM_ROPE)) return;
-	Bind_Remove(playerid, targetid, "развязал(a) верёвку");
-	g_PlayerInfo[targetid][pRope] = 0;
+	if(g_player_info[targetid][pi_rope] != 1)
+		return;
+
+
+	if(!GiveHandsEx(playerid, 1, ITEM_ROPE))
+		return;
+
+
+	BindRemove(playerid, targetid, "развязал(a) верёвку");
+	g_player_info[targetid][pi_rope] = 0;
 }
 
-static stock Use_MedicBag(playerid, targetid)
+
+static stock UseMedicBag(playerid, targetid)
 {
-	if(g_PlayerInfo[playerid][pMember] != 7 && g_PlayerInfo[playerid][pMember] != 8)
+	if(g_player_info[playerid][pi_member] != 7 && g_player_info[playerid][pi_member] != 8)
 	{
 		SendClientMessage(playerid, COLOR_WARNING, "[!] Использовать этот предмет может только медперсонал");
+
 		return;
 	}
-	if(g_DeathTimer[targetid] != -1)
+
+
+	if(g_death_timer[targetid] != -1)
 	{
-		start_reanimation(playerid, targetid, 50);
+		ReanimationStart(playerid, targetid, 50);
+
 		return;
 	}
-	if(g_PlayerInfo[targetid][pHealthUse] > 0)
+
+
+	if(g_player_info[targetid][pi_health_use] > 0)
 	{
 		SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок недавно использовал аптчеку");
+
 		return;
 	}
+
+
 	new Float:health;
+
 	GetPlayerHealth(targetid, health);
-	SetPlayerHealth_R(targetid, health + 100.0);
-	g_PlayerInfo[targetid][pHealthUse] = 12; // minutes
+	SetPlayerHealthEx(targetid, health + 100.0);
+	g_player_info[targetid][pi_health_use] = 12; // minutes
 
 	PlayerPlaySound(playerid, 20802, 0.0, 0.0, 0.0);
-	ApplyAnimation_R(playerid, "INT_HOUSE", "wash_up", 4.1, 0, 0, 0, 0, 0, 1);
+	ApplyAnimationEx(playerid, "INT_HOUSE", "wash_up", 4.1, 0, 0, 0, 0, 0, 1);
 	SetPlayerChatBubble(playerid, "использовал(a) аптечку", COLOR_PURPLE, RADIUS_TAG, 10000);
-	SendClientMessage(playerid, COLOR_WARNING, "Вы вылечили игрока %s до %0.0f хп", g_PlayerInfo[targetid][pName], g_PlayerInfo[targetid][pHealth]);
-	SendClientMessage(targetid, COLOR_WARNING, "Вас вылечил игрок %s до %0.0f хп", g_PlayerInfo[playerid][pName], g_PlayerInfo[targetid][pHealth]);
-	if(g_LeftInventory[playerid][SLOT_LEFT_INVENTORY_VALUE][1] > 1) g_LeftInventory[playerid][SLOT_LEFT_INVENTORY_VALUE][1]--;
-	else ResetPlayerGun(playerid);
+	SendClientMessage(playerid, COLOR_WARNING, "Вы вылечили игрока %s до %0.0f хп", g_player_info[targetid][pi_name], g_player_info[targetid][pi_health]);
+	SendClientMessage(targetid, COLOR_WARNING, "Вас вылечил игрок %s до %0.0f хп", g_player_info[playerid][pi_name], g_player_info[targetid][pi_health]);
+
+	if(g_left_inventory[playerid][li_amount][1] > 1)
+		g_left_inventory[playerid][li_amount][1]--;
+	else
+		ResetPlayerGun(playerid);
 }
 
-stock Use_ItemOnPlayer(playerid, targetid)
-{
-	if(GetPlayerDistanceFromPoint(targetid, g_OldPos[playerid][0], g_OldPos[playerid][1], g_OldPos[playerid][2]) >= 5.0) return 1;
-	if(g_Tazer[playerid] > 0) return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы оглушены");
-	if(g_PlayerInfo[playerid][pCuffed] == 1 || g_PlayerInfo[playerid][pRope] == 1 || g_DeathTimer[playerid] != -1) return 1;
-	if(!Use_TakeSelected(playerid) || g_IdSlotLeft[playerid] != INV_TD_HANDS) return 1;
 
-	switch(g_LeftInventory[playerid][SLOT_LEFT_INVENTORY][1])
+stock UseItemOnPlayer(playerid, targetid)
+{
+	if(GetPlayerDistanceFromPoint(targetid, g_old_pos[playerid][0], g_old_pos[playerid][1], g_old_pos[playerid][2]) >= 5.0)
+		return 1;
+
+
+	if(g_tazer[playerid] > 0)
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы оглушены");
+
+
+	if(g_player_info[playerid][pi_cuffed] == 1)
+		return 1;
+
+
+	if(g_player_info[playerid][pi_rope] == 1)
+		return 1;
+
+
+	if(g_death_timer[playerid] != -1)
+		return 1;
+
+
+	if(!UseTakeSelected(playerid))
+		return 1;
+
+
+	if(g_id_slot_left[playerid] != INV_TD_HANDS)
+		return 1;
+
+
+	switch(g_left_inventory[playerid][li_item][1])
 	{
-		case ITEM_HANDCUFFS: Use_Handcuffs(playerid, targetid);
-		case ITEM_ROPE: Use_Rope(playerid, targetid);
-		case ITEM_HANDCUFFS_KEY: Use_HandcuffsKey(playerid, targetid);
-		case ITEM_ROPE_KNIFE: Use_Knife(playerid, targetid);
-		case ITEM_MEDIC_BAG: Use_MedicBag(playerid, targetid);
+		case ITEM_HANDCUFFS:
+			UseHandcuffs(playerid, targetid);
+
+		case ITEM_ROPE:
+			UseRope(playerid, targetid);
+
+		case ITEM_HANDCUFFS_KEY:
+			UseHandcuffsKey(playerid, targetid);
+
+		case ITEM_ROPE_KNIFE:
+			UseKnife(playerid, targetid);
+
+		case ITEM_MEDIC_BAG:
+			UseMedicBag(playerid, targetid);
 	}
+
+
 	return 1;
 }

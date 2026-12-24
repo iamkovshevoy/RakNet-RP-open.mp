@@ -5,15 +5,26 @@
 
 // The LOAD / UNLOAD menu: fuel stations, the trucker's warehouses, unloading at a business and at the docks.
 
-enum
+const MAX_STOCK_SIGNS = 7;
+const LEN_LOAD_STOCK_NAME = 16;
+const LEN_UNLOAD_NAME = 24;
+
+const WOOD_LOAD_PRICE = 2; // цена 1 кг для дальнобойщика на лесопилке
+const ORE_LOAD_PRICE = 2; // цена 1 кг для дальнобойщика на шахте
+
+static g_objects_text[MAX_STOCK_SIGNS];
+
+static Text3D:g_metal_label;
+
+static enum
 {
-	CARGO_LIST_LOAD = 1, // values of g_LoadList
+	CARGO_LIST_LOAD = 1, // values of g_load_list
 	CARGO_LIST_UNLOAD
-};
+}
 
 const CARGO_MAX_LOAD = 10; // of one item at a time
 
-enum // the buttons in g_GuiLoadmenu
+static enum // the buttons in g_gui_loadmenu
 {
 	CARGO_TD_ITEM = 1,
 	CARGO_TD_PLUS,
@@ -25,503 +36,829 @@ enum // the buttons in g_GuiLoadmenu
 	CARGO_TD_PRICE,
 	CARGO_TD_TAB_UNLOAD = 10,
 	CARGO_TD_TAB_LOAD
-};
+}
 
 static const GAS_STATION_ITEMS[] = {502, 201, 504}; // fuel for the tank, canister, item 504
 static const GAS_STATION_ITEMS_ON_FOOT[] = {201, 504};
 
-enum CargoPlaceEnum
+static enum E_CARGO_PLACE
 {
-	cAreaType,
-	cLoadItem, // 0 - nothing to load
-	cLoadPrice,
-	cLoadStock, // index in g_LoadingStock, -1 - endless
-	cLoadStockName[16],
-	cUnloadBox, // 0 - nothing to unload
-	cUnloadLoose, // the same cargo not packed by a trucker, 0 - none
-	cUnloadName[24]
-};
+	cp_area_type,
+	cp_load_item, // 0 - nothing to load
+	cp_load_price,
+	cp_load_stock, // index in g_loading_stock, -1 - endless
+	cp_load_stock_name[LEN_LOAD_STOCK_NAME],
+	cp_unload_box, // 0 - nothing to unload
+	cp_unload_loose, // the same cargo not packed by a trucker, 0 - none
+	cp_unload_name[LEN_UNLOAD_NAME]
+}
 
-static const CARGO_PLACES[][CargoPlaceEnum] =
+static const CARGO_PLACES[][E_CARGO_PLACE] =
 {
-	// fuel station: what it sells and the prices are in Cargo_GetLoadItem, Cargo_GetLoadPrice, Cargo_GetUnloadPrice
-	{D_GUN_AREA_TYPE_6, 0, 0, -1, "", 502, 0, "Бочек с Бензином"},
-	{D_GUN_AREA_TYPE_10, 0, 0, -1, "", 567, 35, "Коробок с Продуктами"}, // business
-	{D_GUN_AREA_TYPE_35, 502, 2, -1, "", 0, 0, ""}, // oil refinery
-	{D_GUN_AREA_TYPE_36, 567, 2, STOCK_FOOD, "продуктов", 0, 0, ""}, // food factory
-	{D_GUN_AREA_TYPE_37, 0, 0, -1, "", 568, 22, "Древесины"}, // timber warehouse
-	{D_GUN_AREA_TYPE_38, 503, 2, -1, "", 569, 23, "Руды"}, // metal warehouse
-	{D_GUN_AREA_TYPE_39, 0, 0, -1, "", 503, 0, "Детали оружия"}, // arms warehouse
-	{D_GUN_AREA_TYPE_40, 569, ORE_LOAD_PRICE, STOCK_ORE, "руды", 0, 0, ""}, // mine
-	{D_GUN_AREA_TYPE_41, 568, WOOD_LOAD_PRICE, STOCK_WOOD, "древесины", 0, 0, ""} // sawmill
+	// fuel station: what it sells and the prices are in CargoGetLoadItem, CargoGetLoadPrice, CargoGetUnloadPrice
+	{AREA_TYPE_GAS_STATION, 0, 0, -1, "", 502, 0, "Бочек с Бензином"},
+	{AREA_TYPE_BUSINESS_UNLOAD, 0, 0, -1, "", 567, 35, "Коробок с Продуктами"}, // business
+	{AREA_TYPE_OIL_REFINERY, 502, 2, -1, "", 0, 0, ""}, // oil refinery
+	{AREA_TYPE_FOOD_FACTORY, 567, 2, STOCK_FOOD, "продуктов", 0, 0, ""}, // food factory
+	{AREA_TYPE_WOOD_STOCK, 0, 0, -1, "", 568, 22, "Древесины"}, // timber warehouse
+	{AREA_TYPE_METAL_STOCK, 503, 2, -1, "", 569, 23, "Руды"}, // metal warehouse
+	{AREA_TYPE_WEAPON_STOCK, 0, 0, -1, "", 503, 0, "Детали оружия"}, // arms warehouse
+	{AREA_TYPE_MINE, 569, ORE_LOAD_PRICE, STOCK_ORE, "руды", 0, 0, ""}, // mine
+	{AREA_TYPE_SAWMILL, 568, WOOD_LOAD_PRICE, STOCK_WOOD, "древесины", 0, 0, ""} // sawmill
 };
 
 // Changes the stock of a warehouse and the sign that shows it.
-stock Stock_Change(stockIndex, amount)
+stock StockChange(stock_index, amount)
 {
-	g_LoadingStock[stockIndex] += amount;
-	if(g_LoadingStock[stockIndex] < 0) g_LoadingStock[stockIndex] = 0;
+	g_loading_stock[stock_index] += amount;
 
-	new text[150], left = g_LoadingStock[stockIndex], object;
-	switch(stockIndex)
+	if(g_loading_stock[stock_index] < 0)
+		g_loading_stock[stock_index] = 0;
+
+
+	new
+		text[150],
+		left = g_loading_stock[stock_index],
+		object;
+
+	switch(stock_index)
 	{
 		case STOCK_ORE:
 		{
-			format(text,sizeof(text),"{92000a}Переработанная руда:\nНа складе:\n %i кг\nЦена за 1кг: %i$",left,ORE_LOAD_PRICE);
-			UpdateDynamic3DTextLabelText(g_MetalLabel, COLOR_NEON_STAGE_2, text);
+			format(text, sizeof text, "{92000a}Переработанная руда:\nНа складе:\n %i кг\nЦена за 1кг: %i$", left, ORE_LOAD_PRICE);
+			UpdateDynamic3DTextLabelText(g_metal_label, COLOR_NOTICE, text);
+
 			return;
 		}
+
 		case STOCK_WOOD:
 		{
-			object = g_ObjectsText[0];
-			format(text,sizeof(text),"ПОКУПКА/ПРОДАЖА ДРЕВЕСИНЫ\nДров на складе: %i кг\nВывоз: цена 1кг: %i$\nЦена за 10 древесины: %i$",left,WOOD_LOAD_PRICE,10 * ORE_PRICE);
+			object = g_objects_text[0];
+			format(
+				text,
+				sizeof text,
+				"ПОКУПКА/ПРОДАЖА ДРЕВЕСИНЫ\nДров на складе: %i кг\nВывоз: цена 1кг: %i$\nЦена за 10 древесины: %i$",
+				left,
+				WOOD_LOAD_PRICE,
+				10 * ORE_PRICE
+			);
 		}
+
 		case STOCK_FOOD:
 		{
-			object = g_ObjectsText[4];
-			format(text,sizeof(text),"Упаковано: {e5e5ff}%i коробок",left);
+			object = g_objects_text[4];
+			format(text, sizeof text, "Упаковано: {e5e5ff}%i коробок", left);
 		}
+
 		case STOCK_WEAPON_PARTS:
 		{
-			object = g_ObjectsText[5];
-			format(text,sizeof(text),"Деталей для сборки: {e5e5ff}%i",left);
+			object = g_objects_text[5];
+			format(text, sizeof text, "Деталей для сборки: {e5e5ff}%i", left);
 		}
+
 		case STOCK_BARGE_WEAPONS:
 		{
-			object = g_ObjectsText[6];
-			format(text,sizeof(text),"{000000}Оружия на борту\n{e5e5ff}%i",left);
+			object = g_objects_text[6];
+			format(text, sizeof text, "{000000}Оружия на борту\n{e5e5ff}%i", left);
 		}
 	}
-	SetDynamicObjectMaterialText(object,0,text,OBJECT_MATERIAL_SIZE_512x256,"Tahoma",24,1,COLOR_WHITE,0, OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
+
+
+	SetDynamicObjectMaterialText(object, 0, text, OBJECT_MATERIAL_SIZE_512x256, "Tahoma", 24, 1, COLOR_WHITE, 0, OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
 }
 
-// The signs of the warehouses. Stock_Change writes the texts that depend on the stock.
-stock Stock_CreateSigns()
+
+// The signs of the warehouses. StockChange writes the texts that depend on the stock.
+static stock StockCreateSigns()
 {
-	g_ObjectsText[0] = CreateDynamicObject(19371, -439.5039978, -59.87200165, 60.2179985, 0.0, 0.0, 10.0, -1, -1, -1, 600.0, 600.0);
-	g_ObjectsText[1] = CreateDynamicObject(19371, 335.0570068, 1124.4399414, 1085.1290283, 0.0, 0.0, 0.0, -1, -1, -1, 600.0, 600.0);
-	g_ObjectsText[2] = CreateDynamicObject(19371, 581.0499878, 865.6069946, -42.8329999, 0.0, 0.0, 270.0, -1, -1, -1, 600.0, 600.0);
-	g_ObjectsText[3] = CreateDynamicObject(19371, -123.84375, -312.6748047, 3.6150001, 0.0, 0.0, 270.0, -1, -1, -1, 600.0, 600.0);
-	g_ObjectsText[4] = CreateDynamicObject(19371, 2568.727539, -1290.234741, 1045.155151, 0.0, 0.0, 29.800006, 2, 2, -1, 600.0, 600.0);
-	g_ObjectsText[5] = CreateDynamicObject(19371, 2568.727539, -1290.234741, 1045.155151, 0.0, 0.0, 29.800006, 3, 2, -1, 600.0, 600.0);
-	g_ObjectsText[6] = CreateDynamicObject(19374, -1377.9820557, 1486.0889893, 12.1140003, 0.0, 0.0, 270.0);
-	g_MetalLabel = CreateDynamic3DTextLabel(" ",COLOR_NEON_STAGE_2,373.4055,850.4127,19.9617,30.0,INVALID_PLAYER_ID,INVALID_VEHICLE_ID,0,0,0,-1,30.0);
+	g_objects_text[0] = CreateDynamicObject(19371, -439.5039978, -59.87200165, 60.2179985, 0.0, 0.0, 10.0, -1, -1, -1, 600.0, 600.0);
+	g_objects_text[1] = CreateDynamicObject(19371, 335.0570068, 1124.4399414, 1085.1290283, 0.0, 0.0, 0.0, -1, -1, -1, 600.0, 600.0);
+	g_objects_text[2] = CreateDynamicObject(19371, 581.0499878, 865.6069946, -42.8329999, 0.0, 0.0, 270.0, -1, -1, -1, 600.0, 600.0);
+	g_objects_text[3] = CreateDynamicObject(19371, -123.84375, -312.6748047, 3.6150001, 0.0, 0.0, 270.0, -1, -1, -1, 600.0, 600.0);
+	g_objects_text[4] = CreateDynamicObject(19371, 2568.727539, -1290.234741, 1045.155151, 0.0, 0.0, 29.800006, 2, 2, -1, 600.0, 600.0);
+	g_objects_text[5] = CreateDynamicObject(19371, 2568.727539, -1290.234741, 1045.155151, 0.0, 0.0, 29.800006, 3, 2, -1, 600.0, 600.0);
+	g_objects_text[6] = CreateDynamicObject(19374, -1377.9820557, 1486.0889893, 12.1140003, 0.0, 0.0, 270.0);
+	g_metal_label = CreateDynamic3DTextLabel(" ", COLOR_NOTICE, 373.4055, 850.4127, 19.9617, 30.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 0, 0, 0, -1, 30.0);
 
 	new text[150];
-	format(text,sizeof(text),"ПОКУПКА\nТравка лёгкая: %i$\nТравка тяжёлая %i$",5,10);
-	SetDynamicObjectMaterialText(g_ObjectsText[1],0,text,OBJECT_MATERIAL_SIZE_512x256,"Tahoma",24,1,COLOR_WHITE,0,OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
-	format(text,sizeof(text),"ПОКУПКА РУДЫ\n\nЦена за 10 руды: %i$",10 * ORE_PRICE);
-	SetDynamicObjectMaterialText(g_ObjectsText[2],0,text,OBJECT_MATERIAL_SIZE_512x256,"Tahoma",20,1,COLOR_WHITE,0,OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
-	format(text,sizeof(text),"ПОКУПКА ПРОДУКТОВ\n\nЦена за 10 упаковок: %i$",10 * ORE_PRICE);
-	SetDynamicObjectMaterialText(g_ObjectsText[3],0,text,OBJECT_MATERIAL_SIZE_512x256,"Tahoma",20,1,COLOR_WHITE,0,OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
+
+	format(text, sizeof text, "ПОКУПКА\nТравка лёгкая: %i$\nТравка тяжёлая %i$", 5, 10);
+	SetDynamicObjectMaterialText(g_objects_text[1], 0, text, OBJECT_MATERIAL_SIZE_512x256, "Tahoma", 24, 1, COLOR_WHITE, 0, OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
+	format(text, sizeof text, "ПОКУПКА РУДЫ\n\nЦена за 10 руды: %i$", 10 * ORE_PRICE);
+	SetDynamicObjectMaterialText(g_objects_text[2], 0, text, OBJECT_MATERIAL_SIZE_512x256, "Tahoma", 20, 1, COLOR_WHITE, 0, OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
+	format(text, sizeof text, "ПОКУПКА ПРОДУКТОВ\n\nЦена за 10 упаковок: %i$", 10 * ORE_PRICE);
+	SetDynamicObjectMaterialText(g_objects_text[3], 0, text, OBJECT_MATERIAL_SIZE_512x256, "Tahoma", 20, 1, COLOR_WHITE, 0, OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
 }
+
 
 // The stock starts anew with the server.
-stock Stock_Init()
+stock StockInit()
 {
-	Stock_CreateSigns();
-	Stock_Change(STOCK_FOOD, 10000);
-	Stock_Change(STOCK_BARGE_WEAPONS, 20);
-	Stock_Change(STOCK_WEAPON_PARTS, 20);
-	Stock_Change(STOCK_WOOD, 10000);
-	Stock_Change(STOCK_ORE, 10000);
+	StockCreateSigns();
+	StockChange(STOCK_FOOD, 10000);
+	StockChange(STOCK_BARGE_WEAPONS, 20);
+	StockChange(STOCK_WEAPON_PARTS, 20);
+	StockChange(STOCK_WOOD, 10000);
+	StockChange(STOCK_ORE, 10000);
 
 	print("Результат загрузки РАБОЧИХ СКЛАДОВ:");
-	printf("[Продуктовый завод] Упаковано: %i кг",g_LoadingStock[STOCK_FOOD]);
-	printf("[Баржа] Оружия на борту: %i шт",g_LoadingStock[STOCK_BARGE_WEAPONS]);
-	printf("[КАСС] На складе: %i шт",g_LoadingStock[STOCK_WEAPON_PARTS]);
-	printf("[Лесопилка] На складе: %i кг",g_LoadingStock[STOCK_WOOD]);
-	printf("[Шахта] На складе: %i кг",g_LoadingStock[STOCK_ORE]);
+	printf("[Продуктовый завод] Упаковано: %i кг", g_loading_stock[STOCK_FOOD]);
+	printf("[Баржа] Оружия на борту: %i шт", g_loading_stock[STOCK_BARGE_WEAPONS]);
+	printf("[КАСС] На складе: %i шт", g_loading_stock[STOCK_WEAPON_PARTS]);
+	printf("[Лесопилка] На складе: %i кг", g_loading_stock[STOCK_WOOD]);
+	printf("[Шахта] На складе: %i кг", g_loading_stock[STOCK_ORE]);
 }
 
-stock ShowMinMenuBuy(playerid,shopItem,price,value,listid)
+
+static stock ShowMinMenuBuy(playerid, shop_item, price, value, listid)
 {
 	new bool:loading = (listid == CARGO_LIST_LOAD);
-	g_IdVehicleinv[playerid] = GetPlayerVehicleID(playerid);
-	g_LoadIndex[playerid] = 0;
-	g_LoadList[playerid] = listid;
 
-	Cargo_SetValue(playerid, value, price);
-	Cargo_SetPreview(playerid, shopItem);
+	g_id_vehicle_inventory[playerid] = GetPlayerVehicleID(playerid);
+	g_load_index[playerid] = 0;
+	g_load_list[playerid] = listid;
 
-	PlayerTextDrawBoxColour(playerid,g_GuiLoadmenu[playerid][CARGO_TD_TAB_LOAD], loading ? PRESS_BUTTON : BOX_COLOR_ON_OVER_GLOBAL);
-	PlayerTextDrawSetString(playerid,g_GuiLoadmenu[playerid][CARGO_TD_TAB_LOAD],"LOAD");
-	PlayerTextDrawBoxColour(playerid,g_GuiLoadmenu[playerid][CARGO_TD_TAB_UNLOAD], loading ? BOX_COLOR_ON_OVER_GLOBAL : PRESS_BUTTON);
-	PlayerTextDrawSetString(playerid,g_GuiLoadmenu[playerid][CARGO_TD_TAB_UNLOAD],"UNLOAD");
-	PlayerTextDrawSetString(playerid,g_GuiLoadmenu[playerid][CARGO_TD_ACCEPT], loading ? "LOAD" : "UNLOAD");
-	for(new i; i < sizeof(g_GuiLoadmenu[]); i++) PlayerTextDrawShow(playerid,g_GuiLoadmenu[playerid][i]);
+	CargoSetValue(playerid, value, price);
+	CargoSetPreview(playerid, shop_item);
+
+	PlayerTextDrawBoxColour(playerid, g_gui_loadmenu[playerid][CARGO_TD_TAB_LOAD], loading ? PRESS_BUTTON : BOX_COLOR_ON_OVER_GLOBAL);
+	PlayerTextDrawSetString(playerid, g_gui_loadmenu[playerid][CARGO_TD_TAB_LOAD], "LOAD");
+	PlayerTextDrawBoxColour(playerid, g_gui_loadmenu[playerid][CARGO_TD_TAB_UNLOAD], loading ? BOX_COLOR_ON_OVER_GLOBAL : PRESS_BUTTON);
+	PlayerTextDrawSetString(playerid, g_gui_loadmenu[playerid][CARGO_TD_TAB_UNLOAD], "UNLOAD");
+	PlayerTextDrawSetString(playerid, g_gui_loadmenu[playerid][CARGO_TD_ACCEPT], loading ? "LOAD" : "UNLOAD");
+
+	for(new i = 0; i < sizeof g_gui_loadmenu[]; i++)
+		PlayerTextDrawShow(playerid, g_gui_loadmenu[playerid][i]);
+
 
 	Dialog_Hide(playerid);
-	g_Showerbuy[playerid] = 1;
-	SelectTextDraw(playerid,SLOT_HIGHLIGHT);
+	g_shop_open[playerid] = 1;
+	SelectTextDraw(playerid, SLOT_HIGHLIGHT);
+
+
 	return 1;
 }
+
 
 stock HidePlayerBuy(playerid, bool:cancel_select = true)
 {
-	PlayerTextDrawSetString(playerid,g_GuiLoadmenu[playerid][CARGO_TD_PRICE],"amount: 0~n~price: 0$");
-	for(new i; i < sizeof(g_GuiLoadmenu[]); i++) PlayerTextDrawHide(playerid,g_GuiLoadmenu[playerid][i]);
+	PlayerTextDrawSetString(playerid, g_gui_loadmenu[playerid][CARGO_TD_PRICE], "amount: 0~n~price: 0$");
 
-	PlayerTextDrawBoxColour(playerid,g_GuiLoadmenu[playerid][CARGO_TD_TAB_UNLOAD], BOX_COLOR_ON_OVER_GLOBAL);
-	PlayerTextDrawBoxColour(playerid,g_GuiLoadmenu[playerid][CARGO_TD_TAB_LOAD], BOX_COLOR_ON_OVER_GLOBAL);
+	for(new i = 0; i < sizeof g_gui_loadmenu[]; i++)
+		PlayerTextDrawHide(playerid, g_gui_loadmenu[playerid][i]);
 
-	if(cancel_select) CancelSelectTextDraw(playerid);
-	g_LoadValue[playerid] = g_LoadIndex[playerid] = g_LoadList[playerid] = g_Showerbuy[playerid] = 0;
-	g_IdVehicleinv[playerid] = -1;
+
+	PlayerTextDrawBoxColour(playerid, g_gui_loadmenu[playerid][CARGO_TD_TAB_UNLOAD], BOX_COLOR_ON_OVER_GLOBAL);
+	PlayerTextDrawBoxColour(playerid, g_gui_loadmenu[playerid][CARGO_TD_TAB_LOAD], BOX_COLOR_ON_OVER_GLOBAL);
+
+	if(cancel_select)
+		CancelSelectTextDraw(playerid);
+
+
+	g_load_value[playerid] = g_load_index[playerid] = g_load_list[playerid] = g_shop_open[playerid] = 0;
+	g_id_vehicle_inventory[playerid] = -1;
 	Dialog_Hide(playerid);
+
+
 	return 1;
 }
 
+
 // Unloading at the docks: all that there is of the item, the amount is not chosen
-stock ShowPlayerUnloadMenu_GET(playerid, vehicleid, item)
+stock CargoShowUnloadAll(playerid, vehicleid, item)
 {
 	new const BUTTONS[] = {0, CARGO_TD_ITEM, CARGO_TD_ACCEPT, CARGO_TD_CLOSE, CARGO_TD_PRICE, 9, CARGO_TD_TAB_UNLOAD, CARGO_TD_TAB_LOAD};
 	new value;
-	for(new c; c < CAR_DATA[g_VehicleInfo[vehicleid][Model]][vTrunkSlots]; c++)
+
+	for(new c = 0; c < CAR_DATA[g_vehicle_info[vehicleid][vi_model]][vm_trunk_slots]; c++)
 	{
-		if(g_VehicleInfo[vehicleid][Inventory_Car][c] == item) value += g_VehicleInfo[vehicleid][Inventory_Car_Value][c];
+		if(g_vehicle_info[vehicleid][vi_items][c] == item)
+			value += g_vehicle_info[vehicleid][vi_amounts][c];
 	}
-	if(value == 0) return SendClientMessage(playerid, COLOR_WHITE, "[Разгрузка] '%s' не найдено в багажнике", ITEM_NAMES[item][itemName]);
 
-	Cargo_SetValue(playerid, value, ITEM_INFO[item][sellPrice]);
-	Cargo_SetPreview(playerid, item);
-	PlayerTextDrawSetString(playerid, g_GuiLoadmenu[playerid][CARGO_TD_ACCEPT], "UNLOAD");
-	PlayerTextDrawBoxColour(playerid, g_GuiLoadmenu[playerid][CARGO_TD_TAB_UNLOAD], PRESS_BUTTON);
-	PlayerTextDrawBoxColour(playerid, g_GuiLoadmenu[playerid][CARGO_TD_TAB_LOAD], BOX_COLOR_ON_OVER_GLOBAL);
-	for(new i; i < sizeof(BUTTONS); i++) PlayerTextDrawShow(playerid, g_GuiLoadmenu[playerid][BUTTONS[i]]);
 
-	g_IdVehicleinv[playerid] = vehicleid;
-	g_LoadList[playerid] = CARGO_LIST_UNLOAD;
-	g_LoadIndex[playerid] = g_LoadValue[playerid] = -1;
-	g_Showerbuy[playerid] = 1;
+	if(value == 0)
+		return SendClientMessage(playerid, COLOR_WHITE, "[Разгрузка] '%s' не найдено в багажнике", ITEM_NAMES[item][in_name]);
+
+
+	CargoSetValue(playerid, value, ITEM_INFO[item][ii_sell_price]);
+	CargoSetPreview(playerid, item);
+	PlayerTextDrawSetString(playerid, g_gui_loadmenu[playerid][CARGO_TD_ACCEPT], "UNLOAD");
+	PlayerTextDrawBoxColour(playerid, g_gui_loadmenu[playerid][CARGO_TD_TAB_UNLOAD], PRESS_BUTTON);
+	PlayerTextDrawBoxColour(playerid, g_gui_loadmenu[playerid][CARGO_TD_TAB_LOAD], BOX_COLOR_ON_OVER_GLOBAL);
+
+	for(new i = 0; i < sizeof BUTTONS; i++)
+		PlayerTextDrawShow(playerid, g_gui_loadmenu[playerid][BUTTONS[i]]);
+
+
+	g_id_vehicle_inventory[playerid] = vehicleid;
+	g_load_list[playerid] = CARGO_LIST_UNLOAD;
+	g_load_index[playerid] = g_load_value[playerid] = -1;
+	g_shop_open[playerid] = 1;
 	SelectTextDraw(playerid, SLOT_HIGHLIGHT);
+
+
 	return 1;
 }
+
 
 // The key that opens the menu in a loading area. Returns 0 if there is nothing to open here.
-stock Cargo_Open(playerid)
+stock CargoOpen(playerid)
 {
-	new place = Cargo_FindPlace(playerid);
-	if(place == -1) return 0;
+	new place = CargoFindPlace(playerid);
 
-	new PLAYER_STATE:playerState = GetPlayerState(playerid), vehicleid = GetPlayerVehicleID(playerid), id = g_AreaId[g_PlayerAreaID[playerid]];
-	if(CARGO_PLACES[place][cAreaType] == D_GUN_AREA_TYPE_6)
+	if(place == -1)
+		return 0;
+
+
+	new
+		PLAYER_STATE:player_state = GetPlayerState(playerid),
+		vehicleid = GetPlayerVehicleID(playerid),
+		id = g_area_id[g_player_area_id[playerid]];
+
+	if(CARGO_PLACES[place][cp_area_type] == AREA_TYPE_GAS_STATION)
 	{
-		if(playerState != PLAYER_STATE_ONFOOT && playerState != PLAYER_STATE_DRIVER) return 0;
-		if(g_GasStationInfo[id][b2Owned] == -1)
+		if(player_state != PLAYER_STATE_ONFOOT && player_state != PLAYER_STATE_DRIVER)
+			return 0;
+
+
+		if(g_gas_station_info[id][gs_owned] == -1)
 		{
 			callcmd::buybizf(playerid);
+
 			return 1;
 		}
-		if(playerState == PLAYER_STATE_DRIVER && Cargo_IsTrunkBusy(playerid, vehicleid)) return 1;
-		g_LoadIndex[playerid] = 0;
-		return ShowMinMenuBuy(playerid,Cargo_GetLoadItem(playerid, place),0,0,CARGO_LIST_LOAD);
+
+
+		if(player_state == PLAYER_STATE_DRIVER && CargoIsTrunkBusy(playerid, vehicleid))
+			return 1;
+
+
+		g_load_index[playerid] = 0;
+
+
+		return ShowMinMenuBuy(playerid, CargoGetLoadItem(playerid, place), 0, 0, CARGO_LIST_LOAD);
 	}
-	if(CARGO_PLACES[place][cLoadItem] != 0)
+
+
+	if(CARGO_PLACES[place][cp_load_item] != 0)
 	{
-		if(Cargo_IsTrucker(playerid, vehicleid) && !Cargo_IsTrunkBusy(playerid, vehicleid)) ShowMinMenuBuy(playerid,CARGO_PLACES[place][cLoadItem],0,0,CARGO_LIST_LOAD);
+		if(CargoIsTrucker(playerid, vehicleid) && !CargoIsTrunkBusy(playerid, vehicleid))
+			ShowMinMenuBuy(playerid, CARGO_PLACES[place][cp_load_item], 0, 0, CARGO_LIST_LOAD);
+
 		return 1;
 	}
-	if(CARGO_PLACES[place][cAreaType] == D_GUN_AREA_TYPE_10 && g_BusinessInfo[id][bOwned] == -1) return SendClientMessage(playerid, COLOR_WARNING,"[!] Бизнес не работает");
-	if(playerState != PLAYER_STATE_DRIVER) return 0;
-	if(!Cargo_IsTrunkBusy(playerid, vehicleid)) Cargo_OpenUnload(playerid, place, vehicleid);
+
+
+	if(CARGO_PLACES[place][cp_area_type] == AREA_TYPE_BUSINESS_UNLOAD && g_business_info[id][bi_owned] == -1)
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Бизнес не работает");
+
+
+	if(player_state != PLAYER_STATE_DRIVER)
+		return 0;
+
+
+	if(!CargoIsTrunkBusy(playerid, vehicleid))
+		CargoOpenUnload(playerid, place, vehicleid);
+
+
 	return 1;
 }
 
+
 // Returns 0 if the textdraw is not a button of this menu.
-stock Cargo_OnClick(playerid, PlayerText:playertextid)
+stock CargoOnClick(playerid, PlayerText:playertextid)
 {
 	new button = CARGO_TD_ITEM;
-	while(g_GuiLoadmenu[playerid][button] != playertextid)
-	{
-		if(++button >= sizeof(g_GuiLoadmenu[])) return 0;
-	}
-	if(button == CARGO_TD_CLOSE) return HidePlayerBuy(playerid);
 
-	if(g_PlayerAreaID[playerid] == -1) return 1;
-	if(button == CARGO_TD_ACCEPT && g_LoadList[playerid] == CARGO_LIST_UNLOAD && g_AreaType[g_PlayerAreaID[playerid]] == D_GUN_AREA_TYPE_42)
+	while(g_gui_loadmenu[playerid][button] != playertextid)
 	{
-		DB_UnloadItems(playerid,GetPlayerVehicleID(playerid),ITEM_INFO[701][sellPrice],701);
+		if(++button >= sizeof g_gui_loadmenu[])
+			return 0;
+	}
+
+
+	if(button == CARGO_TD_CLOSE)
+		return HidePlayerBuy(playerid);
+
+
+	if(g_player_area_id[playerid] == -1)
+		return 1;
+
+
+	if(button == CARGO_TD_ACCEPT && g_load_list[playerid] == CARGO_LIST_UNLOAD && g_area_type[g_player_area_id[playerid]] == AREA_TYPE_DOCKS)
+	{
+		DbUnloadItems(playerid, GetPlayerVehicleID(playerid), ITEM_INFO[701][ii_sell_price], 701);
+
 		return 1;
 	}
-	new place = Cargo_FindPlace(playerid);
-	if(place == -1) return 1;
 
-	new bool:loading = (g_LoadList[playerid] == CARGO_LIST_LOAD);
-	if(!loading && g_LoadList[playerid] != CARGO_LIST_UNLOAD) return 1;
+
+	new place = CargoFindPlace(playerid);
+
+	if(place == -1)
+		return 1;
+
+
+	new bool:loading = (g_load_list[playerid] == CARGO_LIST_LOAD);
+
+	if(!loading && g_load_list[playerid] != CARGO_LIST_UNLOAD)
+		return 1;
+
+
 	switch(button)
 	{
-		case CARGO_TD_PLUS: Cargo_ChangeValue(playerid, place, 1);
-		case CARGO_TD_MINUS: Cargo_ChangeValue(playerid, place, -1);
-		case CARGO_TD_NEXT: Cargo_ChangeItem(playerid, place, 1);
-		case CARGO_TD_PREVIOUS: Cargo_ChangeItem(playerid, place, -1);
+		case CARGO_TD_PLUS:
+			CargoChangeValue(playerid, place, 1);
+
+		case CARGO_TD_MINUS:
+			CargoChangeValue(playerid, place, -1);
+
+		case CARGO_TD_NEXT:
+			CargoChangeItem(playerid, place, 1);
+
+		case CARGO_TD_PREVIOUS:
+			CargoChangeItem(playerid, place, -1);
+
 		case CARGO_TD_ACCEPT:
 		{
-			if(g_LoadValue[playerid] <= 0) return 1;
-			if(!loading) Cargo_Unload(playerid, place);
-			else if(CARGO_PLACES[place][cAreaType] == D_GUN_AREA_TYPE_6) Cargo_BuyAtGasStation(playerid, place);
-			else Cargo_Load(playerid, place);
+			if(g_load_value[playerid] <= 0)
+				return 1;
+
+
+			if(!loading)
+				CargoUnload(playerid, place);
+
+			else if(CARGO_PLACES[place][cp_area_type] == AREA_TYPE_GAS_STATION)
+				CargoBuyAtGasStation(playerid, place);
+
+			else
+				CargoLoad(playerid, place);
 		}
+
 		case CARGO_TD_TAB_UNLOAD:
 		{
 			new vehicleid = GetPlayerVehicleID(playerid);
-			if(!loading || CARGO_PLACES[place][cUnloadBox] == 0 || !Cargo_IsTrucker(playerid, vehicleid)) return 1;
-			if(!Cargo_IsTrunkBusy(playerid, vehicleid)) Cargo_OpenUnload(playerid, place, vehicleid);
+
+			if(!loading)
+				return 1;
+
+
+			if(CARGO_PLACES[place][cp_unload_box] == 0)
+				return 1;
+
+
+			if(!CargoIsTrucker(playerid, vehicleid))
+				return 1;
+
+
+			if(!CargoIsTrunkBusy(playerid, vehicleid))
+				CargoOpenUnload(playerid, place, vehicleid);
 		}
+
 		case CARGO_TD_TAB_LOAD:
 		{
-			if(!loading) Cargo_OpenLoad(playerid, place);
+			if(!loading)
+				CargoOpenLoad(playerid, place);
 		}
 	}
+
+
 	return 1;
 }
 
-static stock Cargo_FindPlace(playerid)
+
+static stock CargoFindPlace(playerid)
 {
-	if(g_PlayerAreaID[playerid] == -1) return -1;
-	new areaType = g_AreaType[g_PlayerAreaID[playerid]];
-	for(new i; i < sizeof(CARGO_PLACES); i++)
+	if(g_player_area_id[playerid] == -1)
+		return -1;
+
+
+	new area_type = g_area_type[g_player_area_id[playerid]];
+
+	for(new i = 0; i < sizeof CARGO_PLACES; i++)
 	{
-		if(CARGO_PLACES[i][cAreaType] == areaType) return i;
+		if(CARGO_PLACES[i][cp_area_type] == area_type)
+			return i;
 	}
+
+
 	return -1;
 }
 
-static stock Cargo_IsTrucker(playerid, vehicleid)
+
+static stock CargoIsTrucker(playerid, vehicleid)
 {
-	return GetPlayerState(playerid) == PLAYER_STATE_DRIVER && g_VehicleInfo[vehicleid][Faction] == 38 && g_PlayerInfo[playerid][pJob] == 4;
+	return GetPlayerState(playerid) == PLAYER_STATE_DRIVER && g_vehicle_info[vehicleid][vi_faction] == 38 && g_player_info[playerid][pi_job] == 4;
 }
 
-static stock Cargo_IsTrunkBusy(playerid, vehicleid)
+
+static stock CargoIsTrunkBusy(playerid, vehicleid)
 {
 	foreach(new i: Player)
 	{
-		if(i != playerid && g_IdVehicleinv[i] == vehicleid)
+		if(i != playerid && g_id_vehicle_inventory[i] == vehicleid)
 		{
-			SendClientMessage(playerid, COLOR_WARNING,"[!] Один из игроков уже использует багажник транспорта");
+			SendClientMessage(playerid, COLOR_WARNING, "[!] Один из игроков уже использует багажник транспорта");
+
 			return 1;
 		}
 	}
+
 	return 0;
 }
 
-static stock Cargo_CanUnload(place, item)
+
+static stock CargoCanUnload(place, item)
 {
-	return item != 0 && (item == CARGO_PLACES[place][cUnloadBox] || item == CARGO_PLACES[place][cUnloadLoose]);
+	return item != 0 && (item == CARGO_PLACES[place][cp_unload_box] || item == CARGO_PLACES[place][cp_unload_loose]);
 }
 
-static stock Cargo_GetLoadItem(playerid, place)
+
+static stock CargoGetLoadItem(playerid, place)
 {
-	if(CARGO_PLACES[place][cAreaType] != D_GUN_AREA_TYPE_6) return CARGO_PLACES[place][cLoadItem];
-	return GetPlayerState(playerid) == PLAYER_STATE_DRIVER ? GAS_STATION_ITEMS[g_LoadIndex[playerid]] : GAS_STATION_ITEMS_ON_FOOT[g_LoadIndex[playerid]];
+	if(CARGO_PLACES[place][cp_area_type] != AREA_TYPE_GAS_STATION)
+		return CARGO_PLACES[place][cp_load_item];
+
+	return GetPlayerState(playerid) == PLAYER_STATE_DRIVER ? GAS_STATION_ITEMS[g_load_index[playerid]] : GAS_STATION_ITEMS_ON_FOOT[g_load_index[playerid]];
 }
 
-static stock Cargo_GetLoadPrice(playerid, place)
+
+static stock CargoGetLoadPrice(playerid, place)
 {
-	if(CARGO_PLACES[place][cAreaType] == D_GUN_AREA_TYPE_6) return g_GasStationInfo[g_AreaId[g_PlayerAreaID[playerid]]][b2FuelPrice];
-	return CARGO_PLACES[place][cLoadPrice];
+	if(CARGO_PLACES[place][cp_area_type] == AREA_TYPE_GAS_STATION)
+		return g_gas_station_info[g_area_id[g_player_area_id[playerid]]][gs_fuel_price];
+
+	return CARGO_PLACES[place][cp_load_price];
 }
 
-static stock Cargo_GetUnloadPrice(playerid, place, item)
+
+static stock CargoGetUnloadPrice(playerid, place, item)
 {
-	switch(CARGO_PLACES[place][cAreaType])
+	switch(CARGO_PLACES[place][cp_area_type])
 	{
-		case D_GUN_AREA_TYPE_6: return g_GasStationInfo[g_AreaId[g_PlayerAreaID[playerid]]][b2PurchasePrice];
-		case D_GUN_AREA_TYPE_10: return g_BusinessInfo[g_AreaId[g_PlayerAreaID[playerid]]][bEnterProdPrice];
+		case AREA_TYPE_GAS_STATION:
+			return g_gas_station_info[g_area_id[g_player_area_id[playerid]]][gs_purchase_price];
+
+		case AREA_TYPE_BUSINESS_UNLOAD:
+			return g_business_info[g_area_id[g_player_area_id[playerid]]][bi_enter_prod_price];
 	}
-	return ITEM_INFO[item][sellPrice];
+
+	return ITEM_INFO[item][ii_sell_price];
 }
 
-static stock Cargo_SetValue(playerid, value, price)
+
+static stock CargoSetValue(playerid, value, price)
 {
-	g_LoadValue[playerid] = value;
-	new priceText[50];
-	format(priceText, sizeof(priceText),"amount: %i~n~price: %i$",value,value*price);
-	PlayerTextDrawSetString(playerid,g_GuiLoadmenu[playerid][CARGO_TD_PRICE], "%s", priceText);
+	g_load_value[playerid] = value;
+
+	new price_text[50];
+
+	format(price_text, sizeof price_text, "amount: %i~n~price: %i$", value, value * price);
+	PlayerTextDrawSetString(playerid, g_gui_loadmenu[playerid][CARGO_TD_PRICE], "%s", price_text);
 }
 
-static stock Cargo_SetPreview(playerid, item)
+
+static stock CargoSetPreview(playerid, item)
 {
-	PlayerTextDrawSetPreviewModel(playerid,g_GuiLoadmenu[playerid][CARGO_TD_ITEM], ITEM_INFO[item][Objectid]);
-	PlayerTextDrawSetPreviewRot(playerid,g_GuiLoadmenu[playerid][CARGO_TD_ITEM], ITEM_INFO[item][coords_x],ITEM_INFO[item][coords_y],ITEM_INFO[item][coords_z],ITEM_INFO[item][coords_r]);
-	PlayerTextDrawShow(playerid, g_GuiLoadmenu[playerid][CARGO_TD_ITEM]);
+	PlayerTextDrawSetPreviewModel(playerid, g_gui_loadmenu[playerid][CARGO_TD_ITEM], ITEM_INFO[item][ii_objectid]);
+	PlayerTextDrawSetPreviewRot(
+		playerid,
+		g_gui_loadmenu[playerid][CARGO_TD_ITEM],
+		ITEM_INFO[item][ii_coords_x],
+		ITEM_INFO[item][ii_coords_y],
+		ITEM_INFO[item][ii_coords_z],
+		ITEM_INFO[item][ii_coords_r]
+	);
+	PlayerTextDrawShow(playerid, g_gui_loadmenu[playerid][CARGO_TD_ITEM]);
 }
+
 
 // The amount goes round: after the greatest comes 0 and back.
-static stock Cargo_ChangeValue(playerid, place, step)
+static stock CargoChangeValue(playerid, place, step)
 {
-	new maxValue = CARGO_MAX_LOAD, price;
-	if(g_LoadList[playerid] == CARGO_LIST_LOAD) price = Cargo_GetLoadPrice(playerid, place);
+	new
+		max_value = CARGO_MAX_LOAD,
+		price;
+
+	if(g_load_list[playerid] == CARGO_LIST_LOAD)
+		price = CargoGetLoadPrice(playerid, place);
 	else
 	{
-		new vehicleid = GetPlayerVehicleID(playerid), slot = g_LoadIndex[playerid];
-		maxValue = g_VehicleInfo[vehicleid][Inventory_Car_Value][slot];
-		price = Cargo_GetUnloadPrice(playerid, place, g_VehicleInfo[vehicleid][Inventory_Car][slot]);
+		new
+			vehicleid = GetPlayerVehicleID(playerid),
+			slot = g_load_index[playerid];
+
+		max_value = g_vehicle_info[vehicleid][vi_amounts][slot];
+		price = CargoGetUnloadPrice(playerid, place, g_vehicle_info[vehicleid][vi_items][slot]);
 	}
 
-	new value = g_LoadValue[playerid] + step;
-	if(value > maxValue) value = 0;
-	else if(value < 0) value = maxValue;
-	Cargo_SetValue(playerid, value, price);
+
+	new value = g_load_value[playerid] + step;
+
+	if(value > max_value)
+		value = 0;
+
+	else if(value < 0)
+		value = max_value;
+
+
+	CargoSetValue(playerid, value, price);
 }
 
-static stock Cargo_ChangeItem(playerid, place, step)
+
+static stock CargoChangeItem(playerid, place, step)
 {
-	if(g_LoadList[playerid] == CARGO_LIST_LOAD)
+	if(g_load_list[playerid] == CARGO_LIST_LOAD)
 	{
 		new count = 1;
-		if(CARGO_PLACES[place][cAreaType] == D_GUN_AREA_TYPE_6) count = GetPlayerState(playerid) == PLAYER_STATE_DRIVER ? sizeof(GAS_STATION_ITEMS) : sizeof(GAS_STATION_ITEMS_ON_FOOT);
-		g_LoadIndex[playerid] = (g_LoadIndex[playerid] + step + count) % count;
-		Cargo_SetValue(playerid, 0, 0);
-		Cargo_SetPreview(playerid, Cargo_GetLoadItem(playerid, place));
+
+		if(CARGO_PLACES[place][cp_area_type] == AREA_TYPE_GAS_STATION)
+			count = GetPlayerState(playerid) == PLAYER_STATE_DRIVER ? sizeof GAS_STATION_ITEMS : sizeof GAS_STATION_ITEMS_ON_FOOT;
+
+
+		g_load_index[playerid] = (g_load_index[playerid] + step + count) % count;
+		CargoSetValue(playerid, 0, 0);
+		CargoSetPreview(playerid, CargoGetLoadItem(playerid, place));
+
+
 		return;
 	}
 
+
 	new vehicleid = GetPlayerVehicleID(playerid);
-	for(new c = g_LoadIndex[playerid] + step; 0 <= c < CAR_DATA[g_VehicleInfo[vehicleid][Model]][vTrunkSlots]; c += step)
+
+	for(new c = g_load_index[playerid] + step; 0 <= c < CAR_DATA[g_vehicle_info[vehicleid][vi_model]][vm_trunk_slots]; c += step)
 	{
-		if(!Cargo_CanUnload(place, g_VehicleInfo[vehicleid][Inventory_Car][c])) continue;
-		g_LoadIndex[playerid] = c;
-		Cargo_SetValue(playerid, 0, 0);
-		Cargo_SetPreview(playerid, g_VehicleInfo[vehicleid][Inventory_Car][c]);
+		if(!CargoCanUnload(place, g_vehicle_info[vehicleid][vi_items][c]))
+			continue;
+
+
+		g_load_index[playerid] = c;
+		CargoSetValue(playerid, 0, 0);
+		CargoSetPreview(playerid, g_vehicle_info[vehicleid][vi_items][c]);
+
+
 		return;
 	}
 }
 
-static stock Cargo_OpenLoad(playerid, place)
+
+static stock CargoOpenLoad(playerid, place)
 {
-	if(CARGO_PLACES[place][cAreaType] == D_GUN_AREA_TYPE_6)
+	if(CARGO_PLACES[place][cp_area_type] == AREA_TYPE_GAS_STATION)
 	{
-		if(g_GasStationInfo[g_AreaId[g_PlayerAreaID[playerid]]][b2Owned] == -1)
+		if(g_gas_station_info[g_area_id[g_player_area_id[playerid]]][gs_owned] == -1)
 		{
 			callcmd::buybizf(playerid);
+
 			return;
 		}
 	}
-	else if(CARGO_PLACES[place][cLoadItem] == 0) return;
 
-	g_LoadList[playerid] = CARGO_LIST_LOAD;
-	g_LoadIndex[playerid] = 0;
-	Cargo_SetValue(playerid, 0, 0);
-	Cargo_SetPreview(playerid, Cargo_GetLoadItem(playerid, place));
-	PlayerTextDrawSetString(playerid,g_GuiLoadmenu[playerid][CARGO_TD_ACCEPT],"LOAD");
-	PlayerTextDrawBoxColour(playerid,g_GuiLoadmenu[playerid][CARGO_TD_TAB_LOAD], PRESS_BUTTON);
-	PlayerTextDrawBoxColour(playerid,g_GuiLoadmenu[playerid][CARGO_TD_TAB_UNLOAD], BOX_COLOR_ON_OVER_GLOBAL);
-	PlayerTextDrawShow(playerid,g_GuiLoadmenu[playerid][CARGO_TD_ACCEPT]);
-	PlayerTextDrawShow(playerid,g_GuiLoadmenu[playerid][CARGO_TD_TAB_UNLOAD]);
-	PlayerTextDrawShow(playerid,g_GuiLoadmenu[playerid][CARGO_TD_TAB_LOAD]);
+	else if(CARGO_PLACES[place][cp_load_item] == 0)
+		return;
+
+
+	g_load_list[playerid] = CARGO_LIST_LOAD;
+	g_load_index[playerid] = 0;
+	CargoSetValue(playerid, 0, 0);
+	CargoSetPreview(playerid, CargoGetLoadItem(playerid, place));
+	PlayerTextDrawSetString(playerid, g_gui_loadmenu[playerid][CARGO_TD_ACCEPT], "LOAD");
+	PlayerTextDrawBoxColour(playerid, g_gui_loadmenu[playerid][CARGO_TD_TAB_LOAD], PRESS_BUTTON);
+	PlayerTextDrawBoxColour(playerid, g_gui_loadmenu[playerid][CARGO_TD_TAB_UNLOAD], BOX_COLOR_ON_OVER_GLOBAL);
+	PlayerTextDrawShow(playerid, g_gui_loadmenu[playerid][CARGO_TD_ACCEPT]);
+	PlayerTextDrawShow(playerid, g_gui_loadmenu[playerid][CARGO_TD_TAB_UNLOAD]);
+	PlayerTextDrawShow(playerid, g_gui_loadmenu[playerid][CARGO_TD_TAB_LOAD]);
 }
 
+
 // Shows the first slot of the trunk with the cargo of this place.
-static stock Cargo_ShowUnload(playerid, place, vehicleid)
+static stock CargoShowUnload(playerid, place, vehicleid)
 {
-	for(new c; c < CAR_DATA[g_VehicleInfo[vehicleid][Model]][vTrunkSlots]; c++)
+	for(new c = 0; c < CAR_DATA[g_vehicle_info[vehicleid][vi_model]][vm_trunk_slots]; c++)
 	{
-		new item = g_VehicleInfo[vehicleid][Inventory_Car][c];
-		if(!Cargo_CanUnload(place, item)) continue;
-		ShowMinMenuBuy(playerid,CARGO_PLACES[place][cUnloadBox],Cargo_GetUnloadPrice(playerid, place, item),g_VehicleInfo[vehicleid][Inventory_Car_Value][c],CARGO_LIST_UNLOAD);
-		g_LoadIndex[playerid] = c; // after ShowMinMenuBuy, it resets the slot
+		new item = g_vehicle_info[vehicleid][vi_items][c];
+
+		if(!CargoCanUnload(place, item))
+			continue;
+
+
+		ShowMinMenuBuy(
+			playerid,
+			CARGO_PLACES[place][cp_unload_box],
+			CargoGetUnloadPrice(playerid, place, item),
+			g_vehicle_info[vehicleid][vi_amounts][c],
+			CARGO_LIST_UNLOAD
+		);
+		g_load_index[playerid] = c; // after ShowMinMenuBuy, it resets the slot
+
+
 		return 1;
 	}
+
 	return 0;
 }
 
-static stock Cargo_OpenUnload(playerid, place, vehicleid)
+
+static stock CargoOpenUnload(playerid, place, vehicleid)
 {
-	if(!Cargo_ShowUnload(playerid, place, vehicleid)) SendClientMessage(playerid, COLOR_WHITE, "[Разгрузка] В багажнике нет '%s'", CARGO_PLACES[place][cUnloadName]);
+	if(!CargoShowUnload(playerid, place, vehicleid))
+		SendClientMessage(playerid, COLOR_WHITE, "[Разгрузка] В багажнике нет '%s'", CARGO_PLACES[place][cp_unload_name]);
 }
 
-static stock Cargo_Load(playerid, place)
+
+static stock CargoLoad(playerid, place)
 {
-	new value = g_LoadValue[playerid], item = CARGO_PLACES[place][cLoadItem], cost = value * CARGO_PLACES[place][cLoadPrice], stockIndex = CARGO_PLACES[place][cLoadStock];
-	if(item == 0) return 1;
-	if(g_PlayerInfo[playerid][pRCash] < cost) return SendClientMessage(playerid, COLOR_WARNING,"[!] У вас не достаточно денег");
+	new
+		value = g_load_value[playerid],
+		item = CARGO_PLACES[place][cp_load_item],
+		cost = value * CARGO_PLACES[place][cp_load_price],
+		stock_index = CARGO_PLACES[place][cp_load_stock];
+
+	if(item == 0)
+		return 1;
+
+
+	if(g_player_info[playerid][pi_cash] < cost)
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] У вас не достаточно денег");
+
 
 	new vehicleid = GetPlayerVehicleID(playerid);
+
 	if(!HasVehicleSpace(vehicleid))
 	{
 		HidePlayerBuy(playerid);
-		return SendClientMessage(playerid, COLOR_NEON_STAGE_1, "Столько не поместится в транспорт");
+
+		return SendClientMessage(playerid, COLOR_SUCCESS, "Столько не поместится в транспорт");
 	}
-	if(stockIndex != -1 && g_LoadingStock[stockIndex] < value) return SendClientMessage(playerid, COLOR_NEON_STAGE_1, "На складе нет столько %s", CARGO_PLACES[place][cLoadStockName]);
-	if(!LOAD_Vehicle(vehicleid,item,value)) return SendClientMessage(playerid, COLOR_NEON_STAGE_1, "Нет свободного места в багажнике");
-	ShowMessageTD(playerid,"+",1,item,value);
-	GivePlayerMoney_J(playerid, -cost);
-	if(stockIndex != -1) Stock_Change(stockIndex, -value);
+
+
+	if(stock_index != -1 && g_loading_stock[stock_index] < value)
+		return SendClientMessage(playerid, COLOR_SUCCESS, "На складе нет столько %s", CARGO_PLACES[place][cp_load_stock_name]);
+
+
+	if(!VehicleLoadItem(vehicleid, item, value))
+		return SendClientMessage(playerid, COLOR_SUCCESS, "Нет свободного места в багажнике");
+
+
+	ShowMessageTd(playerid, "+", 1, item, value);
+	MoneyGiveCash(playerid, -cost);
+
+	if(stock_index != -1)
+		StockChange(stock_index, -value);
+
+
 	return 1;
 }
 
-static stock Cargo_BuyAtGasStation(playerid, place)
+
+static stock CargoBuyAtGasStation(playerid, place)
 {
-	new id = g_AreaId[g_PlayerAreaID[playerid]], value = g_LoadValue[playerid], item = Cargo_GetLoadItem(playerid, place), cost = value * g_GasStationInfo[id][b2FuelPrice];
-	new bool:usesFuel = (item != 504);
-	if(g_GasStationInfo[id][b2Owned] == -1) return SendClientMessage(playerid, COLOR_WARNING,"[!] Автозаправка не работает");
-	if(g_PlayerInfo[playerid][pRCash] < cost) return SendClientMessage(playerid, COLOR_WARNING,"[!] У вас не достаточно денег");
-	if(usesFuel && g_GasStationInfo[id][b2FuelAmount] < value) return SendClientMessage(playerid, COLOR_WARNING,"[!] На этой азс нет столько бензина");
+	new
+		id = g_area_id[g_player_area_id[playerid]],
+		value = g_load_value[playerid],
+		item = CargoGetLoadItem(playerid, place),
+		cost = value * g_gas_station_info[id][gs_fuel_price];
+	new bool:uses_fuel = (item != 504);
+
+	if(g_gas_station_info[id][gs_owned] == -1)
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Автозаправка не работает");
+
+
+	if(g_player_info[playerid][pi_cash] < cost)
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] У вас не достаточно денег");
+
+
+	if(uses_fuel && g_gas_station_info[id][gs_fuel_amount] < value)
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] На этой азс нет столько бензина");
+
 
 	if(item == 502) // straight into the tank
 	{
-		new vehicleid = GetPlayerVehicleID(playerid), model = g_VehicleInfo[vehicleid][Model];
-		if(CAR_DATA[model][vFuelDrop] == 0) return SendClientMessage(playerid, COLOR_WARNING,"[!] Это транспортное средство не имеет бензобака");
-		if(g_VehicleInfo[vehicleid][Fuel] + value > CAR_DATA[model][vMaxFuel]) return SendClientMessage(playerid, COLOR_WARNING, "[!] Столько не поместится, вместимость бака %0.0f л", CAR_DATA[model][vMaxFuel]);
+		new
+			vehicleid = GetPlayerVehicleID(playerid),
+			model = g_vehicle_info[vehicleid][vi_model];
 
-		g_VehicleInfo[vehicleid][Engine] = g_VehicleInfo[vehicleid][Lights] = 0;
-		Vehicle_ApplyParams(vehicleid);
-		ShowMessageTD(playerid,"~w~Re-Fueling Vehicle, please wait",0,0,0);
-		g_VehicleInfo[vehicleid][Fuel] += value;
+		if(CAR_DATA[model][vm_fuel_drop] == 0)
+			return SendClientMessage(playerid, COLOR_WARNING, "[!] Это транспортное средство не имеет бензобака");
+
+
+		if(g_vehicle_info[vehicleid][vi_fuel] + value > CAR_DATA[model][vm_max_fuel])
+			return SendClientMessage(playerid, COLOR_WARNING, "[!] Столько не поместится, вместимость бака %0.0f л", CAR_DATA[model][vm_max_fuel]);
+
+
+		g_vehicle_info[vehicleid][vi_engine] = g_vehicle_info[vehicleid][vi_lights] = 0;
+		VehicleApplyParams(vehicleid);
+		ShowMessageTd(playerid, "~w~Re-Fueling Vehicle, please wait", 0, 0, 0);
+		g_vehicle_info[vehicleid][vi_fuel] += value;
 	}
 	else
 	{
-		if(!GiveInventory(playerid,value,item)) return 1;
-		ShowMessageTD(playerid,"+",1,item,value);
+		if(!GiveInventory(playerid, value, item))
+			return 1;
+
+
+		ShowMessageTd(playerid, "+", 1, item, value);
 	}
 
-	if(usesFuel) g_GasStationInfo[id][b2FuelAmount] -= value;
-	g_GasStationInfo[id][b2Cash] += cost;
-	GivePlayerMoney_J(playerid,-cost);
-	Cargo_SaveGasStation(id);
+
+	if(uses_fuel)
+		g_gas_station_info[id][gs_fuel_amount] -= value;
+
+
+	g_gas_station_info[id][gs_cash] += cost;
+	MoneyGiveCash(playerid, -cost);
+	CargoSaveGasStation(id);
+
+
 	return 1;
 }
 
-static stock Cargo_SaveGasStation(id)
+
+static stock CargoSaveGasStation(id)
 {
-	new stationQuery[120];
-	format(stationQuery,sizeof(stationQuery),"UPDATE bizzes_zapravki SET Cash=%i,b2ObKolicestvo=%i WHERE id=%i",g_GasStationInfo[id][b2Cash],g_GasStationInfo[id][b2FuelAmount],g_GasStationInfo[id][b2id]);
-	mysql_tquery(g_SQL, stationQuery, "", "");
+	new station_query[141];
+
+	format(
+		station_query,
+		sizeof station_query,
+		"UPDATE `"TBL_BIZZES_ZAPRAVKI"` SET `Cash` = '%i', `b2ObKolicestvo` = '%i' WHERE `id` = '%i'",
+		g_gas_station_info[id][gs_cash],
+		g_gas_station_info[id][gs_fuel_amount],
+		g_gas_station_info[id][gs_id]
+	);
+	mysql_tquery(g_sql, station_query, "", "");
 }
 
-static stock Cargo_Unload(playerid, place)
-{
-	new vehicleid = GetPlayerVehicleID(playerid), slot = g_LoadIndex[playerid], value = g_LoadValue[playerid], id = g_AreaId[g_PlayerAreaID[playerid]];
-	new item = g_VehicleInfo[vehicleid][Inventory_Car][slot];
-	if(!Cargo_CanUnload(place, item) || value > g_VehicleInfo[vehicleid][Inventory_Car_Value][slot]) return 1;
 
-	new cost = value * Cargo_GetUnloadPrice(playerid, place, item);
-	switch(CARGO_PLACES[place][cAreaType])
+static stock CargoUnload(playerid, place)
+{
+	new
+		vehicleid = GetPlayerVehicleID(playerid),
+		slot = g_load_index[playerid],
+		value = g_load_value[playerid],
+		id = g_area_id[g_player_area_id[playerid]];
+	new item = g_vehicle_info[vehicleid][vi_items][slot];
+
+	if(!CargoCanUnload(place, item))
+		return 1;
+
+
+	if(value > g_vehicle_info[vehicleid][vi_amounts][slot])
+		return 1;
+
+
+	new cost = value * CargoGetUnloadPrice(playerid, place, item);
+
+	switch(CARGO_PLACES[place][cp_area_type])
 	{
-		case D_GUN_AREA_TYPE_6:
+		case AREA_TYPE_GAS_STATION:
 		{
-			if(g_GasStationInfo[id][b2FuelAmount] + value > g_GasStationInfo[id][b2MaxFuel]) return SendClientMessage(playerid, COLOR_WARNING,"[!] Столько не поместится в АЗС");
-			if(g_GasStationInfo[id][b2Cash] - cost < 2000) return SendClientMessage(playerid, COLOR_WARNING,"[!] Недостаточно средств на счету бизнеса");
-			g_GasStationInfo[id][b2FuelAmount] += value;
-			g_GasStationInfo[id][b2Cash] -= cost;
-			Cargo_SaveGasStation(id);
+			if(g_gas_station_info[id][gs_fuel_amount] + value > g_gas_station_info[id][gs_max_fuel])
+				return SendClientMessage(playerid, COLOR_WARNING, "[!] Столько не поместится в АЗС");
+
+
+			if(g_gas_station_info[id][gs_cash] - cost < 2000)
+				return SendClientMessage(playerid, COLOR_WARNING, "[!] Недостаточно средств на счету бизнеса");
+
+
+			g_gas_station_info[id][gs_fuel_amount] += value;
+			g_gas_station_info[id][gs_cash] -= cost;
+			CargoSaveGasStation(id);
 		}
-		case D_GUN_AREA_TYPE_10:
+
+		case AREA_TYPE_BUSINESS_UNLOAD:
 		{
-			if(g_BusinessInfo[id][bProducts] + value > g_BusinessInfo[id][bMaxProducts]) return SendClientMessage(playerid, COLOR_WARNING,"[!] Столько не поместится в Бизнес");
-			if(g_BusinessInfo[id][bCash] - cost < 2000) return SendClientMessage(playerid, COLOR_WARNING,"[!] Недостаточно средств на счету бизнеса");
-			g_BusinessInfo[id][bProducts] += value;
-			g_BusinessInfo[id][bCash] -= cost;
-			Business_SaveStock(id);
+			if(g_business_info[id][bi_products] + value > g_business_info[id][bi_max_products])
+				return SendClientMessage(playerid, COLOR_WARNING, "[!] Столько не поместится в Бизнес");
+
+
+			if(g_business_info[id][bi_cash] - cost < 2000)
+				return SendClientMessage(playerid, COLOR_WARNING, "[!] Недостаточно средств на счету бизнеса");
+
+
+			g_business_info[id][bi_products] += value;
+			g_business_info[id][bi_cash] -= cost;
+			BusinessSaveStock(id);
 		}
-		case D_GUN_AREA_TYPE_39: Stock_Change(STOCK_WEAPON_PARTS, value);
+
+		case AREA_TYPE_WEAPON_STOCK:
+			StockChange(STOCK_WEAPON_PARTS, value);
 	}
 
-	g_VehicleInfo[vehicleid][Inventory_Car_Value][slot] -= value;
-	if(g_VehicleInfo[vehicleid][Inventory_Car_Value][slot] <= 0) g_VehicleInfo[vehicleid][Inventory_Car][slot] = 0;
-	GivePlayerMoney_J(playerid,cost);
 
-	if(!Cargo_ShowUnload(playerid, place, vehicleid)) HidePlayerBuy(playerid);
+	g_vehicle_info[vehicleid][vi_amounts][slot] -= value;
+
+	if(g_vehicle_info[vehicleid][vi_amounts][slot] <= 0)
+		g_vehicle_info[vehicleid][vi_items][slot] = 0;
+
+
+	MoneyGiveCash(playerid, cost);
+
+	if(!CargoShowUnload(playerid, place, vehicleid))
+		HidePlayerBuy(playerid);
+
+
 	return 1;
 }

@@ -5,46 +5,48 @@
 
 // The textdraws of the screen: the message box, the speedometer, the cargo menu and the admin panel.
 
-forward HideMessageTD(playerid); // Timer
+const LEN_SCREEN_TEXT = 24;
+
+forward HideMessageTextdraw(playerid); // Timer
 
 const MESSAGE_TIME = 2000; // ms
 
-enum ScreenPartEnum
+static enum E_SCREEN_PART
 {
-	spId, // index in the array of the textdraws. The rows are created from top to bottom, the later ones lie above
-	Float:spX,
-	Float:spY,
-	spText[24],
-	TEXT_DRAW_FONT:spFont,
-	TEXT_DRAW_ALIGN:spAlign, // 0 - not set
-	Float:spLetterX,
-	Float:spLetterY,
-	Float:spSizeX, // both sizes are 0.0 - not set
-	Float:spSizeY,
-	spColour,
-	spBackground,
-	spBox, // 0 - without a box
-	spOutline,
-	spShadow,
-	bool:spSelectable
+	scp_id, // index in the array of the textdraws. The rows are created from top to bottom, the later ones lie above
+	Float:scp_x,
+	Float:scp_y,
+	scp_text[LEN_SCREEN_TEXT],
+	TEXT_DRAW_FONT:scp_font,
+	TEXT_DRAW_ALIGN:scp_align, // 0 - not set
+	Float:scp_letter_x,
+	Float:scp_letter_y,
+	Float:scp_size_x, // both sizes are 0.0 - not set
+	Float:scp_size_y,
+	scp_colour,
+	scp_background,
+	scp_box, // 0 - without a box
+	scp_outline,
+	scp_shadow,
+	bool:scp_selectable
 }
 
-// g_GuiAdminmenu
-static const ADMIN_PANEL[1][ScreenPartEnum] =
+// g_gui_admin_menu
+static const ADMIN_PANEL[][E_SCREEN_PART] =
 {
 	{0, 475.0, 210.0, "_", TEXT_DRAW_FONT_2, TEXT_DRAW_ALIGN_LEFT, 0.3, 1.22, 600.0, 180.0, COLOR_WHITE, COLOR_BLACK, COLOR_BLACK, 1, 2, false}
 };
 
-// g_GuiInfobox: the frame, the picture and the text
-static const MESSAGE_BOX[3][ScreenPartEnum] =
+// g_gui_infobox: the frame, the picture and the text
+static const MESSAGE_BOX[MAX_INFOBOX_TD][E_SCREEN_PART] =
 {
 	{0, 346.333343, 397.648071, "usebox", TEXT_DRAW_FONT_0, TEXT_DRAW_ALIGN_LEFT, 0.0, 5.200205, 289.999847, 0.0, BOX_COLOR_GLOBAL, BOX_COLOR_GLOBAL, BOX_COLOR_GLOBAL, 0, 0, false},
 	{1, 294.333312, 400.71112, "_", TEXT_DRAW_FONT_MODEL_PREVIEW, TEXT_DRAW_ALIGN_LEFT, 0.0, 0.0, 48.00003, 31.940734, COLOR_WHITE, BOX_COLOR_GLOBAL_2, 0, 0, 0, false},
 	{2, 320.000183, 438.874053, "_", TEXT_DRAW_FONT_2, TEXT_DRAW_ALIGN_CENTER, 0.161666, 0.857481, -12.333333, 651.674377, -1, 51, BOX_COLOR_GLOBAL_2, 0, 0, false}
 };
 
-// g_GuiSpeedometer: 1 is the speed, 4 the fuel, 6 the picture of the vehicle
-static const SPEEDOMETER[15][ScreenPartEnum] =
+// g_gui_speedometer: 1 is the speed, 4 the fuel, 6 the picture of the vehicle
+static const SPEEDOMETER[MAX_SPEEDOMETER_TD][E_SCREEN_PART] =
 {
 	{0, 549.0, 355.0, "_", TEXT_DRAW_FONT_1, TEXT_DRAW_ALIGN_CENTER, -0.490001, 7.399999, 47.0, -124.0, -1, 255, 927086657, 0, 1, false},
 	{1, 552.0, 368.0, "0", TEXT_DRAW_FONT_2, TEXT_DRAW_ALIGN:0, 0.5, 2.4, 0.0, 0.0, -1, 255, 0, 0, 0, false},
@@ -63,8 +65,8 @@ static const SPEEDOMETER[15][ScreenPartEnum] =
 	{14, 533.0, 378.0, "_", TEXT_DRAW_FONT_1, TEXT_DRAW_ALIGN:0, 0.57, 2.2, 526.0, -3.0, -1, 255, -1, 0, 1, false}
 };
 
-// g_GuiLoadmenu, see CARGO_TD_* in cargo_menu.inc
-static const CARGO_MENU[12][ScreenPartEnum] =
+// g_gui_loadmenu, see CARGO_TD_* in cargo_menu.inc
+static const CARGO_MENU[MAX_LOADMENU_TD][E_SCREEN_PART] =
 {
 	{0, 549.0, 266.0, "_", TEXT_DRAW_FONT_1, TEXT_DRAW_ALIGN_CENTER, 0.5, 9.499999, 0.0, -124.0, -1, 255, 927086657, 0, 1, false},
 	{9, 549.0, 271.0, "_", TEXT_DRAW_FONT_1, TEXT_DRAW_ALIGN_CENTER, 0.5, 5.199999, 20.0, 66.0, -1, 255, BOX_COLOR_GLOBAL, 0, 1, false},
@@ -80,118 +82,185 @@ static const CARGO_MENU[12][ScreenPartEnum] =
 	{11, 518.0, 251.0, "LOAD", TEXT_DRAW_FONT_2, TEXT_DRAW_ALIGN_CENTER, 0.25, 1.199999, 8.0, 55.0, -1, 255, BOX_COLOR_ON_OVER_GLOBAL, 0, 0, true}
 };
 
-static stock PlayerText:Screen_CreatePart(playerid, const part[ScreenPartEnum])
+static stock PlayerText:ScreenCreatePart(playerid, const part[E_SCREEN_PART])
 {
-	new PlayerText:textdraw = CreatePlayerTextDraw(playerid, part[spX], part[spY], "%s", part[spText]);
-	PlayerTextDrawFont(playerid, textdraw, part[spFont]);
-	if(part[spAlign] != TEXT_DRAW_ALIGN:0) PlayerTextDrawAlignment(playerid, textdraw, part[spAlign]);
-	PlayerTextDrawLetterSize(playerid, textdraw, part[spLetterX], part[spLetterY]);
-	if(part[spSizeX] != 0.0 || part[spSizeY] != 0.0) PlayerTextDrawTextSize(playerid, textdraw, part[spSizeX], part[spSizeY]);
-	PlayerTextDrawColour(playerid, textdraw, part[spColour]);
-	PlayerTextDrawBackgroundColour(playerid, textdraw, part[spBackground]);
-	if(part[spBox] != 0)
+	new PlayerText:textdraw = CreatePlayerTextDraw(playerid, part[scp_x], part[scp_y], "%s", part[scp_text]);
+
+	PlayerTextDrawFont(playerid, textdraw, part[scp_font]);
+
+	if(part[scp_align] != TEXT_DRAW_ALIGN:0)
+		PlayerTextDrawAlignment(playerid, textdraw, part[scp_align]);
+
+
+	PlayerTextDrawLetterSize(playerid, textdraw, part[scp_letter_x], part[scp_letter_y]);
+
+	if(part[scp_size_x] != 0.0 || part[scp_size_y] != 0.0)
+		PlayerTextDrawTextSize(playerid, textdraw, part[scp_size_x], part[scp_size_y]);
+
+
+	PlayerTextDrawColour(playerid, textdraw, part[scp_colour]);
+	PlayerTextDrawBackgroundColour(playerid, textdraw, part[scp_background]);
+
+	if(part[scp_box] != 0)
 	{
 		PlayerTextDrawUseBox(playerid, textdraw, true);
-		PlayerTextDrawBoxColour(playerid, textdraw, part[spBox]);
+		PlayerTextDrawBoxColour(playerid, textdraw, part[scp_box]);
 	}
-	PlayerTextDrawSetOutline(playerid, textdraw, part[spOutline]);
-	PlayerTextDrawSetShadow(playerid, textdraw, part[spShadow]);
+
+
+	PlayerTextDrawSetOutline(playerid, textdraw, part[scp_outline]);
+	PlayerTextDrawSetShadow(playerid, textdraw, part[scp_shadow]);
 	PlayerTextDrawSetProportional(playerid, textdraw, true);
-	PlayerTextDrawSetSelectable(playerid, textdraw, part[spSelectable]);
+	PlayerTextDrawSetSelectable(playerid, textdraw, part[scp_selectable]);
+
+
 	return textdraw;
 }
 
+
 // Creates the textdraws once for a player.
-stock Load_All_TD(playerid)
+stock ScreenCreateTextdraws(playerid)
 {
-	if(GetPVarInt(playerid, "LoadAllTD") != 0) return;
-	SetPVarInt(playerid, "LoadAllTD", 1);
+	if(g_player_temp[playerid][pt_has_screen])
+		return;
 
-	g_GuiAdminmenu[playerid] = Screen_CreatePart(playerid, ADMIN_PANEL[0]);
-	for(new i; i < sizeof(MESSAGE_BOX); i++) g_GuiInfobox[playerid][MESSAGE_BOX[i][spId]] = Screen_CreatePart(playerid, MESSAGE_BOX[i]);
 
-	Speedometer_Reset(playerid);
-	for(new i; i < sizeof(SPEEDOMETER); i++) g_GuiSpeedometer[playerid][SPEEDOMETER[i][spId]] = Screen_CreatePart(playerid, SPEEDOMETER[i]);
-	PlayerTextDrawSetPreviewRot(playerid, g_GuiSpeedometer[playerid][6], -90.0, 0.0, 180.0, 0.8);
-	PlayerTextDrawSetPreviewModel(playerid, g_GuiSpeedometer[playerid][6], 411);
+	g_player_temp[playerid][pt_has_screen] = true;
 
-	for(new i; i < sizeof(CARGO_MENU); i++) g_GuiLoadmenu[playerid][CARGO_MENU[i][spId]] = Screen_CreatePart(playerid, CARGO_MENU[i]);
+	g_gui_admin_menu[playerid] = ScreenCreatePart(playerid, ADMIN_PANEL[0]);
 
-	Auth_CreateKeypad(playerid);
-	Target_CreatePanel(playerid);
+	for(new i = 0; i < sizeof MESSAGE_BOX; i++)
+		g_gui_infobox[playerid][MESSAGE_BOX[i][scp_id]] = ScreenCreatePart(playerid, MESSAGE_BOX[i]);
+
+
+	SpeedometerReset(playerid);
+
+	for(new i = 0; i < sizeof SPEEDOMETER; i++)
+		g_gui_speedometer[playerid][SPEEDOMETER[i][scp_id]] = ScreenCreatePart(playerid, SPEEDOMETER[i]);
+
+
+	PlayerTextDrawSetPreviewRot(playerid, g_gui_speedometer[playerid][6], -90.0, 0.0, 180.0, 0.8);
+	PlayerTextDrawSetPreviewModel(playerid, g_gui_speedometer[playerid][6], 411);
+
+	for(new i = 0; i < sizeof CARGO_MENU; i++)
+		g_gui_loadmenu[playerid][CARGO_MENU[i][scp_id]] = ScreenCreatePart(playerid, CARGO_MENU[i]);
+
+
+	AuthCreateKeypad(playerid);
+	TargetCreatePanel(playerid);
 }
 
-static stock Message_StartTimer(playerid)
+
+static stock MessageStartTimer(playerid)
 {
-	Timer_Stop(g_MessageTimer[playerid]);
-	g_MessageTimer[playerid] = SetTimerEx("HideMessageTD", MESSAGE_TIME, false, "i", playerid);
+	TimerStop(g_message_timer[playerid]);
+	g_message_timer[playerid] = SetTimerEx("HideMessageTextdraw", MESSAGE_TIME, false, "i", playerid);
 }
 
-static stock Message_SetItem(playerid, item)
+
+static stock MessageSetItem(playerid, item)
 {
-	PlayerTextDrawSetPreviewModel(playerid, g_GuiInfobox[playerid][1], ITEM_INFO[item][Objectid]);
-	PlayerTextDrawSetPreviewRot(playerid, g_GuiInfobox[playerid][1], ITEM_INFO[item][coords_x], ITEM_INFO[item][coords_y], ITEM_INFO[item][coords_z], ITEM_INFO[item][coords_r]);
+	PlayerTextDrawSetPreviewModel(playerid, g_gui_infobox[playerid][1], ITEM_INFO[item][ii_objectid]);
+	PlayerTextDrawSetPreviewRot(
+		playerid,
+		g_gui_infobox[playerid][1],
+		ITEM_INFO[item][ii_coords_x],
+		ITEM_INFO[item][ii_coords_y],
+		ITEM_INFO[item][ii_coords_z],
+		ITEM_INFO[item][ii_coords_r]
+	);
 }
 
-static stock bool:Message_IsPriceItem(item)
+
+static stock bool:MessageIsPriceItem(item)
 {
 	switch(item)
 	{
-		case 505, 593, 595 .. 598: return true;
+		case 505, 593, 595..598:
+			return true;
 	}
+
 	return false;
 }
 
+
 // The player has got an item: its picture and the amount
-static stock Message_ShowGift(playerid, const text[], item, value)
+static stock MessageShowGift(playerid, const text[], item, value)
 {
 	PlayerPlaySound(playerid, 30803, 0.0, 0.0, 0.0);
-	if(g_Shower[playerid] != 0) return; // the inventory is open
 
-	Message_SetItem(playerid, item);
-	if(value != 0 || ITEM_INFO[item][itemType] != 1)
+	if(g_inventory_open[playerid] != 0) // the inventory is open
+		return;
+
+
+	MessageSetItem(playerid, item);
+
+	if(value != 0 || ITEM_INFO[item][ii_type] != 1)
 	{
 		new amount[12];
-		if(Message_IsPriceItem(item)) format(amount, sizeof(amount), "%i$", value);
-		else format(amount, 7, "%s%i", text, value);
-		PlayerTextDrawSetString(playerid, g_GuiInfobox[playerid][2], "%s", amount);
-		PlayerTextDrawShow(playerid, g_GuiInfobox[playerid][2]);
+
+		if(MessageIsPriceItem(item))
+			format(amount, sizeof amount, "%i$", value);
+		else
+			format(amount, 7, "%s%i", text, value);
+
+
+		PlayerTextDrawSetString(playerid, g_gui_infobox[playerid][2], "%s", amount);
+		PlayerTextDrawShow(playerid, g_gui_infobox[playerid][2]);
 	}
-	PlayerTextDrawShow(playerid, g_GuiInfobox[playerid][0]);
-	PlayerTextDrawShow(playerid, g_GuiInfobox[playerid][1]);
-	Message_StartTimer(playerid);
+
+
+	PlayerTextDrawShow(playerid, g_gui_infobox[playerid][0]);
+	PlayerTextDrawShow(playerid, g_gui_infobox[playerid][1]);
+	MessageStartTimer(playerid);
 }
 
+
 // style: 0 - a text, 1 - a new item and its amount, 2 - a text with the picture of an item
-stock ShowMessageTD(playerid,const text[],style,item = 0,value = 0)
+stock ShowMessageTd(playerid, const text[], style, item = 0, value = 0)
 {
 	if(style == 1)
 	{
-		Message_ShowGift(playerid, text, item, value);
+		MessageShowGift(playerid, text, item, value);
+
 		return 1;
 	}
-	if(style != 0 && style != 2) return 1;
+
+
+	if(style != 0 && style != 2)
+		return 1;
+
 
 	if(style == 2)
 	{
-		Message_SetItem(playerid, item);
-		PlayerTextDrawShow(playerid, g_GuiInfobox[playerid][0]);
-		PlayerTextDrawShow(playerid, g_GuiInfobox[playerid][1]);
+		MessageSetItem(playerid, item);
+		PlayerTextDrawShow(playerid, g_gui_infobox[playerid][0]);
+		PlayerTextDrawShow(playerid, g_gui_infobox[playerid][1]);
 	}
-	PlayerTextDrawSetString(playerid, g_GuiInfobox[playerid][2], "%s", text);
-	if(g_MessageTimer[playerid] == -1) PlayerTextDrawShow(playerid, g_GuiInfobox[playerid][2]);
-	Message_StartTimer(playerid);
+
+
+	PlayerTextDrawSetString(playerid, g_gui_infobox[playerid][2], "%s", text);
+
+	if(g_message_timer[playerid] == -1)
+		PlayerTextDrawShow(playerid, g_gui_infobox[playerid][2]);
+
+
+	MessageStartTimer(playerid);
+
+
 	return 1;
 }
 
-public HideMessageTD(playerid)
+
+public HideMessageTextdraw(playerid)
 {
-	if(g_MessageTimer[playerid] > -1)
+	if(g_message_timer[playerid] > -1)
 	{
-		PlayerTextDrawHide(playerid, g_GuiInfobox[playerid][0]);
-		PlayerTextDrawHide(playerid, g_GuiInfobox[playerid][1]);
-		PlayerTextDrawHide(playerid, g_GuiInfobox[playerid][2]);
-		g_MessageTimer[playerid] = -1;
+		PlayerTextDrawHide(playerid, g_gui_infobox[playerid][0]);
+		PlayerTextDrawHide(playerid, g_gui_infobox[playerid][1]);
+		PlayerTextDrawHide(playerid, g_gui_infobox[playerid][2]);
+		g_message_timer[playerid] = -1;
 	}
+
 	return 1;
 }

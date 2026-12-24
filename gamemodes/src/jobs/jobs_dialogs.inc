@@ -3,103 +3,162 @@
 #endif
 #define _jobs_jobs_dialogs_included
 
+const LEN_VACANCY_NAME = 24;
+const LEN_VACANCY_TIP = 80;
+const MAX_VACANCY_GUIDES = 2;
+
 DialogResponse:BusFare(playerid, response, listitem, inputtext[])
 {
-	if(!response) return 1;
+	if(!response)
+		return 1;
+
 
 	new fare = strval(inputtext);
-	if(!(5 <= fare <= 15)) return Dialog_Open(playerid, Dialog:BusFare, DIALOG_STYLE_INPUT, "Плата за проезд", "Введите плату за проезд\nот 5$ до 15$", "Готово", "Отмена");
-	g_TransportFare[playerid] = fare;
 
-	new route = Bus_GetFirstRoute(GetPlayerVehicleID(playerid)), routes[64];
-	if(!route) return 1;
-	if(Bus_IsCityRoute(route)) format(routes, sizeof(routes), "Маршрут № %i Внутригородской", route + 31);
-	else format(routes, sizeof(routes), "Маршрут № %i Междугородний\nМаршрут № %i Междугородний", route + 31, route + 32);
+	if(!(5 <= fare <= 15))
+		return Dialog_Open(playerid, Dialog:BusFare, DIALOG_STYLE_INPUT, "Плата за проезд", "Введите плату за проезд\nот 5$ до 15$", "Готово", "Отмена");
+
+
+	g_transport_fare[playerid] = fare;
+
+	new
+		route = BusGetFirstRoute(GetPlayerVehicleID(playerid)),
+		routes[64];
+
+	if(route == 0)
+		return 1;
+
+
+	if(BusIsCityRoute(route))
+		format(routes, sizeof routes, "Маршрут № %i Внутригородской", route + 31);
+	else
+		format(routes, sizeof routes, "Маршрут № %i Междугородний\nМаршрут № %i Междугородний", route + 31, route + 32);
+
+
 	return Dialog_Open(playerid, Dialog:BusRoute, DIALOG_STYLE_LIST, "Выберите маршрут:", routes, "Выбрать", "Выход");
 }
 
+
 DialogResponse:BusRoute(playerid, response, listitem, inputtext[])
 {
-	if(!response) return 1;
+	if(!response)
+		return 1;
 
-	new vehicleid = GetPlayerVehicleID(playerid), route = Bus_GetFirstRoute(vehicleid);
-	if(GetPlayerState(playerid) != PLAYER_STATE_DRIVER || !route) return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы должны находиться за рулем автобуса");
-	if(0 <= listitem < (Bus_IsCityRoute(route) ? 1 : 2)) Bus_StartRoute(playerid, vehicleid, route + listitem);
+
+	new
+		vehicleid = GetPlayerVehicleID(playerid),
+		route = BusGetFirstRoute(vehicleid);
+
+	if(GetPlayerState(playerid) != PLAYER_STATE_DRIVER || route == 0)
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы должны находиться за рулем автобуса");
+
+
+	if(0 <= listitem < (BusIsCityRoute(route) ? 1 : 2))
+		BusStartRoute(playerid, vehicleid, route + listitem);
+
+
 	return 1;
 }
+
 
 // A new job on foot instead of the present one
-static stock Job_StartOnFoot(playerid, job, Float:size)
+static stock JobStartOnFoot(playerid, job, Float:size)
 {
-	RemovePlayerAttachedObject_R(playerid, 7);
+	RemovePlayerAttachedObjectEx(playerid, 7);
 	DisablePlayerCheckpoint(playerid);
-	Job_ClearOnFoot(playerid);
-	g_PlayerUnofficialJob[playerid][job] = true;
-	Job_NextPoint(playerid, job, size);
+	JobClearOnFoot(playerid);
+	g_player_unofficial_job[playerid][job] = true;
+	JobNextPoint(playerid, job, size);
 }
 
-static stock Job_QuitOnFoot(playerid)
+
+static stock JobQuitOnFoot(playerid)
 {
-	RemovePlayerAttachedObject_R(playerid, 7);
+	RemovePlayerAttachedObjectEx(playerid, 7);
 	DisablePlayerCheckpoint(playerid);
-	Job_ClearOnFoot(playerid);
+	JobClearOnFoot(playerid);
 }
 
-static stock Job_TellHowToSell(playerid, const place[])
+
+static stock JobTellHowToSell(playerid, const place[])
 {
-	SendClientMessage(playerid, COLOR_NEON_STAGE_4, place);
-	SendClientMessage(playerid, COLOR_NEON_STAGE_4, "Места продаж так же есть в /gps - по работе - [$]");
-	SendClientMessage(playerid, COLOR_NEON_STAGE_4, "Чтобы продать что то из инвентаря, выделите объекты и нажмите кнопку SELL");
-	return SendClientMessage(playerid, COLOR_NEON_STAGE_4, "Вы должны находиться возле места продажи");
+	SendClientMessage(playerid, COLOR_INFO, place);
+	SendClientMessage(playerid, COLOR_INFO, "Места продаж так же есть в /gps - по работе - [$]");
+	SendClientMessage(playerid, COLOR_INFO, "Чтобы продать что то из инвентаря, выделите объекты и нажмите кнопку SELL");
+
+	return SendClientMessage(playerid, COLOR_INFO, "Вы должны находиться возле места продажи");
 }
 
-static stock Factory_Start(playerid, job, const greeting[])
+
+static stock FactoryBegin(playerid, job, const greeting[])
 {
-	Job_StartOnFoot(playerid, job, 1.0);
-	SendClientMessage(playerid, COLOR_NEON_STAGE_4, greeting);
-	SendClientMessage(playerid, COLOR_NEON_STAGE_4, "Идите к столу, чтобы начать работу");
-	SendClientMessage(playerid, COLOR_NEON_STAGE_1, "Вы взяли детали, подойдите к столу в центре цеха, чтобы начать упаковку");
-	Jimmy_OnFirstJob(playerid);
+	JobStartOnFoot(playerid, job, 1.0);
+	SendClientMessage(playerid, COLOR_INFO, greeting);
+	SendClientMessage(playerid, COLOR_INFO, "Идите к столу, чтобы начать работу");
+	SendClientMessage(playerid, COLOR_SUCCESS, "Вы взяли детали, подойдите к столу в центре цеха, чтобы начать упаковку");
+	JimmyOnFirstJob(playerid);
+
 	return 1;
 }
+
 
 DialogResponse:FactoryEnd(playerid, response, listitem, inputtext[])
 {
-	if(!response) return 1;
-	Job_QuitOnFoot(playerid);
-	return Job_TellHowToSell(playerid, "Продукты можно продать возле завода, на склад");
+	if(!response)
+		return 1;
+
+
+	JobQuitOnFoot(playerid);
+
+
+	return JobTellHowToSell(playerid, "Продукты можно продать возле завода, на склад");
 }
+
 
 DialogResponse:FactoryStart(playerid, response, listitem, inputtext[])
 {
-	return response ? Factory_Start(playerid, FOOT_JOB_FACTORY, "Вы начали работу в Производственном Цеху") : 1;
+	return response ? FactoryBegin(playerid, FOOT_JOB_FACTORY, "Вы начали работу в Производственном Цеху") : 1;
 }
+
 
 DialogResponse:ArmsFactoryEnd(playerid, response, listitem, inputtext[])
 {
-	if(!response) return 1;
-	Job_QuitOnFoot(playerid);
-	SendClientMessage(playerid, COLOR_NEON_STAGE_4, "Коробки с оружием можно отнести на фракционный склад");
-	return SendClientMessage(playerid, COLOR_NEON_STAGE_4, "Открыть коробки могут только старшие ранги(15+)");
+	if(!response)
+		return 1;
+
+
+	JobQuitOnFoot(playerid);
+	SendClientMessage(playerid, COLOR_INFO, "Коробки с оружием можно отнести на фракционный склад");
+
+
+	return SendClientMessage(playerid, COLOR_INFO, "Открыть коробки могут только старшие ранги(15+)");
 }
+
 
 DialogResponse:ArmsFactoryStart(playerid, response, listitem, inputtext[])
 {
-	return response ? Factory_Start(playerid, FOOT_JOB_ARMS, "Вы начали работу на Военном заводе") : 1;
+	return response ? FactoryBegin(playerid, FOOT_JOB_ARMS, "Вы начали работу на Военном заводе") : 1;
 }
+
 
 DialogResponse:FarmSteal(playerid, response, listitem, inputtext[])
 {
 	if(response)
 	{
-		if(g_FloodDropPick[playerid] == g_Unix) return 1;
-		g_FloodDropPick[playerid] = g_Unix;
+		if(g_flood_drop_pick[playerid] == g_unix)
+			return 1;
 
-		stolen_object_farm(playerid,15);
+
+		g_flood_drop_pick[playerid] = g_unix;
+
+		StealHarvestStart(playerid, 15);
 	}
-	else return 1;
+	else
+		return 1;
+
 	return 1;
 }
+
 
 static const JOB_HELP_NAMES[][] =
 {
@@ -110,7 +169,7 @@ static const JOB_HELP_NAMES[][] =
 	"Прочие работы"
 };
 
-static const JOB_HELP_TEXTS[sizeof(JOB_HELP_NAMES)][] =
+static const JOB_HELP_TEXTS[sizeof JOB_HELP_NAMES][] =
 {
 	"Работа: Водитель автобуса\n\
 	Доступна с 4 уровня, нужны водительские права\n\
@@ -184,44 +243,66 @@ static const JOB_HELP_TEXTS[sizeof(JOB_HELP_NAMES)][] =
 };
 
 // The list of jobs from /menu
-stock JobHelp_Open(playerid)
+stock JobHelpOpen(playerid)
 {
 	new body[120];
-	for(new i; i < sizeof(JOB_HELP_NAMES); i++) format(body, sizeof(body), "%s%i. » %s\n", body, i + 1, JOB_HELP_NAMES[i]);
+
+	for(new i = 0; i < sizeof JOB_HELP_NAMES; i++)
+		format(body, sizeof body, "%s%i. » %s\n", body, i + 1, JOB_HELP_NAMES[i]);
+
 	return Dialog_Open(playerid, Dialog:JobHelp, DIALOG_STYLE_LIST, "Помощь по работам", body, "Выбрать", "Отмена");
 }
 
+
 DialogResponse:JobHelp(playerid, response, listitem, inputtext[])
 {
-	if(!response || !(0 <= listitem < sizeof(JOB_HELP_NAMES))) return 1;
+	if(!response)
+		return 1;
+
+
+	if(!(0 <= listitem < sizeof JOB_HELP_NAMES))
+		return 1;
+
+
 	return Dialog_Open(playerid, Dialog:JobHelpText, DIALOG_STYLE_MSGBOX, JOB_HELP_NAMES[listitem], JOB_HELP_TEXTS[listitem], "Назад", "Закрыть");
 }
 
+
 DialogResponse:JobHelpText(playerid, response, listitem, inputtext[])
 {
-	return response ? JobHelp_Open(playerid) : 1;
+	return response ? JobHelpOpen(playerid) : 1;
 }
+
 
 DialogResponse:BusStart(playerid, response, listitem, inputtext[])
 {
-	if(!response || g_TransportDuty[playerid] != 2) return 1;
+	if(!response)
+		return 1;
 
-	Bus_Pay(playerid, g_LastBUS[playerid]);
-	Bus_EndRoute(playerid);
+
+	if(g_transport_duty[playerid] != 2)
+		return 1;
+
+
+	BusPay(playerid, g_last_bus[playerid]);
+	BusEndRoute(playerid);
+
+
 	return 1;
 }
 
-enum VacancyEnum
-{
-	vcName[24], // as in /gps
-	vcWorker[24], // who the player is hired as
-	vcLevel,
-	vcJob,
-	vcGuides[2], // the last one is shown to the player
-	vcTip[80]
-};
 
-static const VACANCIES[][VacancyEnum] =
+static enum E_VACANCY
+{
+	vc_name[LEN_VACANCY_NAME], // as in /gps
+	vc_worker[LEN_VACANCY_NAME], // who the player is hired as
+	vc_level,
+	vc_job,
+	vc_guides[MAX_VACANCY_GUIDES], // the last one is shown to the player
+	vc_tip[LEN_VACANCY_TIP]
+}
+
+static const VACANCIES[][E_VACANCY] =
 {
 	{"Таксист", "таксиста", 2, 2, {564, 0}, "Доступные команды: /takecall"},
 	{"Механик", "механика", 3, 3, {562, 563}, "Чтобы начать работу, купите в любом АЗС детали для ремонта или канистру"},
@@ -231,93 +312,160 @@ static const VACANCIES[][VacancyEnum] =
 
 const JOB_TRUCKER = 4;
 
-static stock Job_Hire(playerid, vacancy)
+static stock JobHire(playerid, vacancy)
 {
-	if(g_PlayerInfo[playerid][pLevel] < VACANCIES[vacancy][vcLevel]) return SendClientMessage(playerid, COLOR_WARNING, "Вам требуется %i уровень", VACANCIES[vacancy][vcLevel]);
-	if(Faction_IsState(g_PlayerInfo[playerid][pMember])) return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы состоите на гос службе");
-	if(VACANCIES[vacancy][vcJob] == JOB_TRUCKER && (g_PlayerInfo[playerid][pBiz] != -1 || g_PlayerInfo[playerid][pBiz2] != -1))
-	{
-		return SendClientMessage(playerid, COLOR_WARNING, "Вы бизнесмен вы не можете работать дальнобойщиком");
-	}
+	if(g_player_info[playerid][pi_level] < VACANCIES[vacancy][vc_level])
+		return SendClientMessage(playerid, COLOR_WARNING, "Вам требуется %i уровень", VACANCIES[vacancy][vc_level]);
 
-	SendClientMessage(playerid, COLOR_WHITE, "Вас успешно приняли на работу %s", VACANCIES[vacancy][vcWorker]);
-	SendClientMessage(playerid, COLOR_WHITE, "Чтобы найти место работы наберите /gps - По работе - %s", VACANCIES[vacancy][vcName]);
-	if(VACANCIES[vacancy][vcTip][0]) SendClientMessage(playerid, COLOR_NEON_STAGE_1, "%s", VACANCIES[vacancy][vcTip]);
-	g_PlayerInfo[playerid][pJob] = VACANCIES[vacancy][vcJob];
+
+	if(FactionIsState(g_player_info[playerid][pi_member]))
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы состоите на гос службе");
+
+
+	if(VACANCIES[vacancy][vc_job] == JOB_TRUCKER && (g_player_info[playerid][pi_business] != -1 || g_player_info[playerid][pi_gas_station] != -1))
+		return SendClientMessage(playerid, COLOR_WARNING, "Вы бизнесмен вы не можете работать дальнобойщиком");
+
+
+	SendClientMessage(playerid, COLOR_WHITE, "Вас успешно приняли на работу %s", VACANCIES[vacancy][vc_worker]);
+	SendClientMessage(playerid, COLOR_WHITE, "Чтобы найти место работы наберите /gps - По работе - %s", VACANCIES[vacancy][vc_name]);
+
+	if(VACANCIES[vacancy][vc_tip][0])
+		SendClientMessage(playerid, COLOR_SUCCESS, "%s", VACANCIES[vacancy][vc_tip]);
+
+
+	g_player_info[playerid][pi_job] = VACANCIES[vacancy][vc_job];
 
 	new count;
-	while(count < 2 && VACANCIES[vacancy][vcGuides][count] != 0) GiveInventory(playerid, 1, VACANCIES[vacancy][vcGuides][count++]);
-	ShowMessageTD(playerid, "+", 1, VACANCIES[vacancy][vcGuides][count - 1], count);
+
+	while(count < 2 && VACANCIES[vacancy][vc_guides][count] != 0)
+		GiveInventory(playerid, 1, VACANCIES[vacancy][vc_guides][count++]);
+
+
+	ShowMessageTd(playerid, "+", 1, VACANCIES[vacancy][vc_guides][count - 1], count);
+
+
 	return 1;
 }
 
-static stock Job_Quit(playerid)
-{
-	if(g_PlayerInfo[playerid][pJob] == 0) return SendClientMessage(playerid, COLOR_WARNING, "Вы безработный");
 
-	if(g_TransportDuty[playerid] == 2) Bus_EndRoute(playerid);
-	g_TransportDuty[playerid] = g_JobDuty[playerid] = 0;
-	g_PlayerInfo[playerid][pJob] = 0;
+static stock JobQuit(playerid)
+{
+	if(g_player_info[playerid][pi_job] == 0)
+		return SendClientMessage(playerid, COLOR_WARNING, "Вы безработный");
+
+
+	if(g_transport_duty[playerid] == 2)
+		BusEndRoute(playerid);
+
+
+	g_transport_duty[playerid] = g_job_duty[playerid] = 0;
+	g_player_info[playerid][pi_job] = 0;
 	SendClientMessage(playerid, COLOR_WHITE, "Вы уволились с работы");
 	SendClientMessage(playerid, COLOR_WHITE, "Вы будете получать пособие по безработице каждый час");
+
+
 	return 1;
 }
+
 
 DialogResponse:JobApply(playerid, response, listitem, inputtext[])
 {
 	if(!response)
 	{
-		g_TutState[playerid] = -1;
+		g_tut_state[playerid] = -1;
+
 		return 1;
 	}
+
+
 	new body[160];
-	for(new i; i < sizeof(VACANCIES); i++) format(body, sizeof(body), "%s- %s - %i лвл\n", body, VACANCIES[i][vcName], VACANCIES[i][vcLevel]);
+
+	for(new i = 0; i < sizeof VACANCIES; i++)
+		format(body, sizeof body, "%s- %s - %i лвл\n", body, VACANCIES[i][vc_name], VACANCIES[i][vc_level]);
+
+
 	strcat(body, "- Уволиться с работы");
+
+
 	return Dialog_Open(playerid, Dialog:JobList, DIALOG_STYLE_LIST, "Доступные вакансии", body, "Выбрать", "Выход");
 }
 
+
 DialogResponse:JobList(playerid, response, listitem, inputtext[])
 {
-	g_TutState[playerid] = -1;
-	if(!response) return 1;
-	if(0 <= listitem < sizeof(VACANCIES)) Job_Hire(playerid, listitem);
-	else if(listitem == sizeof(VACANCIES)) Job_Quit(playerid);
+	g_tut_state[playerid] = -1;
+
+	if(!response)
+		return 1;
+
+
+	if(0 <= listitem < sizeof VACANCIES)
+		JobHire(playerid, listitem);
+
+	else if(listitem == sizeof VACANCIES)
+		JobQuit(playerid);
+
+
 	return 1;
 }
+
 
 DialogResponse:MineStart(playerid, response, listitem, inputtext[])
 {
-	if(!response) return 1;
-	Job_StartOnFoot(playerid, FOOT_JOB_MINE, 1.5);
-	SetPlayerAttachedObject_R(playerid, 7, 18634, 14, 0.333391, 0.000000, 0.042249, 358.219909, 268.014739, 170.032974, 2.003867, 1.764811, 1.579773); // the pick
-	SendClientMessage(playerid, COLOR_NEON_STAGE_4, "Вы начали работу Шахтёра");
-	SendClientMessage(playerid, COLOR_NEON_STAGE_4, "Место добычи руды помечено красным маркером на карте");
+	if(!response)
+		return 1;
+
+
+	JobStartOnFoot(playerid, FOOT_JOB_MINE, 1.5);
+	SetPlayerAttachedObjectEx(playerid, 7, 18634, 14, 0.333391, 0.000000, 0.042249, 358.219909, 268.014739, 170.032974, 2.003867, 1.764811, 1.579773); // the pick
+	SendClientMessage(playerid, COLOR_INFO, "Вы начали работу Шахтёра");
+	SendClientMessage(playerid, COLOR_INFO, "Место добычи руды помечено красным маркером на карте");
 	ClearAnimations(playerid, SYNC_ALL);
-	Jimmy_OnFirstJob(playerid);
+	JimmyOnFirstJob(playerid);
+
+
 	return 1;
 }
+
 
 DialogResponse:MineEnd(playerid, response, listitem, inputtext[])
 {
-	if(!response) return 1;
-	Job_QuitOnFoot(playerid);
-	return Job_TellHowToSell(playerid, "Руду можно продать возле спуска на шахту");
+	if(!response)
+		return 1;
+
+
+	JobQuitOnFoot(playerid);
+
+
+	return JobTellHowToSell(playerid, "Руду можно продать возле спуска на шахту");
 }
+
 
 DialogResponse:LumberStart(playerid, response, listitem, inputtext[])
 {
-	if(!response) return 1;
-	Job_StartOnFoot(playerid, FOOT_JOB_SAWMILL, 1.5);
-	SetPlayerAttachedObject_R(playerid, 7, 341, 6, -0.000000, 0.010000, 0.004000, 17.699996, -10.299964, -1.899997, 0.970999, 0.692999, 0.832999); // the chainsaw
-	SendClientMessage(playerid, COLOR_NEON_STAGE_4, "Вы устроились на работу Лесоруба");
-	SendClientMessage(playerid, COLOR_NEON_STAGE_4, "Место добычи древесины помечено красным маркером на карте");
-	Jimmy_OnFirstJob(playerid);
+	if(!response)
+		return 1;
+
+
+	JobStartOnFoot(playerid, FOOT_JOB_SAWMILL, 1.5);
+	SetPlayerAttachedObjectEx(playerid, 7, 341, 6, -0.000000, 0.010000, 0.004000, 17.699996, -10.299964, -1.899997, 0.970999, 0.692999, 0.832999); // the chainsaw
+	SendClientMessage(playerid, COLOR_INFO, "Вы устроились на работу Лесоруба");
+	SendClientMessage(playerid, COLOR_INFO, "Место добычи древесины помечено красным маркером на карте");
+	JimmyOnFirstJob(playerid);
+
+
 	return 1;
 }
 
+
 DialogResponse:LumberEnd(playerid, response, listitem, inputtext[])
 {
-	if(!response) return 1;
-	Job_QuitOnFoot(playerid);
-	return Job_TellHowToSell(playerid, "Древесину можно продать спустившийся с горы, на склад");
+	if(!response)
+		return 1;
+
+
+	JobQuitOnFoot(playerid);
+
+
+	return JobTellHowToSell(playerid, "Древесину можно продать спустившийся с горы, на склад");
 }

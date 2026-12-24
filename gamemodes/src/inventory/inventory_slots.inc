@@ -5,139 +5,218 @@
 
 // Clicks on the 48 slots of the inventory window: choosing, moving and joining items.
 
-static stock Vehicle_OpenBoot(vehicleid)
+static stock VehicleOpenBoot(vehicleid)
 {
-	SetVehicleParamsEx(vehicleid, g_VehicleInfo[vehicleid][Engine], g_VehicleInfo[vehicleid][Lights], 0, g_VehicleInfo[vehicleid][Locked], 0, 1, 0);
-	Timer_Stop(g_CloseBootTime[vehicleid]);
-	g_CloseBootTime[vehicleid] = SetTimerEx("Close_Boot", 2000, false, "i", vehicleid);
+	SetVehicleParamsEx(vehicleid, g_vehicle_info[vehicleid][vi_engine], g_vehicle_info[vehicleid][vi_lights], 0, g_vehicle_info[vehicleid][vi_locked], 0, 1, 0);
+	TimerStop(g_close_boot_time[vehicleid]);
+	g_close_boot_time[vehicleid] = SetTimerEx("VehicleCloseBoot", 2000, false, "i", vehicleid);
 }
 
+
 // The boot and the store of the house are used only while the player stands there and they are open.
-static stock bool:Slot_CheckAccess(playerid)
+static stock bool:SlotCheckAccess(playerid)
 {
-	if(g_OldList[playerid] == INV_LIST_VEHICLE || g_IdList[playerid] == INV_LIST_VEHICLE)
+	if(g_old_list[playerid] == INV_LIST_VEHICLE || g_id_list[playerid] == INV_LIST_VEHICLE)
 	{
-		new vehicleid = g_IdVehicleinv[playerid];
-		if(vehicleid != -1 && Vehicle_IsWithinReach(playerid, vehicleid))
+		new vehicleid = g_id_vehicle_inventory[playerid];
+
+		if(vehicleid != -1 && VehicleIsWithinReach(playerid, vehicleid))
 		{
-			if(CAR_DATA[g_VehicleInfo[vehicleid][Model]][vTrunkSlots] == 0) SendClientMessage(playerid, COLOR_WARNING, "[!] Транспорт не имеет багажника");
-			else if(g_VehicleInfo[vehicleid][Locked] == 1) SendClientMessage(playerid, COLOR_WARNING, "[!] Багажник закрыт");
-			else return true;
+			if(CAR_DATA[g_vehicle_info[vehicleid][vi_model]][vm_trunk_slots] == 0)
+				SendClientMessage(playerid, COLOR_WARNING, "[!] Транспорт не имеет багажника");
+
+			else if(g_vehicle_info[vehicleid][vi_locked] == 1)
+				SendClientMessage(playerid, COLOR_WARNING, "[!] Багажник закрыт");
+
+			else
+				return true;
 		}
 	}
-	else if(g_OldList[playerid] == INV_LIST_HOUSE || g_IdList[playerid] == INV_LIST_HOUSE)
+
+	else if(g_old_list[playerid] == INV_LIST_HOUSE || g_id_list[playerid] == INV_LIST_HOUSE)
 	{
-		if(g_IdHouse[playerid] != -1)
+		if(g_id_house[playerid] != -1)
 		{
-			if(g_HouseInfo[g_IdHouse[playerid]][hLock] != 1) return true;
+			if(g_house_info[g_id_house[playerid]][hi_lock] != 1)
+				return true;
+
+
 			SendClientMessage(playerid, COLOR_WARNING, "[!] Склад дома закрыт");
 		}
 	}
-	else return true;
+
+	else
+		return true;
+
 
 	HidePlayerInventory(playerid);
+
+
 	return false;
 }
 
-static stock Slot_Choose(playerid, id)
+
+static stock SlotChoose(playerid, id)
 {
-	Inventory_HighlightSlot(playerid, id);
-	PlayerTextDrawShow(playerid, g_GuiInventory[playerid][id]);
-	g_IdSlot[playerid] = id;
-	g_IdSlotLeft[playerid] = -1;
-	g_OldList[playerid] = g_IdList[playerid];
+	InventoryHighlightSlot(playerid, id);
+	PlayerTextDrawShow(playerid, g_gui_inventory[playerid][id]);
+	g_id_slot[playerid] = id;
+	g_id_slot_left[playerid] = -1;
+	g_old_list[playerid] = g_id_list[playerid];
 }
 
-static stock Slot_Release(playerid, id)
+
+static stock SlotRelease(playerid, id)
 {
-	Inventory_ShowColour(playerid, id, BOX_BACKGROUND_COLOR);
-	g_IdSlot[playerid] = g_IdSlotLeft[playerid] = -1;
-	g_OldList[playerid] = g_IdList[playerid];
+	InventoryShowColour(playerid, id, BOX_BACKGROUND_COLOR);
+	g_id_slot[playerid] = g_id_slot_left[playerid] = -1;
+	g_old_list[playerid] = g_id_list[playerid];
 }
+
 
 // The chosen item goes to the slot id: an empty one, or one with the same item, then they are joined.
-static stock Slot_MoveChosen(playerid, id)
+static stock SlotMoveChosen(playerid, id)
 {
-	new list = g_IdList[playerid], oldList = g_OldList[playerid], bool:same = (list == oldList);
-	new chosen = g_IdSlot[playerid], cell = id - INV_TD_FIRST_SLOT, oldCell = chosen - INV_TD_FIRST_SLOT;
-	new item = g_InventorySlotObject[playerid][oldList][SLOT_INVENTORY][oldCell];
-	new value = g_InventorySlotObject[playerid][oldList][SLOT_INVENTORY_VALUE][oldCell];
-	new bool:joined = (g_InventorySlotObject[playerid][list][SLOT_INVENTORY][cell] != 0);
+	new
+		list = g_id_list[playerid],
+		old_list = g_old_list[playerid],
+		bool:same = (list == old_list);
+	new
+		chosen = g_id_slot[playerid],
+		cell = id - INV_TD_FIRST_SLOT,
+		old_cell = chosen - INV_TD_FIRST_SLOT;
+	new item = g_inventory_slot_object[playerid][old_list][isl_item][old_cell];
+	new value = g_inventory_slot_object[playerid][old_list][isl_amount][old_cell];
+	new bool:joined = (g_inventory_slot_object[playerid][list][isl_item][cell] != 0);
 
-	if(joined) value += g_InventorySlotObject[playerid][list][SLOT_INVENTORY_VALUE][cell];
-	Inventory_SetCell(playerid, list, cell, item, value);
-	Inventory_SetCell(playerid, oldList, oldCell, 0, 0);
+	if(joined)
+		value += g_inventory_slot_object[playerid][list][isl_amount][cell];
 
-	if(same) UpdateInventorySlot(playerid, 0, chosen, oldList);
+
+	InventorySetCell(playerid, list, cell, item, value);
+	InventorySetCell(playerid, old_list, old_cell, 0, 0);
+
+	if(same)
+		UpdateInventorySlot(playerid, 0, chosen, old_list);
+
+
 	UpdateInventorySlot(playerid, item, id, list);
-	g_IdSlot[playerid] = -1;
+	g_id_slot[playerid] = -1;
 
-	if(!joined && (list == INV_LIST_VEHICLE || oldList == INV_LIST_VEHICLE) && !same) Vehicle_OpenBoot(g_IdVehicleinv[playerid]);
-	if(joined == same) ApplyAnimation_R(playerid, "INT_HOUSE", "wash_up", 4.1, 0, 0, 0, 0, 0, 1);
+	if(!joined && (list == INV_LIST_VEHICLE || old_list == INV_LIST_VEHICLE) && !same)
+		VehicleOpenBoot(g_id_vehicle_inventory[playerid]);
+
+
+	if(joined == same)
+		ApplyAnimationEx(playerid, "INT_HOUSE", "wash_up", 4.1, 0, 0, 0, 0, 0, 1);
 }
+
 
 // A slot with an item that is not the chosen one.
-static stock Slot_OnItem(playerid, id)
+static stock SlotOnItem(playerid, id)
 {
-	new list = g_IdList[playerid], oldList = g_OldList[playerid], chosen = g_IdSlot[playerid], bool:same = (list == oldList);
-	if(g_IdSlotLeft[playerid] != -1)
+	new
+		list = g_id_list[playerid],
+		old_list = g_old_list[playerid],
+		chosen = g_id_slot[playerid],
+		bool:same = (list == old_list);
+
+	if(g_id_slot_left[playerid] != -1)
 	{
-		if(same) Inventory_UnselectLeft(playerid);
-		else SendClientMessage(playerid, COLOR_WARNING, "[!] Вы не можете объединить предмет");
+		if(same)
+			InventoryUnselectLeft(playerid);
+		else
+			SendClientMessage(playerid, COLOR_WARNING, "[!] Вы не можете объединить предмет");
+
 		return;
 	}
+
+
 	if(chosen != -1)
 	{
-		new item = g_InventorySlotObject[playerid][list][SLOT_INVENTORY][id - INV_TD_FIRST_SLOT];
-		if(item == g_InventorySlotObject[playerid][oldList][SLOT_INVENTORY][chosen - INV_TD_FIRST_SLOT] && ITEM_INFO[item][itemType] == 0)
+		new item = g_inventory_slot_object[playerid][list][isl_item][id - INV_TD_FIRST_SLOT];
+
+		if(item == g_inventory_slot_object[playerid][old_list][isl_item][chosen - INV_TD_FIRST_SLOT] && ITEM_INFO[item][ii_type] == 0)
 		{
-			Slot_MoveChosen(playerid, id);
+			SlotMoveChosen(playerid, id);
+
 			return;
 		}
-		if(same) Inventory_ShowColour(playerid, chosen, BOX_BACKGROUND_COLOR);
+
+
+		if(same)
+			InventoryShowColour(playerid, chosen, BOX_BACKGROUND_COLOR);
 	}
-	Slot_Choose(playerid, id);
+
+
+	SlotChoose(playerid, id);
 }
 
-stock Slot_OnClick(playerid, id)
+
+stock SlotOnClick(playerid, id)
 {
-	if(!Slot_CheckAccess(playerid)) return;
+	if(!SlotCheckAccess(playerid))
+		return;
 
-	new list = g_IdList[playerid], cell = id - INV_TD_FIRST_SLOT;
-	if(list == -1) return;
 
-	new bool:same = (list == g_OldList[playerid]), bool:empty = (g_InventorySlotObject[playerid][list][SLOT_INVENTORY][cell] == 0);
+	new
+		list = g_id_list[playerid],
+		cell = id - INV_TD_FIRST_SLOT;
+
+	if(list == -1)
+		return;
+
+
+	new
+		bool:same = (list == g_old_list[playerid]),
+		bool:empty = (g_inventory_slot_object[playerid][list][isl_item][cell] == 0);
+
 	if(!same)
 	{
-		if(empty && g_IdSlot[playerid] == -1 && g_OldListOver[playerid] != INV_LIST_PARKING) return;
-		switch(g_OldListOver[playerid])
+		if(empty && g_id_slot[playerid] == -1 && g_old_list_over[playerid] != INV_LIST_PARKING)
+			return;
+
+
+		switch(g_old_list_over[playerid])
 		{
 			case INV_LIST_SHOP:
 			{
-				Shop_OnShopSlot(playerid, cell);
+				ShopOnShopSlot(playerid, cell);
+
 				return;
 			}
+
 			case INV_LIST_GOODS:
 			{
-				Shop_OnGoodsSlot(playerid, cell);
+				ShopOnGoodsSlot(playerid, cell);
+
 				return;
 			}
+
 			case INV_LIST_PARKING:
 			{
-				Shop_OnParkingSlot(playerid, cell);
+				ShopOnParkingSlot(playerid, cell);
+
 				return;
 			}
 		}
 	}
 
+
 	if(!empty)
 	{
-		if(same && g_IdSlot[playerid] == id) Slot_Release(playerid, id);
-		else Slot_OnItem(playerid, id);
+		if(same && g_id_slot[playerid] == id)
+			SlotRelease(playerid, id);
+		else
+			SlotOnItem(playerid, id);
 	}
-	else if(g_IdSlot[playerid] != -1)
+
+	else if(g_id_slot[playerid] != -1)
 	{
-		if(!same || g_IdSlotLeft[playerid] == -1) Slot_MoveChosen(playerid, id);
+		if(!same || g_id_slot_left[playerid] == -1)
+			SlotMoveChosen(playerid, id);
 	}
-	else if(same && g_IdSlotLeft[playerid] != -1) Equip_TakeOff(playerid, id);
+
+	else if(same && g_id_slot_left[playerid] != -1)
+		EquipTakeOff(playerid, id);
 }

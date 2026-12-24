@@ -5,89 +5,95 @@
 
 // The state of every business and fuel station.
 
-enum BusinessEnum
+const LEN_BUSINESS_MESSAGE = 64;
+const LEN_STATION_MESSAGE = 24;
+const LEN_PUMP_NAME = 12;
+
+enum E_BUSINESS_INFO
 {
-	bID,
-	bOwned,
-	bMessage[64],
-	bEnterProdPrice,
-	Float:bEntranceX,
-	Float:bEntranceY,
-	Float:bEntranceZ,
-	Float:bExitX,
-	Float:bExitY,
-	Float:bExitZ,
-	bBuyPrice,
-	bEntranceCost,
-	bCash,// общак денег бизнеса
-	bLocked,
-	bInterior,
-	bProducts,
-	bMaxProducts,
-	bMaxProducts2,
-	bPriceProd,
-	bClass,
-	//0 - бургершоты
-	//1 - пицерии
-	//2 - закусочные
-	//3 - магазины
-	//4 -  лубы бары рестораны
-	//5 - 10 ‘ермы
-	
-	bTakings,// налоги
-	bVirtual,
-	bIcon,
-	bPickup,
-	Text3D:b3Dtext,
-	Float:bBarX,
-	Float:bBarY,
-	Float:bBarZ,
-	bMafia,
-	bFarmStock,
-	bCity
+	bi_id,
+	bi_owned,
+	bi_message[LEN_BUSINESS_MESSAGE],
+	bi_enter_prod_price,
+	Float:bi_entrance_x,
+	Float:bi_entrance_y,
+	Float:bi_entrance_z,
+	Float:bi_exit_x,
+	Float:bi_exit_y,
+	Float:bi_exit_z,
+	bi_buy_price,
+	bi_entrance_cost,
+	bi_cash, // общак денег бизнеса
+	bi_locked,
+	bi_interior,
+	bi_products,
+	bi_max_products,
+	bi_max_products2,
+	bi_price_prod,
+	bi_class,
+	// 0 - бургершоты
+	// 1 - пицерии
+	// 2 - закусочные
+	// 3 - магазины
+	// 4 -  лубы бары рестораны
+	// 5 - 10 ‘ермы
+
+	bi_takings, // налоги
+	bi_virtual,
+	bi_icon,
+	bi_pickup,
+	Text3D:bi_label,
+	Float:bi_bar_x,
+	Float:bi_bar_y,
+	Float:bi_bar_z,
+	bi_mafia,
+	bi_farm_stock,
+	bi_city
 	// bCasino_Table[9]
-};
-new g_BusinessInfo[MAX_BUSINESSES][BusinessEnum];//сколько домов на сервере
-//============================бензоправки====================
+}
 
-enum GasStationEnum
+new g_business_info[MAX_BUSINESSES][E_BUSINESS_INFO]; // сколько домов на сервере
+// ============================бензоправки====================
+
+enum E_GAS_STATION
 {
-	b2id,
-	b2Owned,//ник владельца
-	b2Message[24],
-	b2Lock,//проверка открыт\закрыт
-	Float: b2Fill_X,
-	Float: b2Fill_Y,
-	Float: b2Fill_Z,
-	b2Cash,
-	b2Price,//цена бизнеса
-	b2FuelPrice,//цена топлива
-	b2Pump[6],
-	Float: b2PumpX[6],
-	Float: b2PumpY[6],
-	Float: b2PumpZ[6],
-	Float: b2PumpRot[6],
-	Text3D:b2Label[7],
-	b2Object[6],
-	b2PurchasePrice,
-	b2Class,
-	b2Takings,
-	b2FuelAmount,
-	b2MaxFuel,
-	b2Mafia,
-	b2City,
-	b2Icon
-};
-new g_GasStationInfo[MAX_GAS_STATIONS][GasStationEnum];
+	gs_id,
+	gs_owned, // ник владельца
+	gs_message[LEN_STATION_MESSAGE],
+	gs_lock, // проверка открыт\закрыт
+	Float:gs_fill_x,
+	Float:gs_fill_y,
+	Float:gs_fill_z,
+	gs_cash,
+	gs_price, // цена бизнеса
+	gs_fuel_price, // цена топлива
+	gs_pump[MAX_PUMPS],
+	Float:gs_pump_x[MAX_PUMPS],
+	Float:gs_pump_y[MAX_PUMPS],
+	Float:gs_pump_z[MAX_PUMPS],
+	Float:gs_pump_rot[MAX_PUMPS],
+	Text3D:gs_label[MAX_PUMPS + 1],
+	gs_object[MAX_PUMPS],
+	gs_purchase_price,
+	gs_class,
+	gs_takings,
+	gs_fuel_amount,
+	gs_max_fuel,
+	gs_mafia,
+	gs_city,
+	gs_icon
+}
 
-enum PumpClassEnum
+new g_gas_station_info[MAX_GAS_STATIONS][E_GAS_STATION];
+
+enum E_PUMP_CLASS
 {
-	pcModel, // a pump is kept as the model of its object
-	pcPrice,
-	pcName[12]
-};
+	pc_model, // a pump is kept as the model of its object
+	pc_price,
+	pc_name[LEN_PUMP_NAME]
+}
 
-stock const PUMP_CLASSES[][PumpClassEnum] =
+stock const PUMP_CLASSES[][E_PUMP_CLASS] =
 {
 	{1244, 5000, "ћини"}, // the oldest one
 	{3465, 10000, "—тандарт"},
@@ -100,9 +106,9 @@ enum // what is offered by /sellbiz
 	OFFER_NONE,
 	OFFER_BUSINESS,
 	OFFER_STATION
-};
-new g_NumberBiz[MAX_PLAYERS];
-new g_SellPrice[MAX_PLAYERS];//0
+}
+new g_number_biz[MAX_PLAYERS];
+new g_sell_price[MAX_PLAYERS]; // 0
 
-new g_FloodTickBIZS[MAX_PLAYERS];
-new g_FloodUnloadItems[MAX_PLAYERS];
+new g_flood_tick_business[MAX_PLAYERS];
+new g_flood_unload_items[MAX_PLAYERS];

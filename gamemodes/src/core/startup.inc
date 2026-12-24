@@ -6,37 +6,56 @@
 // Steps of OnGameModeInit that belong to no single system.
 
 // Nothing has an owner until the database answers.
-stock Startup_ResetOwners()
+stock StartupResetOwners()
 {
 	for(new v = 1; v < MAX_VEHICLES; v++)
-	{
-		g_DriverVehicle[v] = g_DriverVehicleOld[v] = g_VehicleInfo[v][Owned] = g_VehicleInfo[v][BASE_TYPE] = -1;
-	}
-	for(new h = 1; h < MAX_HOUSE; h++) g_HouseInfo[h][hOwned] = -1;
-	for(new b = 1; b < MAX_BUSINESSES; b++) g_BusinessInfo[b][bOwned] = -1;
-	for(new station = 1; station < MAX_GAS_STATIONS; station++) g_GasStationInfo[station][b2Owned] = -1;
+		g_driver_vehicle[v] = g_driver_vehicle_old[v] = g_vehicle_info[v][vi_owned] = g_vehicle_info[v][vi_base_type] = -1;
+
+
+	for(new h = 1; h < MAX_HOUSE; h++)
+		g_house_info[h][hi_owned] = -1;
+
+
+	for(new b = 1; b < MAX_BUSINESSES; b++)
+		g_business_info[b][bi_owned] = -1;
+
+
+	for(new station = 1; station < MAX_GAS_STATIONS; station++)
+		g_gas_station_info[station][gs_owned] = -1;
 }
+
 
 // Skins that the clothes shops sell: not for factions, grouped by class and sex.
-stock Startup_FillSkinShops()
+stock StartupFillSkinShops()
 {
-	for(new skin; skin < sizeof(SKIN_DATA); skin++)
+	for(new skin = 0; skin < sizeof SKIN_DATA; skin++)
 	{
-		new class = SKIN_DATA[skin][sClass];
-		if(SKIN_DATA[skin][sFaction] != 0 || !(0 <= class < sizeof(g_SkinShopListM))) continue;
+		new class = SKIN_DATA[skin][sk_class];
 
-		if(SKIN_DATA[skin][sSex] == 1)
+		if(SKIN_DATA[skin][sk_faction] != 0)
+			continue;
+
+
+		if(!(0 <= class < sizeof g_skin_shop_list_m))
+			continue;
+
+
+		if(SKIN_DATA[skin][sk_sex] == 1)
 		{
-			if(g_SkinShopCountM[class] < sizeof(g_SkinShopListM[])) g_SkinShopListM[class][g_SkinShopCountM[class]++] = skin;
+			if(g_skin_shop_count_m[class] < sizeof g_skin_shop_list_m[])
+				g_skin_shop_list_m[class][g_skin_shop_count_m[class]++] = skin;
 		}
-		else if(SKIN_DATA[skin][sSex] == 0)
+
+		else if(SKIN_DATA[skin][sk_sex] == 0)
 		{
-			if(g_SkinShopCountF[class] < sizeof(g_SkinShopListF[])) g_SkinShopListF[class][g_SkinShopCountF[class]++] = skin;
+			if(g_skin_shop_count_f[class] < sizeof g_skin_shop_list_f[])
+				g_skin_shop_list_f[class][g_skin_shop_count_f[class]++] = skin;
 		}
 	}
 }
 
-stock Startup_SetServerRules()
+
+stock StartupSetServerRules()
 {
 	ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
 	LimitGlobalChatRadius(0.0);
@@ -50,67 +69,85 @@ stock Startup_SetServerRules()
 	ManualVehicleEngineAndLights();
 }
 
-stock Startup_CreateMenus()
-{
-	g_HomelessMenu = CreateMenu("RakNet", 1, 50.0, 160.0, 90.0);
-	AddMenuItem(g_HomelessMenu ,0,"> Next >");
-	AddMenuItem(g_HomelessMenu ,0,"< Back <");
-	AddMenuItem(g_HomelessMenu ,0,"Save");
 
-	g_Reconmenu = CreateMenu("rm", 1, 0.0, 180.0, 87.0);
-	AddMenuItem(g_Reconmenu,0,">> Next");
-	AddMenuItem(g_Reconmenu,0,"<< Back");
-	AddMenuItem(g_Reconmenu,0,"Update");
-	AddMenuItem(g_Reconmenu,0,"Stats");
-	AddMenuItem(g_Reconmenu,0,"Freeze");
-	AddMenuItem(g_Reconmenu,0,"GMtest");
-	AddMenuItem(g_Reconmenu,0,"Slap");
-	AddMenuItem(g_Reconmenu,0,"Re Off");
+stock StartupCreateMenus()
+{
+	g_homeless_menu = CreateMenu("RakNet", 1, 50.0, 160.0, 90.0);
+	AddMenuItem(g_homeless_menu, 0, "> Next >");
+	AddMenuItem(g_homeless_menu, 0, "< Back <");
+	AddMenuItem(g_homeless_menu, 0, "Save");
+
+	g_recon_menu = CreateMenu("rm", 1, 0.0, 180.0, 87.0);
+	AddMenuItem(g_recon_menu, 0, ">> Next");
+	AddMenuItem(g_recon_menu, 0, "<< Back");
+	AddMenuItem(g_recon_menu, 0, "Update");
+	AddMenuItem(g_recon_menu, 0, "Stats");
+	AddMenuItem(g_recon_menu, 0, "Freeze");
+	AddMenuItem(g_recon_menu, 0, "GMtest");
+	AddMenuItem(g_recon_menu, 0, "Slap");
+	AddMenuItem(g_recon_menu, 0, "Re Off");
 }
 
-stock Startup_CreateSiteTextdraw()
+
+stock StartupCreateSiteTextdraw()
 {
-	g_Textdrawsite = TextDrawCreate(577.000000, 7.000000, "RAKNET.RU");
-	TextDrawAlignment(g_Textdrawsite, TEXT_DRAW_ALIGN_CENTER);
-	TextDrawBackgroundColour(g_Textdrawsite, COLOR_NEON_STAGE_3);
-	TextDrawFont(g_Textdrawsite, TEXT_DRAW_FONT_2);
-	TextDrawLetterSize(g_Textdrawsite, 0.250000, 1.400000);
-	TextDrawColour(g_Textdrawsite, COLOR_NEON_STAGE_3);
-	TextDrawSetOutline(g_Textdrawsite, 0);
-	TextDrawSetProportional(g_Textdrawsite, true);
-	TextDrawSetShadow(g_Textdrawsite, 0);
+	g_site_textdraw = TextDrawCreate(577.000000, 7.000000, "RAKNET.RU");
+	TextDrawAlignment(g_site_textdraw, TEXT_DRAW_ALIGN_CENTER);
+	TextDrawBackgroundColour(g_site_textdraw, COLOR_DANGER);
+	TextDrawFont(g_site_textdraw, TEXT_DRAW_FONT_2);
+	TextDrawLetterSize(g_site_textdraw, 0.250000, 1.400000);
+	TextDrawColour(g_site_textdraw, COLOR_DANGER);
+	TextDrawSetOutline(g_site_textdraw, 0);
+	TextDrawSetProportional(g_site_textdraw, true);
+	TextDrawSetShadow(g_site_textdraw, 0);
 }
 
-stock Startup_ResetPlayers()
+
+stock StartupResetPlayers()
 {
 	new maxplayers = GetMaxPlayers();
-	for(new playerid; playerid < maxplayers; playerid++)
+
+	for(new playerid = 0; playerid < maxplayers; playerid++)
 	{
-		Player_Reset(playerid);
-		Target_InitPanel(playerid);
-		Auth_InitKeypad(playerid);
-		g_GuiAdminmenu[playerid] = PlayerText:INVALID_TEXT_DRAW;
-		for(new i; i < sizeof(g_GuiInfobox[]); i++) g_GuiInfobox[playerid][i] = PlayerText:INVALID_TEXT_DRAW;
-		for(new i; i < sizeof(g_GuiSpeedometer[]); i++) g_GuiSpeedometer[playerid][i] = PlayerText:INVALID_TEXT_DRAW;
-		for(new i; i < sizeof(g_GuiLoadmenu[]); i++) g_GuiLoadmenu[playerid][i] = PlayerText:INVALID_TEXT_DRAW;
-		for(new i; i < sizeof(g_GuiInventory[]); i++) g_GuiInventory[playerid][i] = PlayerText:INVALID_TEXT_DRAW;
+		PlayerReset(playerid);
+		TargetInitPanel(playerid);
+		AuthInitKeypad(playerid);
+		g_gui_admin_menu[playerid] = PlayerText:INVALID_TEXT_DRAW;
+
+		for(new i = 0; i < sizeof g_gui_infobox[]; i++)
+			g_gui_infobox[playerid][i] = PlayerText:INVALID_TEXT_DRAW;
+
+
+		for(new i = 0; i < sizeof g_gui_speedometer[]; i++)
+			g_gui_speedometer[playerid][i] = PlayerText:INVALID_TEXT_DRAW;
+
+
+		for(new i = 0; i < sizeof g_gui_loadmenu[]; i++)
+			g_gui_loadmenu[playerid][i] = PlayerText:INVALID_TEXT_DRAW;
+
+
+		for(new i = 0; i < sizeof g_gui_inventory[]; i++)
+			g_gui_inventory[playerid][i] = PlayerText:INVALID_TEXT_DRAW;
 	}
-	Iter_Init(g_OnPlayersStream);
+
+
+	Iter_Init(g_streamed_players);
 }
 
-// Timer_Unix runs the hours and the minutes when they begin on the clock: the first ones are the next hour and the next minute.
-stock Startup_StartTimers()
+
+// UnixTimer runs the hours and the minutes when they begin on the clock: the first ones are the next hour and the next minute.
+stock StartupStartTimers()
 {
-	Timer_Stop(g_TimerMover);
-	g_TimerMover = SetTimer("Timer_Mover", 125, true);
-	Timer_Stop(g_TimerAnticheat);
-	g_TimerAnticheat = SetTimer("Timer_Anticheat", 125, true);
+	TimerStop(g_timer_mover);
+	g_timer_mover = SetTimer("MoverTimer", 125, true);
+	TimerStop(g_timer_anticheat);
+	g_timer_anticheat = SetTimer("AnticheatTimer", 125, true);
 
-	g_Unix = gettime(g_Tmphour, g_Tmpminute, g_Tmpsecond);
-	g_UnixSec = g_Unix - g_Tmpminute * 60 - g_Tmpsecond;
-	g_UnixMin = g_Unix - g_Tmpsecond + 60;
-	g_UnixHour = g_UnixSec + 3600;
+	g_unix = gettime(g_hour, g_minute, g_second);
+	g_unix_sec = g_unix - g_minute * 60 - g_second;
+	g_unix_min = g_unix - g_second + 60;
+	g_unix_hour = g_unix_sec + 3600;
 
-	Timer_Stop(g_TimersUnix);
-	g_TimersUnix = SetTimer("Timer_Unix", 125, true);
+	TimerStop(g_timers_unix);
+	g_timers_unix = SetTimer("UnixTimer", 125, true);
 }

@@ -5,11 +5,13 @@
 
 // The navigator: a tree of menus, at the ends of it are places on the map. A new place is one row of GPS_ROWS.
 
+const LEN_GPS_TEXT = 64;
+
 const Float:GPS_PLACE_RADIUS = 20.0;
 const Float:GPS_PROPERTY_RADIUS = 8.0;
 const Float:GPS_STOP_DISTANCE = 300.0;
 
-enum // what a row does; not negative - opens this menu
+static enum // what a row does; not negative - opens this menu
 {
 	GPS_NONE = -20,
 	GPS_POINT,
@@ -19,9 +21,10 @@ enum // what a row does; not negative - opens this menu
 	GPS_FIND_HOUSE,
 	GPS_NEAREST_STOP,
 	GPS_SWITCH_OFF
-};
+}
 
-enum
+
+static enum
 {
 	GPS_MENU_MAIN = 0,
 	GPS_MENU_HIRING,
@@ -53,15 +56,15 @@ enum
 	GPS_MENU_CAR_SHOPS,
 	GPS_MENU_SEARCH,
 	MAX_GPS_MENUS
-};
+}
 
-enum GpsMenuEnum
+static enum E_GPS_MENU
 {
-	gmParent,
-	gmTitle[64]
-};
+	gm_parent,
+	gm_title[LEN_GPS_TEXT]
+}
 
-static const GPS_MENUS[MAX_GPS_MENUS][GpsMenuEnum] =
+static const GPS_MENUS[MAX_GPS_MENUS][E_GPS_MENU] =
 {
 	{GPS_NONE, "GPS-навигатор: Главное меню"},
 	{GPS_MENU_MAIN, "GPS-навигатор: Трудоустройство"},
@@ -94,17 +97,17 @@ static const GPS_MENUS[MAX_GPS_MENUS][GpsMenuEnum] =
 	{GPS_MENU_MAIN, "Поиск недвижимости"}
 };
 
-enum GpsRowEnum
+static enum E_GPS_ROW
 {
-	grMenu,
-	grText[64],
-	grAction,
-	Float:grX,
-	Float:grY,
-	Float:grZ
-};
+	gr_menu,
+	gr_text[LEN_GPS_TEXT],
+	gr_action,
+	Float:gr_x,
+	Float:gr_y,
+	Float:gr_z
+}
 
-static const GPS_ROWS[][GpsRowEnum] =
+static const GPS_ROWS[][E_GPS_ROW] =
 {
 	{GPS_MENU_MAIN, "Автошкола", GPS_POINT, -2026.6387, -101.9918, 35.1641},
 	{GPS_MENU_MAIN, "Трудоустройство", GPS_MENU_HIRING},
@@ -253,134 +256,243 @@ static const GPS_ROWS[][GpsRowEnum] =
 	{GPS_MENU_SEARCH, "Поиск дома", GPS_FIND_HOUSE}
 };
 
-static g_GpsMenu[MAX_PLAYERS]; // the opened menu
-static g_GpsSearch[MAX_PLAYERS]; // GPS_FIND_*
+static g_gps_menu[MAX_PLAYERS]; // the opened menu
+static g_gps_search[MAX_PLAYERS]; // GPS_FIND_*
 
-static stock Gps_Show(playerid, menu)
+static stock GpsShow(playerid, menu)
 {
-	new body[700], count;
-	for(new i; i < sizeof(GPS_ROWS); i++)
+	new
+		body[700],
+		count;
+
+	for(new i = 0; i < sizeof GPS_ROWS; i++)
 	{
-		if(GPS_ROWS[i][grMenu] != menu) continue;
+		if(GPS_ROWS[i][gr_menu] != menu)
+			continue;
+
+
 		count++;
-		if(count > 1) strcat(body, "\n");
-		if(GPS_ROWS[i][grAction] != GPS_SWITCH_OFF) format(body, sizeof(body), "%s%i. » ", body, count);
-		strcat(body, GPS_ROWS[i][grText]);
+
+		if(count > 1)
+			strcat(body, "\n");
+
+
+		if(GPS_ROWS[i][gr_action] != GPS_SWITCH_OFF)
+			format(body, sizeof body, "%s%i. » ", body, count);
+
+
+		strcat(body, GPS_ROWS[i][gr_text]);
 	}
-	g_GpsMenu[playerid] = menu;
-	return Dialog_Open(playerid, Dialog:GpsMenu, DIALOG_STYLE_LIST, GPS_MENUS[menu][gmTitle], body, "Выбрать", menu == GPS_MENU_MAIN ? "Выход" : "Назад");
+
+
+	g_gps_menu[playerid] = menu;
+
+
+	return Dialog_Open(playerid, Dialog:GpsMenu, DIALOG_STYLE_LIST, GPS_MENUS[menu][gm_title], body, "Выбрать", menu == GPS_MENU_MAIN ? "Выход" : "Назад");
 }
 
-stock Gps_OpenMenu(playerid)
+
+stock GpsOpenMenu(playerid)
 {
-	return Gps_Show(playerid, GPS_MENU_MAIN);
+	return GpsShow(playerid, GPS_MENU_MAIN);
 }
+
 
 CMD:gps(playerid)
 {
-	new model = g_VehicleInfo[GetPlayerVehicleID(playerid)][Model];
-	if(g_PlayerInfo[playerid][pInterior] != 0) return SendClientMessage(playerid, COLOR_WARNING, "[!] Нет сигнала со спутником, выйдите на улицу");
-	if(g_TransportDuty[playerid] != 0 && g_TransportDuty[playerid] != 4) return SendClientMessage(playerid, COLOR_WARNING, "[!] Эта команда временно вам не доступна");
-	if(g_Practice[playerid] == 1 || model == 548 || model == 433) return SendClientMessage(playerid, COLOR_WARNING, "[!] Эта команда временно вам не доступна*");
-	if(g_WantedMission[playerid] != -1) return SendClientMessage(playerid, COLOR_WARNING, "[!] У вас включен бортовой компьютер");
-	Gps_OpenMenu(playerid);
+	new model = g_vehicle_info[GetPlayerVehicleID(playerid)][vi_model];
+
+	if(g_player_info[playerid][pi_interior] != 0)
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Нет сигнала со спутником, выйдите на улицу");
+
+
+	if(g_transport_duty[playerid] != 0 && g_transport_duty[playerid] != 4)
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Эта команда временно вам не доступна");
+
+
+	if(g_practice[playerid] == 1 || model == 548 || model == 433)
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Эта команда временно вам не доступна*");
+
+
+	if(g_wanted_mission[playerid] != -1)
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] У вас включен бортовой компьютер");
+
+
+	GpsOpenMenu(playerid);
+
+
 	return 1;
 }
 
-static stock Gps_FindStop(playerid)
+
+static stock GpsFindStop(playerid)
 {
-	new Float:best = GPS_STOP_DISTANCE, nearest = -1;
-	for(new i; i < sizeof(BUS_STOP); i++)
+	new
+		Float:best = GPS_STOP_DISTANCE,
+		nearest = -1;
+
+	for(new i = 0; i < sizeof BUS_STOP; i++)
 	{
 		new const Float:distance = GetPlayerDistanceFromPoint(playerid, BUS_STOP[i][0], BUS_STOP[i][1], BUS_STOP[i][2]);
-		if(distance >= best) continue;
+
+		if(distance >= best)
+			continue;
+
+
 		best = distance;
 		nearest = i;
 	}
-	if(nearest == -1) return SendClientMessage(playerid, COLOR_NEON_STAGE_3, "В радиусе 300 метров нет ближайших остановок");
 
-	GPS_ON(playerid, 1, BUS_STOP[nearest][0], BUS_STOP[nearest][1], BUS_STOP[nearest][2], 0.0, 0.0, 0.0, GPS_PROPERTY_RADIUS);
-	return SendClientMessage(playerid, COLOR_NEON_STAGE_3, "Вы находитесь в %0.0f метрах от ближайшей остановки", best);
+
+	if(nearest == -1)
+		return SendClientMessage(playerid, COLOR_DANGER, "В радиусе 300 метров нет ближайших остановок");
+
+
+	GpsStart(playerid, 1, BUS_STOP[nearest][0], BUS_STOP[nearest][1], BUS_STOP[nearest][2], 0.0, 0.0, 0.0, GPS_PROPERTY_RADIUS);
+
+
+	return SendClientMessage(playerid, COLOR_DANGER, "Вы находитесь в %0.0f метрах от ближайшей остановки", best);
 }
 
-static stock Gps_AskNumber(playerid, search)
+
+static stock GpsAskNumber(playerid, search)
 {
 	new text[32] = "Введите номер бизнеса";
-	if(search == GPS_FIND_STATION) text = "Введите номер азс";
-	else if(search == GPS_FIND_HOUSE) text = "Введите номер дома";
-	g_GpsSearch[playerid] = search;
+
+	if(search == GPS_FIND_STATION)
+		text = "Введите номер азс";
+
+	else if(search == GPS_FIND_HOUSE)
+		text = "Введите номер дома";
+
+
+	g_gps_search[playerid] = search;
+
+
 	return Dialog_Open(playerid, Dialog:GpsFindNumber, DIALOG_STYLE_INPUT, "Поиск недвижимости", text, "Поиск", "Назад");
 }
 
-static stock Gps_DoRow(playerid, row)
+
+static stock GpsDoRow(playerid, row)
 {
-	new const action = GPS_ROWS[row][grAction];
+	new const action = GPS_ROWS[row][gr_action];
+
 	switch(action)
 	{
-		case GPS_POINT: GPS_ON(playerid, 1, GPS_ROWS[row][grX], GPS_ROWS[row][grY], GPS_ROWS[row][grZ], 0.0, 0.0, 0.0, GPS_PLACE_RADIUS);
-		case GPS_MY_PROPERTY: Dialog_Open(playerid, Dialog:MyProperty, DIALOG_STYLE_LIST, "Мои владения", "1. » Дом\n2. » Бизнес\n3. » Заправка", "Выбрать", "Назад");
-		case GPS_FIND_BUSINESS, GPS_FIND_STATION, GPS_FIND_HOUSE: Gps_AskNumber(playerid, action);
-		case GPS_NEAREST_STOP: Gps_FindStop(playerid);
+		case GPS_POINT:
+			GpsStart(playerid, 1, GPS_ROWS[row][gr_x], GPS_ROWS[row][gr_y], GPS_ROWS[row][gr_z], 0.0, 0.0, 0.0, GPS_PLACE_RADIUS);
+
+		case GPS_MY_PROPERTY:
+			Dialog_Open(playerid, Dialog:MyProperty, DIALOG_STYLE_LIST, "Мои владения", "1. » Дом\n2. » Бизнес\n3. » Заправка", "Выбрать", "Назад");
+
+		case GPS_FIND_BUSINESS, GPS_FIND_STATION, GPS_FIND_HOUSE:
+			GpsAskNumber(playerid, action);
+
+		case GPS_NEAREST_STOP:
+			GpsFindStop(playerid);
+
 		case GPS_SWITCH_OFF:
 		{
-			GPS_OFF(playerid);
-			g_WantedMission[playerid] = -1;
-			SendClientMessage(playerid, COLOR_NEON_STAGE_3, "GPS отключен");
+			GpsStop(playerid);
+			g_wanted_mission[playerid] = -1;
+			SendClientMessage(playerid, COLOR_DANGER, "GPS отключен");
 		}
-		default: Gps_Show(playerid, action);
+
+		default:
+			GpsShow(playerid, action);
 	}
+
 	return 1;
 }
+
 
 DialogResponse:GpsMenu(playerid, response, listitem, inputtext[])
 {
-	new const menu = g_GpsMenu[playerid];
-	if(!response) return menu == GPS_MENU_MAIN ? 1 : Gps_Show(playerid, GPS_MENUS[menu][gmParent]);
+	new const menu = g_gps_menu[playerid];
+
+	if(!response)
+		return menu == GPS_MENU_MAIN ? 1 : GpsShow(playerid, GPS_MENUS[menu][gm_parent]);
+
 
 	new left = listitem;
-	for(new i; i < sizeof(GPS_ROWS); i++)
+
+	for(new i = 0; i < sizeof GPS_ROWS; i++)
 	{
-		if(GPS_ROWS[i][grMenu] == menu && left-- == 0) return Gps_DoRow(playerid, i);
+		if(GPS_ROWS[i][gr_menu] == menu && left-- == 0)
+			return GpsDoRow(playerid, i);
 	}
+
+
 	return 1;
 }
 
+
 // false - there is no property with this number
-static stock bool:Gps_FindProperty(search, id, &Float:x, &Float:y, &Float:z)
+static stock bool:GpsFindProperty(search, id, &Float:x, &Float:y, &Float:z)
 {
-	if(id <= 0) return false;
+	if(id <= 0)
+		return false;
+
+
 	switch(search)
 	{
 		case GPS_FIND_BUSINESS:
 		{
-			if(id >= MAX_BUSINESSES) return false;
-			x = g_BusinessInfo[id][bEntranceX], y = g_BusinessInfo[id][bEntranceY], z = g_BusinessInfo[id][bEntranceZ];
+			if(id >= MAX_BUSINESSES)
+				return false;
+
+
+			x = g_business_info[id][bi_entrance_x], y = g_business_info[id][bi_entrance_y], z = g_business_info[id][bi_entrance_z];
 		}
+
 		case GPS_FIND_STATION:
 		{
-			if(id >= MAX_GAS_STATIONS) return false;
-			x = g_GasStationInfo[id][b2Fill_X], y = g_GasStationInfo[id][b2Fill_Y], z = g_GasStationInfo[id][b2Fill_Z];
+			if(id >= MAX_GAS_STATIONS)
+				return false;
+
+
+			x = g_gas_station_info[id][gs_fill_x], y = g_gas_station_info[id][gs_fill_y], z = g_gas_station_info[id][gs_fill_z];
 		}
+
 		case GPS_FIND_HOUSE:
 		{
-			if(id >= MAX_HOUSE) return false;
-			x = g_HouseInfo[id][hEntrancex], y = g_HouseInfo[id][hEntrancey], z = g_HouseInfo[id][hEntrancez];
+			if(id >= MAX_HOUSE)
+				return false;
+
+
+			x = g_house_info[id][hi_entrancex], y = g_house_info[id][hi_entrancey], z = g_house_info[id][hi_entrancez];
 		}
 	}
+
+
 	return x != 0.0 || y != 0.0;
 }
 
+
 DialogResponse:GpsFindNumber(playerid, response, listitem, inputtext[])
 {
-	if(!response) return Gps_Show(playerid, GPS_MENU_SEARCH);
+	if(!response)
+		return GpsShow(playerid, GPS_MENU_SEARCH);
 
-	new const search = g_GpsSearch[playerid];
-	new id, Float:x, Float:y, Float:z;
-	if(sscanf(inputtext, "i", id)) return Gps_AskNumber(playerid, search);
-	if(!Gps_FindProperty(search, id, x, y, z))
+
+	new const search = g_gps_search[playerid];
+	new
+		id,
+		Float:x,
+		Float:y,
+		Float:z;
+
+	if(sscanf(inputtext, "i", id))
+		return GpsAskNumber(playerid, search);
+
+
+	if(!GpsFindProperty(search, id, x, y, z))
 	{
 		SendClientMessage(playerid, COLOR_WARNING, "По этому адресу ничего нет");
-		return Gps_AskNumber(playerid, search);
+
+		return GpsAskNumber(playerid, search);
 	}
-	return GPS_ON(playerid, 1, x, y, z, 0.0, 0.0, 0.0, GPS_PROPERTY_RADIUS);
+
+
+	return GpsStart(playerid, 1, x, y, z, 0.0, 0.0, 0.0, GPS_PROPERTY_RADIUS);
 }

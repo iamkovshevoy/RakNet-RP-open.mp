@@ -5,153 +5,238 @@
 
 // Doors, the label over the entrance and the statistics window.
 
+const LEN_PUMPS_TEXT = 150;
+
+const LEN_BUSINESS_CLASS = 11;
+
 // A player may have one business or one gas station
-stock Business_IsOwner(playerid)
+stock BusinessIsOwner(playerid)
 {
-	return g_PlayerInfo[playerid][pBiz] != -1 || g_PlayerInfo[playerid][pBiz2] != -1;
+	return g_player_info[playerid][pi_business] != -1 || g_player_info[playerid][pi_gas_station] != -1;
 }
 
-stock bool:Business_IsFarm(b)
+
+stock bool:BusinessIsFarm(b)
 {
-	return 5 <= g_BusinessInfo[b][bClass] <= 10;
+	return 5 <= g_business_info[b][bi_class] <= 10;
 }
 
-stock Business_GoInside(playerid, b)
+
+stock BusinessGoInside(playerid, b)
 {
-	SetPlayerVirtualWorld_R(playerid, g_BusinessInfo[b][bVirtual]);
-	SetPlayerPos_R(playerid, g_BusinessInfo[b][bExitX], g_BusinessInfo[b][bExitY], g_BusinessInfo[b][bExitZ]);
-	SetPlayerInterior_R(playerid, g_BusinessInfo[b][bInterior]);
+	SetPlayerVirtualWorldEx(playerid, g_business_info[b][bi_virtual]);
+	SetPlayerPosEx(playerid, g_business_info[b][bi_exit_x], g_business_info[b][bi_exit_y], g_business_info[b][bi_exit_z]);
+	SetPlayerInteriorEx(playerid, g_business_info[b][bi_interior]);
 }
 
-stock enter_business(playerid,id)
-{
-	if(g_FloodEnterExit[playerid] > g_Unix) return 1;
-	g_FloodEnterExit[playerid] = g_Unix+2;
 
-	if(g_BusinessInfo[id][bOwned] == -1)
+stock BusinessEnter(playerid, id)
+{
+	if(g_flood_enter_exit[playerid] > g_unix)
+		return 1;
+
+
+	g_flood_enter_exit[playerid] = g_unix + 2;
+
+	if(g_business_info[id][bi_owned] == -1)
 	{
-		if(Business_IsOwner(playerid)) return SendClientMessage(playerid, COLOR_WARNING, "[!] У вас уже есть бизнес, сначала продайте его");
+		if(BusinessIsOwner(playerid))
+			return SendClientMessage(playerid, COLOR_WARNING, "[!] У вас уже есть бизнес, сначала продайте его");
+
 		return Dialog_Open(playerid, Dialog:BizForSale, DIALOG_STYLE_MSGBOX, "Бизнес продаётся", "Желаете купить данный бизнес?", "Да", "Нет");
 	}
-	if(g_BusinessInfo[id][bClass] == 4) // only a club can be locked and takes money for the entrance
+
+
+	if(g_business_info[id][bi_class] == 4) // only a club can be locked and takes money for the entrance
 	{
-		if(g_BusinessInfo[id][bLocked] == 1) return ShowMessageTD(playerid, "~w~Biznes ~r~Locked", 0, 0, 0);
-		if(g_BusinessInfo[id][bEntranceCost] != 0)
+		if(g_business_info[id][bi_locked] == 1)
+			return ShowMessageTd(playerid, "~w~Biznes ~r~Locked", 0, 0, 0);
+
+
+		if(g_business_info[id][bi_entrance_cost] != 0)
 		{
 			new text[50];
-			format(text, sizeof(text), "Желаете войти за %i$?", g_BusinessInfo[id][bEntranceCost]);
+
+			format(text, sizeof text, "Желаете войти за %i$?", g_business_info[id][bi_entrance_cost]);
+
 			return Dialog_Open(playerid, Dialog:BizEnter, DIALOG_STYLE_MSGBOX, "Вход", text, "Да", "Нет");
 		}
 	}
-	Business_GoInside(playerid, id);
+
+
+	BusinessGoInside(playerid, id);
+
+
 	return 1;
 }
 
-stock exit_business(playerid,id)
+
+stock BusinessExit(playerid, id)
 {
-	if(g_FloodEnterExit[playerid] > g_Unix) return 1;
-	g_FloodEnterExit[playerid] = g_Unix+2;
-	
-	Business_ToEntrance(playerid, id);
+	if(g_flood_enter_exit[playerid] > g_unix)
+		return 1;
+
+
+	g_flood_enter_exit[playerid] = g_unix + 2;
+
+	BusinessToEntrance(playerid, id);
+
+
 	return 1;
 }
+
 
 // The label of a business with an owner. Classes 5-10 are farms.
-stock Business_FormatText(bizid, text[], size)
+stock BusinessFormatText(bizid, text[], size)
 {
-	if(Business_IsFarm(bizid))
+	if(BusinessIsFarm(bizid))
 	{
 		format(text, size, "%s\nСемена на складе: %i/%i\nТовара на экспорт %i/%i\nЗакупка семян: %i$\nПродажа урожая на ферму: %i$",
-		g_BusinessInfo[bizid][bMessage], g_BusinessInfo[bizid][bProducts], g_BusinessInfo[bizid][bMaxProducts], g_BusinessInfo[bizid][bFarmStock], g_BusinessInfo[bizid][bMaxProducts2], g_BusinessInfo[bizid][bEnterProdPrice], g_BusinessInfo[bizid][bEntranceCost]);
+			g_business_info[bizid][bi_message], g_business_info[bizid][bi_products], g_business_info[bizid][bi_max_products], g_business_info[bizid][bi_farm_stock], g_business_info[bizid][bi_max_products2], g_business_info[bizid][bi_enter_prod_price], g_business_info[bizid][bi_entrance_cost]);
 	}
-	else format(text, size, "%s\nПродукты: %i/%i\nЗакупка продуктов: %i$", g_BusinessInfo[bizid][bMessage], g_BusinessInfo[bizid][bProducts], g_BusinessInfo[bizid][bMaxProducts], g_BusinessInfo[bizid][bEnterProdPrice]);
+	else
+	{
+		format(
+			text,
+			size,
+			"%s\nПродукты: %i/%i\nЗакупка продуктов: %i$",
+			g_business_info[bizid][bi_message],
+			g_business_info[bizid][bi_products],
+			g_business_info[bizid][bi_max_products],
+			g_business_info[bizid][bi_enter_prod_price]
+		);
+	}
 }
 
-stock Business_ToEntrance(playerid, b)
+
+stock BusinessToEntrance(playerid, b)
 {
-	SetPlayerVirtualWorld_R(playerid, 0);
-	SetPlayerPos_R(playerid, g_BusinessInfo[b][bEntranceX], g_BusinessInfo[b][bEntranceY], g_BusinessInfo[b][bEntranceZ]);
-	SetPlayerInterior_R(playerid, 0);
+	SetPlayerVirtualWorldEx(playerid, 0);
+	SetPlayerPosEx(playerid, g_business_info[b][bi_entrance_x], g_business_info[b][bi_entrance_y], g_business_info[b][bi_entrance_z]);
+	SetPlayerInteriorEx(playerid, 0);
 }
+
 
 // Goes back to the state: no owner, the money and the improvements of the warehouse are gone
-stock Business_Release(b)
+stock BusinessRelease(b)
 {
-	g_BusinessInfo[b][bOwned] = -1;
-	g_BusinessInfo[b][bLocked] = 0;
-	g_BusinessInfo[b][bCash] = 0;
-	g_BusinessInfo[b][bProducts] = 10;
-	g_BusinessInfo[b][bMaxProducts] = 100;
-	g_BusinessInfo[b][bFarmStock] = 100;
-	g_BusinessInfo[b][bMaxProducts2] = 1000;
+	g_business_info[b][bi_owned] = -1;
+	g_business_info[b][bi_locked] = 0;
+	g_business_info[b][bi_cash] = 0;
+	g_business_info[b][bi_products] = 10;
+	g_business_info[b][bi_max_products] = 100;
+	g_business_info[b][bi_farm_stock] = 100;
+	g_business_info[b][bi_max_products2] = 1000;
 
-	new query[150];
-	format(query, sizeof(query), "UPDATE bizzes SET Locked=0,Owned=-1,Cash=0,Products=10,MaxProducts=100,Weed=100,MaxProducts2=1000 WHERE ID=%i", g_BusinessInfo[b][bID]);
-	mysql_tquery(g_SQL, query, "", "");
+	new query[206];
+
+	format(
+		query,
+		sizeof query,
+		"UPDATE `"TBL_BIZZES"` \
+			SET `Locked` = '0', `Owned` = '-1', `Cash` = '0', `Products` = '10', `MaxProducts` = '100', \
+			`Weed` = '100', `MaxProducts2` = '1000' \
+			WHERE `ID` = '%i'",
+		g_business_info[b][bi_id]
+	);
+	mysql_tquery(g_sql, query, "", "");
 }
+
 
 // One number of the business
-stock Business_SaveValue(b, const column[], value)
+stock BusinessSaveValue(b, const column[], value)
 {
-	new query[80];
-	format(query, sizeof(query), "UPDATE bizzes SET %s=%i WHERE ID=%i", column, value, g_BusinessInfo[b][bID]);
-	mysql_tquery(g_SQL, query, "", "");
+	new query[94];
+
+	format(query, sizeof query, "UPDATE `"TBL_BIZZES"` SET `%s` = '%i' WHERE `ID` = '%i'", column, value, g_business_info[b][bi_id]);
+	mysql_tquery(g_sql, query, "", "");
 }
+
 
 stock UpdateBusinessText(bizid)
 {
-	new text[160];
-	Business_FormatText(bizid, text, sizeof(text));
-	UpdateDynamic3DTextLabelText(g_BusinessInfo[bizid][b3Dtext], COLOR_WHITE, text);
+	new text[LEN_LABEL];
+
+	BusinessFormatText(bizid, text, sizeof text);
+	UpdateDynamic3DTextLabelText(g_business_info[bizid][bi_label], COLOR_WHITE, text);
+
 	return 1;
 }
 
+
 // The money and the products of the business after a sale or a delivery
-stock Business_SaveStock(business)
+stock BusinessSaveStock(business)
 {
-	new query[90];
-	format(query, sizeof(query), "UPDATE bizzes SET Cash=%i,Products=%i WHERE ID=%i",
-		g_BusinessInfo[business][bCash], g_BusinessInfo[business][bProducts], g_BusinessInfo[business][bID]);
-	mysql_tquery(g_SQL, query, "", "");
+	new query[111];
+
+	format(query, sizeof query, "UPDATE `"TBL_BIZZES"` SET `Cash` = '%i', `Products` = '%i' WHERE `ID` = '%i'",
+		g_business_info[business][bi_cash], g_business_info[business][bi_products], g_business_info[business][bi_id]);
+	mysql_tquery(g_sql, query, "", "");
 	UpdateBusinessText(business);
 }
 
-static const BUSINESS_NAMES[5][11] = {"Бургершот", "Пиццерия", "Закусочная", "Магазин", "Клуб - Бар"};
 
-stock Business_FormatMafia(mafia, text[], size)
+static const BUSINESS_NAMES[][LEN_BUSINESS_CLASS] = {"Бургершот", "Пиццерия", "Закусочная", "Магазин", "Клуб - Бар"};
+
+stock BusinessFormatMafia(mafia, text[], size)
 {
 	switch(mafia)
 	{
-		case 0: format(text, size, "Крыша: Свободная");
-		case 17: format(text, size, "Крыша: Русская мафия");
-		case 18: format(text, size, "Крыша: Итальянская мафия");
-		case 19: format(text, size, "Крыша: Якудза");
-		case 20: format(text, size, "Крыша: Триада");
-		default: text[0] = EOS;
+		case 0:
+			format(text, size, "Крыша: Свободная");
+
+		case 17:
+			format(text, size, "Крыша: Русская мафия");
+
+		case 18:
+			format(text, size, "Крыша: Итальянская мафия");
+
+		case 19:
+			format(text, size, "Крыша: Якудза");
+
+		case 20:
+			format(text, size, "Крыша: Триада");
+
+		default:
+			text[0] = EOS;
 	}
 }
 
-static stock Business_FormatLock(locked, text[], size)
+
+static stock BusinessFormatLock(locked, text[], size)
 {
 	switch(locked)
 	{
-		case 0: format(text, size, "Открыт");
-		case 1: format(text, size, "Закрыт");
-		default: text[0] = EOS;
+		case 0:
+			format(text, size, "Открыт");
+
+		case 1:
+			format(text, size, "Закрыт");
+
+		default:
+			text[0] = EOS;
 	}
 }
 
-stock Business_FormatClass(class, text[], size)
+
+stock BusinessFormatClass(class, text[], size)
 {
-	if(class >= 0 && class < sizeof(BUSINESS_NAMES)) format(text, size, "%s", BUSINESS_NAMES[class]);
-	else if(class >= 5 && class <= 10) format(text, size, "Сады - Ферма");
-	else text[0] = EOS;
+	if(class >= 0 && class < sizeof BUSINESS_NAMES)
+		format(text, size, "%s", BUSINESS_NAMES[class]);
+
+	else if(class >= 5 && class <= 10)
+		format(text, size, "Сады - Ферма");
+
+	else
+		text[0] = EOS;
 }
+
 
 static stock ShowFarmStats(playerid, b, const locked[], const mafia[])
 {
 	new text[575];
-	format(text,sizeof(text),"Сад - Ферма: %s\n\
+
+	format(text, sizeof text, "Сад - Ферма: %s\n\
 	Статус бизнеса: %s\n\
 	\n\
 	Банк: %i$\n\
@@ -163,34 +248,51 @@ static stock ShowFarmStats(playerid, b, const locked[], const mafia[])
 	\n\
 	%s\n\
 	Налог: %i$ (Каждый день)",
-	g_BusinessInfo[b][bMessage],
+	g_business_info[b][bi_message],
 	locked,
-	g_BusinessInfo[b][bCash],
-	g_BusinessInfo[b][bEntranceCost],
-	g_BusinessInfo[b][bPriceProd],
-	g_BusinessInfo[b][bEnterProdPrice],
-	g_BusinessInfo[b][bProducts], g_BusinessInfo[b][bMaxProducts],
-	g_BusinessInfo[b][bFarmStock], g_BusinessInfo[b][bMaxProducts2],
+	g_business_info[b][bi_cash],
+	g_business_info[b][bi_entrance_cost],
+	g_business_info[b][bi_price_prod],
+	g_business_info[b][bi_enter_prod_price],
+	g_business_info[b][bi_products], g_business_info[b][bi_max_products],
+	g_business_info[b][bi_farm_stock], g_business_info[b][bi_max_products2],
 	mafia,
-	g_BusinessInfo[b][bTakings]);
-	Dialog_Message(playerid,"Состояние бизнеса",text,"Отмена");
+	g_business_info[b][bi_takings]);
+	Dialog_Message(playerid, "Состояние бизнеса", text, "Отмена");
 }
 
-stock ShowBizStatsProd(playerid,b)
+
+stock ShowBizStatsProd(playerid, b)
 {
-	new class = g_BusinessInfo[b][bClass], locked[7], mafia[26];
-	if(class < 0 || class > 10) return 1;
-	Business_FormatLock(g_BusinessInfo[b][bLocked], locked, sizeof(locked));
-	Business_FormatMafia(g_BusinessInfo[b][bMafia], mafia, sizeof(mafia));
+	new
+		class = g_business_info[b][bi_class],
+		locked[LEN_LOCK_TEXT],
+		mafia[LEN_MAFIA_TEXT];
+
+	if(class < 0 || class > 10)
+		return 1;
+
+
+	BusinessFormatLock(g_business_info[b][bi_locked], locked, sizeof locked);
+	BusinessFormatMafia(g_business_info[b][bi_mafia], mafia, sizeof mafia);
+
 	if(class >= 5)
 	{
 		ShowFarmStats(playerid, b, locked, mafia);
+
 		return 1;
 	}
 
-	new entrance[35], text[575];
-	if(class == 4) format(entrance, sizeof(entrance), "Цена за вход: %i$", g_BusinessInfo[b][bEntranceCost]); // only a club takes money for this
-	format(text,sizeof(text),"%s: %s\n\
+
+	new
+		entrance[35],
+		text[575];
+
+	if(class == 4) // only a club takes money for this
+		format(entrance, sizeof entrance, "Цена за вход: %i$", g_business_info[b][bi_entrance_cost]);
+
+
+	format(text, sizeof text, "%s: %s\n\
 	Статус бизнеса: %s\n\
 	\n\
 	%s\n\
@@ -201,40 +303,53 @@ stock ShowBizStatsProd(playerid,b)
 	\n\
 	%s\n\
 	Налог: %i$ (Каждый день)",
-	BUSINESS_NAMES[class], g_BusinessInfo[b][bMessage],
+	BUSINESS_NAMES[class], g_business_info[b][bi_message],
 	locked,
 	entrance,
-	g_BusinessInfo[b][bPriceProd],
-	g_BusinessInfo[b][bCash],
-	g_BusinessInfo[b][bEnterProdPrice],
-	g_BusinessInfo[b][bProducts], g_BusinessInfo[b][bMaxProducts],
+	g_business_info[b][bi_price_prod],
+	g_business_info[b][bi_cash],
+	g_business_info[b][bi_enter_prod_price],
+	g_business_info[b][bi_products], g_business_info[b][bi_max_products],
 	mafia,
-	g_BusinessInfo[b][bTakings]);
-	Dialog_Message(playerid,"Состояние бизнеса",text,"Отмена");
+	g_business_info[b][bi_takings]);
+	Dialog_Message(playerid, "Состояние бизнеса", text, "Отмена");
+
+
 	return 1;
 }
 
+
 // The lines "Колонка №1: Люкс"
-static stock GasStation_FormatPumps(b, text[], size)
+static stock GasStationFormatPumps(b, text[], size)
 {
-	new name[12];
+	new name[LEN_PUMP_NAME];
+
 	text[0] = EOS;
-	for(new i, count = (g_GasStationInfo[b][b2Class] == 4) ? 4 : 6; i < count; i++)
+
+	for(new i, count = (g_gas_station_info[b][gs_class] == 4) ? 4 : 6; i < count; i++)
 	{
-		name = (g_GasStationInfo[b][b2Pump][i] == 0) ? "Отсутствует" : "";
-		for(new class; class < sizeof(PUMP_CLASSES); class++)
+		name = (g_gas_station_info[b][gs_pump][i] == 0) ? "Отсутствует" : "";
+
+		for(new class = 0; class < sizeof PUMP_CLASSES; class++)
 		{
-			if(PUMP_CLASSES[class][pcModel] == g_GasStationInfo[b][b2Pump][i]) strcopy(name, PUMP_CLASSES[class][pcName]);
+			if(PUMP_CLASSES[class][pc_model] == g_gas_station_info[b][gs_pump][i])
+				strcopy(name, PUMP_CLASSES[class][pc_name]);
 		}
+
+
 		format(text, size, "%sКолонка №%i: %s\n", text, i + 1, name);
 	}
 }
 
-stock GasStation_FormatInfo(b, text[], size)
+
+stock GasStationFormatInfo(b, text[], size)
 {
-	new pumps[150], mafia[26];
-	GasStation_FormatPumps(b, pumps, sizeof(pumps));
-	Business_FormatMafia(g_GasStationInfo[b][b2Mafia], mafia, sizeof(mafia));
+	new
+		pumps[LEN_PUMPS_TEXT],
+		mafia[LEN_MAFIA_TEXT];
+
+	GasStationFormatPumps(b, pumps, sizeof pumps);
+	BusinessFormatMafia(g_gas_station_info[b][gs_mafia], mafia, sizeof mafia);
 	format(text, size, "На счету бизнеса: %i$\n\
 	Цена за продажу бензина: %i\n\
 	Цена за покупку бензина: %i\n\
@@ -243,21 +358,27 @@ stock GasStation_FormatInfo(b, text[], size)
 	%s\n\
 	%s\n\
 	Налог: %i$ (Каждый день)",
-	g_GasStationInfo[b][b2Cash],
-	g_GasStationInfo[b][b2FuelPrice],
-	g_GasStationInfo[b][b2PurchasePrice],
-	g_GasStationInfo[b][b2FuelAmount], g_GasStationInfo[b][b2MaxFuel],
+	g_gas_station_info[b][gs_cash],
+	g_gas_station_info[b][gs_fuel_price],
+	g_gas_station_info[b][gs_purchase_price],
+	g_gas_station_info[b][gs_fuel_amount], g_gas_station_info[b][gs_max_fuel],
 	pumps,
 	mafia,
-	g_GasStationInfo[b][b2Takings]);
+	g_gas_station_info[b][gs_takings]);
 }
 
-stock ShowBizStats(playerid,b)
+
+stock ShowBizStats(playerid, b)
 {
-	new locked[7], info[400], text[450];
-	Business_FormatLock(g_GasStationInfo[b][b2Lock], locked, sizeof(locked));
-	GasStation_FormatInfo(b, info, sizeof(info));
-	format(text, sizeof(text), "Автозаправка: %s\nСтатус бизнеса: %s\n\n%s", g_GasStationInfo[b][b2Message], locked, info);
-	Dialog_Message(playerid,"Состояние бизнеса",text,"Отмена");
+	new
+		locked[LEN_LOCK_TEXT],
+		info[LEN_STATION_INFO],
+		text[450];
+
+	BusinessFormatLock(g_gas_station_info[b][gs_lock], locked, sizeof locked);
+	GasStationFormatInfo(b, info, sizeof info);
+	format(text, sizeof text, "Автозаправка: %s\nСтатус бизнеса: %s\n\n%s", g_gas_station_info[b][gs_message], locked, info);
+	Dialog_Message(playerid, "Состояние бизнеса", text, "Отмена");
+
 	return 1;
 }

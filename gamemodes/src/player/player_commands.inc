@@ -5,13 +5,48 @@
 
 // Commands every player has: the menu, the clock, search of players, leaving a building.
 
+static const MONTH_NAMES[MAX_MONTHS][] =
+{
+	"January",
+	"February",
+	"March",
+	"April",
+	"May",
+	"June",
+	"July",
+	"August",
+	"September",
+	"October",
+	"November",
+	"December"
+};
+
 CMD:menu(playerid)
 {
 	new title[70];
-	format(title, sizeof(title), "[id:%i] Личное меню | Лвл: %i | WARN: %i - %i Часов", playerid, g_PlayerInfo[playerid][pLevel], g_PlayerInfo[playerid][pWarns], g_PlayerInfo[playerid][pWarnsNumeric]);
-	Dialog_Open(playerid, Dialog:MainMenu, DIALOG_STYLE_LIST, title, "1. » Моя статистика\n2. » Мои команды\n3. » Связь с Администрацией\n4. » Мои настройки\n5. » Пополнить счет\n6. » Подарки\n7. » Помощь по работам", "Выбрать", "Отмена");
+
+	format(
+		title,
+		sizeof title,
+		"[id:%i] Личное меню | Лвл: %i | WARN: %i - %i Часов",
+		playerid,
+		g_player_info[playerid][pi_level],
+		g_player_info[playerid][pi_warns],
+		g_player_info[playerid][pi_warns_numeric]
+	);
+	Dialog_Open(
+		playerid,
+		Dialog:MainMenu,
+		DIALOG_STYLE_LIST,
+		title,
+		"1. » Моя статистика\n2. » Мои команды\n3. » Связь с Администрацией\n4. » Мои настройки\n5. » Пополнить счет\n6. » Подарки\n7. » Помощь по работам",
+		"Выбрать",
+		"Отмена"
+	);
+
 	return 1;
 }
+
 
 CMD:mm(playerid) return callcmd::menu(playerid);
 CMD:help(playerid) return callcmd::menu(playerid);
@@ -21,44 +56,99 @@ CMD:add(playerid) return SendClientMessage(playerid, COLOR_WARNING, "[!] Для под
 CMD:ad(playerid) return SendClientMessage(playerid, COLOR_WARNING, "[!] Для отправки новостей используйте банкомат");
 CMD:pay(playerid) return SendClientMessage(playerid, COLOR_WARNING, "[!] Для передачи денег используйте инвентарь");
 
-static stock Player_ShowId(playerid, targetid)
+static stock PlayerShowId(playerid, targetid)
 {
-	SendClientMessage(playerid, COLOR_WHITE, "[%i] %s | LVL: %i | PING: %i", targetid, g_PlayerInfo[targetid][pName], g_PlayerInfo[targetid][pLevel], GetPlayerPing(targetid));
+	SendClientMessage(
+		playerid,
+		COLOR_WHITE,
+		"[%i] %s | LVL: %i | PING: %i",
+		targetid,
+		g_player_info[targetid][pi_name],
+		g_player_info[targetid][pi_level],
+		GetPlayerPing(targetid)
+	);
 }
+
 
 CMD:id(playerid, params[])
 {
-	if(isnull(params)) return SendClientMessage(playerid, COLOR_WARNING, "[!] Использование: /id [Ник|id]");
+	if(isnull(params))
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Использование: /id [Ник|id]");
+
+
 	if(IsNumberString(params) && IsPlayerConnected(strval(params)))
 	{
-		Player_ShowId(playerid, strval(params));
+		PlayerShowId(playerid, strval(params));
+
 		return 1;
 	}
-	if(strlen(params) < 3) return SendClientMessage(playerid, COLOR_WARNING, "[!] Введите минимум 3 символа для поиска");
+
+
+	if(strlen(params) < 3)
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Введите минимум 3 символа для поиска");
+
 
 	foreach(new i: Player)
 	{
-		if(g_PlayerInfo[i][pOnline] && strfind(g_PlayerInfo[i][pName], params, true) != -1) Player_ShowId(playerid, i);
+		if(g_player_info[i][pi_online] != 0 && strfind(g_player_info[i][pi_name], params, true) != -1)
+			PlayerShowId(playerid, i);
 	}
+
+
 	return 1;
 }
+
 
 CMD:time(playerid)
 {
-	if(g_IsAnimating[playerid] != 1 && GetPlayerState(playerid) == PLAYER_STATE_ONFOOT) ApplyAnimation_R(playerid, "COP_AMBIENT", "Coplook_watch", 4.1, 0, 0, 0, 0, 0, 1);
+	if(g_is_animating[playerid] != 1 && GetPlayerState(playerid) == PLAYER_STATE_ONFOOT)
+		ApplyAnimationEx(playerid, "COP_AMBIENT", "Coplook_watch", 4.1, 0, 0, 0, 0, 0, 1);
+
+
 	SetPlayerChatBubble(playerid, "взглянул(а) на часы", COLOR_PURPLE, RADIUS_TAG, 10000);
 
-	new mute[20] = "_~n~", jail[20] = "_";
-	if(g_PlayerInfo[playerid][pMuteTime] > 0) format(mute, sizeof(mute), "mute %i~n~", g_PlayerInfo[playerid][pMuteTime]);
-	if(g_PlayerInfo[playerid][pJailedTime] > 0) format(jail, sizeof(jail), "jail %i", g_PlayerInfo[playerid][pJailedTime]);
-	GameTextForPlayer(playerid, "~w~RakNet~n~%02d ~w~%s~n~~y~%02d:%02d~n~%i~n~%s%s", 4000, 1, g_Tmpday, MONTH_NAMES[g_Tmpmonth - 1], g_Tmphour, g_Tmpminute, g_Tmpyear - 20, mute, jail);
+	new
+		mute[20] = "_~n~",
+		jail[20] = "_";
 
-	switch(g_PlayerInfo[playerid][pMember])
+	if(g_player_info[playerid][pi_mute_time] > 0)
+		format(mute, sizeof mute, "mute %i~n~", g_player_info[playerid][pi_mute_time]);
+
+
+	if(g_player_info[playerid][pi_jailed_time] > 0)
+		format(jail, sizeof jail, "jail %i", g_player_info[playerid][pi_jailed_time]);
+
+
+	GameTextForPlayer(
+		playerid,
+		"~w~RakNet~n~%02d ~w~%s~n~~y~%02d:%02d~n~%i~n~%s%s",
+		4000,
+		1,
+		g_day,
+		MONTH_NAMES[g_month - 1],
+		g_hour,
+		g_minute,
+		g_year - 20,
+		mute,
+		jail
+	);
+
+	switch(g_player_info[playerid][pi_member])
 	{
-		case 12..16: SendClientMessage(playerid, COLOR_NEON_STAGE_1, "Захват территории: 05:15 | 07:00 | 09:00 | 11:00 | 13:00 | 15:00 | 17:00 | 19:00 | 20:00 | 21:00 | 23:00 | 00:00 | 02:00 | 04:00");
+		case 12..16:
+		{
+			SendClientMessage(
+				playerid,
+				COLOR_SUCCESS,
+				"Захват территории: 05:15 | 07:00 | 09:00 | 11:00 | 13:00 | 15:00 | 17:00 | 19:00 | 20:00 | 21:00 | 23:00 | 00:00 | 02:00 | 04:00"
+			);
+		}
 	}
+
+
 	return 1;
 }
+
 
 CMD:clist(playerid)
 {
@@ -87,22 +177,40 @@ CMD:clist(playerid)
 	{AA9800}[19] [ Байкеры Free Souls ]\n\
 	{FFC5A8}[20] [ Новости ]\n\
 	";
-	Dialog_Open(playerid,Dialog:NickColor,DIALOG_STYLE_LIST,"Цвет Ника",listitems,"Выбрать","Отмена");
+
+	Dialog_Open(playerid, Dialog:NickColor, DIALOG_STYLE_LIST, "Цвет Ника", listitems, "Выбрать", "Отмена");
+
 	return 1;
 }
+
 
 // Out of the building at whose door the player stands
 CMD:exit(playerid, params[])
 {
-	new area = g_PlayerAreaID[playerid];
-	if(area == -1) return 1;
-	switch(g_AreaType[area])
+	new area = g_player_area_id[playerid];
+
+	if(area == -1)
+		return 1;
+
+
+	switch(g_area_type[area])
 	{
-		case D_GUN_AREA_TYPE_27: exit_house(playerid, g_AreaId[area]);
-		case D_GUN_AREA_TYPE_9: exit_business(playerid, g_AreaId[area]);
-		case D_GUN_AREA_TYPE_30: exit_house_garage(playerid, g_AreaId[area]);
-		case D_GUN_AREA_TYPE_26: car_exit_garage(playerid, g_AreaId[area]);
-		case D_GUN_AREA_TYPE_29: cancel_wash(playerid, g_AreaId[area]);
+		case AREA_TYPE_HOUSE_EXIT:
+			HouseExit(playerid, g_area_id[area]);
+
+		case AREA_TYPE_BUSINESS_EXIT:
+			BusinessExit(playerid, g_area_id[area]);
+
+		case AREA_TYPE_GARAGE_TO_HOUSE:
+			HouseExitGarage(playerid, g_area_id[area]);
+
+		case AREA_TYPE_GARAGE_EXIT:
+			GarageExitVehicle(playerid, g_area_id[area]);
+
+		case AREA_TYPE_WASHROOM:
+			WashCancel(playerid, g_area_id[area]);
 	}
+
+
 	return 1;
 }

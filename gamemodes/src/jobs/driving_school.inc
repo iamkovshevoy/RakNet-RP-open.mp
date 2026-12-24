@@ -10,7 +10,7 @@ enum // steps of the lesson with something besides the text
 	LESSON_SPEEDOMETER = 1,
 	LESSON_RULES = 3,
 	LESSON_END = 4
-};
+}
 
 static const LESSONS[LESSON_END + 1][] =
 {
@@ -55,49 +55,67 @@ static const LESSONS[LESSON_END + 1][] =
 	Желаем удачной игры на нашем сервере!\n"
 };
 
-stock Lesson_ToggleSpeedometer(playerid, bool:show)
+stock LessonToggleSpeedometer(playerid, bool:show)
 {
 	if(show)
 	{
-		PlayerTextDrawSetPreviewModel(playerid, g_GuiSpeedometer[playerid][6], 560);
-		PlayerTextDrawSetPreviewVehicleColours(playerid, g_GuiSpeedometer[playerid][6], 1, 1);
+		PlayerTextDrawSetPreviewModel(playerid, g_gui_speedometer[playerid][6], 560);
+		PlayerTextDrawSetPreviewVehicleColours(playerid, g_gui_speedometer[playerid][6], 1, 1);
 	}
-	for(new i; i < 15; i++)
+
+
+	for(new i = 0; i < MAX_SPEEDOMETER_TD; i++)
 	{
-		if(show) PlayerTextDrawShow(playerid, g_GuiSpeedometer[playerid][i]);
-		else PlayerTextDrawHide(playerid, g_GuiSpeedometer[playerid][i]);
+		if(show)
+			PlayerTextDrawShow(playerid, g_gui_speedometer[playerid][i]);
+		else
+			PlayerTextDrawHide(playerid, g_gui_speedometer[playerid][i]);
 	}
 }
+
 
 // Marks the desk where the theory is passed
-stock Lesson_Finish(playerid)
+stock LessonFinish(playerid)
 {
-	g_TutState[playerid] = -1;
-	if(g_PlayerInfo[playerid][pInterior] == 3 && g_PlayerInfo[playerid][pVirtualWorld] == 1) SetPlayerCheckpoint(playerid, -2026.8046, -114.3426, 1035.1719, 1.0);
+	g_tut_state[playerid] = -1;
+
+	if(g_player_info[playerid][pi_interior] == 3 && g_player_info[playerid][pi_virtual_world] == 1)
+		SetPlayerCheckpoint(playerid, -2026.8046, -114.3426, 1035.1719, 1.0);
 }
 
-// Shows the step g_TutState and goes to the next one
-stock Lesson_ShowNext(playerid)
+
+// Shows the step g_tut_state and goes to the next one
+stock LessonShowNext(playerid)
 {
-	new const step = g_TutState[playerid];
+	new const step = g_tut_state[playerid];
+
 	if(step < 0 || step > LESSON_END)
 	{
-		Lesson_Finish(playerid);
+		LessonFinish(playerid);
+
 		return;
 	}
+
+
 	if(step == LESSON_END)
 	{
 		Dialog_Open(playerid, Dialog:Tutorial, DIALOG_STYLE_MSGBOX, "RakNet RP", LESSONS[step], "Спасибо", "");
-		Lesson_Finish(playerid);
+		LessonFinish(playerid);
+
 		return;
 	}
+
+
 	Dialog_Open(playerid, Dialog:Tutorial, DIALOG_STYLE_MSGBOX, "Автошкола ПДД", LESSONS[step], "Далее", "Выйти");
-	g_TutState[playerid]++;
-	if((step == LESSON_SPEEDOMETER || step == LESSON_RULES) && !GetPlayerVehicleID(playerid)) Lesson_ToggleSpeedometer(playerid, step == LESSON_SPEEDOMETER);
+	g_tut_state[playerid]++;
+
+	if((step == LESSON_SPEEDOMETER || step == LESSON_RULES) && !GetPlayerVehicleID(playerid))
+		LessonToggleSpeedometer(playerid, step == LESSON_SPEEDOMETER);
 }
 
+
 // The route of the practice. It starts from the point of the dialog PracticeStart.
-static const Float:PRACTICE_ROUTE[][3] =
+static const Float:PRACTICE_ROUTE[][MAX_COORDS] =
 {
 	{-2054.7263, -98.6285, 34.8726},
 	{-2047.3392, -82.3500, 34.8705},
@@ -135,80 +153,131 @@ static const Float:PRACTICE_ROUTE[][3] =
 	{-2078.0786, -92.3516, 35.1641}
 };
 
-static stock Practice_GiveLicense(playerid)
+static stock PracticeGiveLicense(playerid)
 {
 	SendClientMessage(playerid, COLOR_WHITE, "Вы успешно сдали практику");
 	SendClientMessage(playerid, COLOR_WHITE, "Вот Ваши права категории 'B'");
-	g_PlayerInfo[playerid][pCarLic] = 1;
+	g_player_info[playerid][pi_car_lic] = 1;
 
-	new query[58];
-	format(query, sizeof(query), "UPDATE members SET CarLic=1 WHERE member_id=%i", g_PlayerInfo[playerid][pID]);
-	mysql_tquery(g_SQL, query, "", "");
+	new query[72];
+
+	format(query, sizeof query, "UPDATE `"TBL_MEMBERS"` SET `CarLic` = '1' WHERE `member_id` = '%i'", g_player_info[playerid][pi_id]);
+	mysql_tquery(g_sql, query, "", "");
 }
 
-static stock Practice_Fail(playerid)
+
+static stock PracticeFail(playerid)
 {
 	SendClientMessage(playerid, COLOR_WHITE, "Вы разбили транспорт и не сдали практику");
 	SendClientMessage(playerid, COLOR_WHITE, "Также Вы заплатили 50$ за поломку");
-	GivePlayerMoney_J(playerid, -50);
+	MoneyGiveCash(playerid, -50);
 }
+
 
 // Jimmy tells about the army after the licence
-static stock Practice_AdvanceQuest(playerid)
+static stock PracticeAdvanceQuest(playerid)
 {
-	if(g_PlayerInfo[playerid][pQuestStage] != 4) return;
-	Jimmy_OfferArmy(playerid, false);
-	Jimmy_SaveStage(playerid, 6);
+	if(g_player_info[playerid][pi_quest_stage] != 4)
+		return;
+
+
+	JimmyOfferArmy(playerid, false);
+	JimmySaveStage(playerid, 6);
 }
+
 
 // The pupil has not come back to the car, has destroyed it or does not want to go on
-stock Practice_Cancel(playerid)
+stock PracticeAbort(playerid)
 {
 	SendClientMessage(playerid, COLOR_WHITE, "Вы не сдали практику, вернитесь в автошколу и попробуйте ещё раз");
-	Timer_Stop(g_TimerOnPlayer2[playerid]);
-	g_PlayerExitCount[playerid] = -1;
+	TimerStop(g_player_timer[playerid]);
+	g_player_exit_count[playerid] = -1;
 	DisablePlayerRaceCheckpoint(playerid);
-	g_Practice[playerid] = g_PracticeCheckPoint[playerid] = g_DeathReason[playerid] = 0;
+	g_practice[playerid] = g_practice_check_point[playerid] = g_death_reason[playerid] = 0;
 }
 
-static stock Practice_ReturnVehicle(vehicleid)
+
+static stock PracticeReturnVehicle(vehicleid)
 {
-	SetVehicleToRespawn_R(vehicleid);
-	g_VehicleInfo[vehicleid][Engine] = g_VehicleInfo[vehicleid][Lights] = 0;
-	SetVehicleParamsEx(vehicleid, 0, 0, 0, g_VehicleInfo[vehicleid][Locked], 0, 0, 0);
-	SetVehicleHealth_R(vehicleid, 1000);
+	SetVehicleToRespawnEx(vehicleid);
+	g_vehicle_info[vehicleid][vi_engine] = g_vehicle_info[vehicleid][vi_lights] = 0;
+	SetVehicleParamsEx(vehicleid, 0, 0, 0, g_vehicle_info[vehicleid][vi_locked], 0, 0, 0);
+	SetVehicleHealthEx(vehicleid, 1000);
 }
 
-static stock Practice_Finish(playerid, vehicleid)
+
+static stock PracticeFinish(playerid, vehicleid)
 {
 	new Float:health;
+
 	GetVehicleHealth(vehicleid, health);
+
 	new bool:passed = (health > 950.0);
 
-	if(passed) Practice_GiveLicense(playerid);
-	else Practice_Fail(playerid);
-	g_Practice[playerid] = g_PracticeCheckPoint[playerid] = 0;
+	if(passed)
+		PracticeGiveLicense(playerid);
+	else
+		PracticeFail(playerid);
+
+
+	g_practice[playerid] = g_practice_check_point[playerid] = 0;
 	DisablePlayerRaceCheckpoint(playerid);
-	Practice_ReturnVehicle(vehicleid);
-	if(passed) Practice_AdvanceQuest(playerid);
+	PracticeReturnVehicle(vehicleid);
+
+	if(passed)
+		PracticeAdvanceQuest(playerid);
 }
 
-stock School_OnRaceCheckpoint(playerid)
+
+stock SchoolOnRaceCheckpoint(playerid)
 {
 	new vehicleid = GetPlayerVehicleID(playerid);
-	if(GetPlayerState(playerid) != PLAYER_STATE_DRIVER || g_VehicleInfo[vehicleid][Faction] != 31) return 1; // counts in a school car only
 
-	new index = g_PracticeCheckPoint[playerid] - 1, last = sizeof(PRACTICE_ROUTE) - 1; // the point to show
-	if(index < 0 || index > last + 1) return 1;
+	if(GetPlayerState(playerid) != PLAYER_STATE_DRIVER || g_vehicle_info[vehicleid][vi_faction] != 31) // counts in a school car only
+		return 1;
+
+
+	new
+		index = g_practice_check_point[playerid] - 1,
+		last = sizeof PRACTICE_ROUTE - 1; // the point to show
+
+	if(index < 0 || index > last + 1)
+		return 1;
+
+
 	if(index == last + 1)
 	{
-		Practice_Finish(playerid, vehicleid);
+		PracticeFinish(playerid, vehicleid);
+
 		return 1;
 	}
 
-	new Float:x = PRACTICE_ROUTE[index][0], Float:y = PRACTICE_ROUTE[index][1], Float:z = PRACTICE_ROUTE[index][2];
-	if(index == last) SetPlayerRaceCheckpoint(playerid, CP_TYPE_GROUND_FINISH, x, y, z, 0.0, 0.0, 0.0, 5.0);
-	else SetPlayerRaceCheckpoint(playerid, CP_TYPE_GROUND_NORMAL, x, y, z, PRACTICE_ROUTE[index + 1][0], PRACTICE_ROUTE[index + 1][1], PRACTICE_ROUTE[index + 1][2], 5.0);
-	g_PracticeCheckPoint[playerid]++;
+
+	new
+		Float:x = PRACTICE_ROUTE[index][0],
+		Float:y = PRACTICE_ROUTE[index][1],
+		Float:z = PRACTICE_ROUTE[index][2];
+
+	if(index == last)
+		SetPlayerRaceCheckpoint(playerid, CP_TYPE_GROUND_FINISH, x, y, z, 0.0, 0.0, 0.0, 5.0);
+	else
+	{
+		SetPlayerRaceCheckpoint(
+			playerid,
+			CP_TYPE_GROUND_NORMAL,
+			x,
+			y,
+			z,
+			PRACTICE_ROUTE[index + 1][0],
+			PRACTICE_ROUTE[index + 1][1],
+			PRACTICE_ROUTE[index + 1][2],
+			5.0
+		);
+	}
+
+
+	g_practice_check_point[playerid]++;
+
+
 	return 1;
 }

@@ -5,114 +5,160 @@
 
 // What happens every minute: the needs and the drugs of the players, the stocks, the information in the chat.
 
-static g_StockMinutes, g_InfoMinutes, g_BargeMinutes;
+static g_stock_minutes;
+static g_info_minutes;
+static g_barge_minutes;
 
-static stock Minute_Needs(playerid)
+static stock MinuteNeeds(playerid)
 {
-	if(g_PlayerInfo[playerid][pEat] > 0)
+	if(g_player_info[playerid][pi_eat] > 0)
 	{
-		if(--g_PlayerInfo[playerid][pEat] == 10) SendClientMessage(playerid, -1, "[Потребность] Ваш персонаж проголодался");
+		if(--g_player_info[playerid][pi_eat] == 10)
+			SendClientMessage(playerid, -1, "[Потребность] Ваш персонаж проголодался");
 	}
-	else Need_Hurt(playerid);
+	else
+		NeedHurt(playerid);
 
-	if(g_PlayerInfo[playerid][pDrink] > 0)
+
+	if(g_player_info[playerid][pi_drink] > 0)
 	{
-		if(--g_PlayerInfo[playerid][pDrink] == 10) SendClientMessage(playerid, -1, "[Потребность] Ваш пресонаж хочет пить");
+		if(--g_player_info[playerid][pi_drink] == 10)
+			SendClientMessage(playerid, -1, "[Потребность] Ваш пресонаж хочет пить");
 	}
-	else Need_Hurt(playerid);
+	else
+		NeedHurt(playerid);
 
-	if(g_PlayerInfo[playerid][pHygiene] > 0)
+
+	if(g_player_info[playerid][pi_hygiene] > 0)
 	{
-		g_PlayerInfo[playerid][pHygiene]--;
-		if(g_PlayerInfo[playerid][pHygiene] == 0) Need_UpdateSkin(playerid);
-		else if(g_PlayerInfo[playerid][pHygiene] == 10) SendClientMessage(playerid, -1, "[Потребность] Ваш персонаж становится грязным");
+		g_player_info[playerid][pi_hygiene]--;
+
+		if(g_player_info[playerid][pi_hygiene] == 0)
+			NeedUpdateSkin(playerid);
+
+		else if(g_player_info[playerid][pi_hygiene] == 10)
+			SendClientMessage(playerid, -1, "[Потребность] Ваш персонаж становится грязным");
 	}
 }
+
 
 // The first 15 minutes nothing is seen, then the player falls down every minute, then loses health
-static stock Minute_Withdrawal(playerid)
+static stock MinuteWithdrawal(playerid)
 {
-	new minutes = g_PlayerInfo[playerid][pWithdrawal];
+	new minutes = g_player_info[playerid][pi_withdrawal];
+
 	if(minutes >= WITHDRAWAL_END)
 	{
-		g_PlayerInfo[playerid][pWithdrawal] = 0;
-		Need_ShowWithdrawal(playerid);
-		TogglePlayerControllable_R(playerid, 1);
+		g_player_info[playerid][pi_withdrawal] = 0;
+		NeedShowWithdrawal(playerid);
+		TogglePlayerControllableEx(playerid, 1);
 	}
+
 	else if(minutes >= 0)
 	{
-		g_PlayerInfo[playerid][pWithdrawal]++;
-		Need_ShowWithdrawal(playerid);
-		if(minutes >= WITHDRAWAL_START && !IsPlayerInAnyVehicle(playerid)) ApplyAnimation_R(playerid,"CRACK","crckdeth2",4.1,0,1,1,1,1,1);
+		g_player_info[playerid][pi_withdrawal]++;
+		NeedShowWithdrawal(playerid);
+
+		if(minutes >= WITHDRAWAL_START && !IsPlayerInAnyVehicle(playerid))
+			ApplyAnimationEx(playerid, "CRACK", "crckdeth2", 4.1, 0, 1, 1, 1, 1, 1);
 	}
 }
 
-static stock Minute_Player(playerid)
+
+static stock MinutePlayer(playerid)
 {
-	if(g_Mobile[playerid] != INVALID_PLAYER_ID && g_Mobile[g_Mobile[playerid]] == playerid) GivePlayerMoneyPHONE_J(playerid, -5); // only after the answer
-	if(++g_PlayerTickCount[playerid] >= 4)
+	if(g_mobile[playerid] != INVALID_PLAYER_ID && g_mobile[g_mobile[playerid]] == playerid) // only after the answer
+		MoneyGivePhone(playerid, -5);
+
+
+	if(++g_player_tick_count[playerid] >= 4)
 	{
-		Minute_Needs(playerid);
-		g_PlayerTickCount[playerid] = 0;
+		MinuteNeeds(playerid);
+		g_player_tick_count[playerid] = 0;
 	}
 
-	if(g_PlayerInfo[playerid][pHealthUse] > 0) g_PlayerInfo[playerid][pHealthUse]--;
-	if(g_PlayerInfo[playerid][pDrugUse] > 0 && --g_PlayerInfo[playerid][pDrugUse] == 0)
+
+	if(g_player_info[playerid][pi_health_use] > 0)
+		g_player_info[playerid][pi_health_use]--;
+
+
+	if(g_player_info[playerid][pi_drug_use] > 0 && --g_player_info[playerid][pi_drug_use] == 0)
 	{
-		SetPlayerWeather(playerid, g_Tmpweather);
+		SetPlayerWeather(playerid, g_weather);
+
 		return;
 	}
-	if(g_PlayerInfo[playerid][pUnDrugUse] > 0 && --g_PlayerInfo[playerid][pUnDrugUse] == 0)
+
+
+	if(g_player_info[playerid][pi_un_drug_use] > 0 && --g_player_info[playerid][pi_un_drug_use] == 0)
 	{
-		g_PlayerInfo[playerid][pWithdrawal] = 0;
+		g_player_info[playerid][pi_withdrawal] = 0;
+
 		return;
 	}
-	if(g_PlayerInfo[playerid][pJobCash] > 1000) Minute_Withdrawal(playerid);
-	if(g_PlayerInfo[playerid][pInterior] == 0 && g_Death[playerid] == 0) SetPlayerTime(playerid, g_Tmphour, g_Tmpminute);
+
+
+	if(g_player_info[playerid][pi_job_cash] > 1000)
+		MinuteWithdrawal(playerid);
+
+
+	if(g_player_info[playerid][pi_interior] == 0 && g_death[playerid] == 0)
+		SetPlayerTime(playerid, g_hour, g_minute);
 }
 
-static stock Minute_AddStock(stockIndex, amount)
+
+static stock MinuteAddStock(stock_index, amount)
 {
-	if(g_LoadingStock[stockIndex] < 100000) Stock_Change(stockIndex, amount);
+	if(g_loading_stock[stock_index] < 100000)
+		StockChange(stock_index, amount);
 }
+
 
 // One thing a minute, the others wait for the next one
-static stock Minute_Server()
+static stock MinuteServer()
 {
-	g_StockMinutes++;
-	g_InfoMinutes++;
-	g_BargeMinutes++;
+	g_stock_minutes++;
+	g_info_minutes++;
+	g_barge_minutes++;
 
-	if(g_StockMinutes > 5)
+	if(g_stock_minutes > 5)
 	{
-		Minute_AddStock(STOCK_FOOD, 1);
-		Minute_AddStock(STOCK_ORE, 1);
-		Minute_AddStock(STOCK_WOOD, 1);
-		g_StockMinutes = 0;
+		MinuteAddStock(STOCK_FOOD, 1);
+		MinuteAddStock(STOCK_ORE, 1);
+		MinuteAddStock(STOCK_WOOD, 1);
+		g_stock_minutes = 0;
 	}
-	else if(g_InfoMinutes > 10)
+
+	else if(g_info_minutes > 10)
 	{
-		SendClientMessageToAll(COLOR_NEON_STAGE_1,"======================= [ Информация ] =======================");
-		SendClientMessageToAll(COLOR_NEON_STAGE_1," Получение дополнительных денежных средств: www.raknet.ru");
-		SendClientMessageToAll(COLOR_NEON_STAGE_1," Для связи с администрацией введите: /menu");
-		SendClientMessageToAll(COLOR_NEON_STAGE_1,"============================================================");
-		g_InfoMinutes = 0;
+		SendClientMessageToAll(COLOR_SUCCESS, "======================= [ Информация ] =======================");
+		SendClientMessageToAll(COLOR_SUCCESS, " Получение дополнительных денежных средств: www.raknet.ru");
+		SendClientMessageToAll(COLOR_SUCCESS, " Для связи с администрацией введите: /menu");
+		SendClientMessageToAll(COLOR_SUCCESS, "============================================================");
+		g_info_minutes = 0;
 	}
-	else if(g_BargeMinutes > 15)
+
+	else if(g_barge_minutes > 15)
 	{
-		Minute_AddStock(STOCK_BARGE_WEAPONS, 5);
-		g_BargeMinutes = 0;
+		MinuteAddStock(STOCK_BARGE_WEAPONS, 5);
+		g_barge_minutes = 0;
 	}
 }
+
 
 stock Minutes()
 {
 	foreach(new playerid: Player)
 	{
-		if(!g_PlayerInfo[playerid][pOnline]) continue;
-		Level_GiveWaitingGift(playerid);
-		Minute_Player(playerid);
+		if(g_player_info[playerid][pi_online] == 0)
+			continue;
+
+
+		LevelGiveWaitingGift(playerid);
+		MinutePlayer(playerid);
 	}
-	Minute_Server();
-	Restart_Daily();
+
+
+	MinuteServer();
+	RestartDaily();
 }

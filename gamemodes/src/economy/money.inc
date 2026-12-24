@@ -11,31 +11,42 @@ const MONEY_ITEM_BANK = 595;
 const MONEY_REPORT_SUM = 1000000; // administrators see a bigger income
 const JIMMY_SUM = 50; // with this sum Jimmy calls again
 
-static stock Money_Show(playerid, item, money)
+static stock MoneyShow(playerid, item, money)
 {
-	ShowMessageTD(playerid, money > 0 ? "+" : "-", 1, item, money);
+	ShowMessageTd(playerid, money > 0 ? "+" : "-", 1, item, money);
 }
 
-stock GivePlayerMoneyPHONE_J(playerid, money)
+
+stock MoneyGivePhone(playerid, money)
 {
-	Money_Show(playerid, MONEY_ITEM_PHONE, money);
-	g_PlayerInfo[playerid][pMobile] += money;
+	MoneyShow(playerid, MONEY_ITEM_PHONE, money);
+	g_player_info[playerid][pi_mobile] += money;
+
 	return 1;
 }
 
-stock GivePlayerMoneyBANK_J(playerid, money)
+
+stock MoneyGiveBank(playerid, money)
 {
-	Money_Show(playerid, MONEY_ITEM_BANK, money);
-	g_PlayerInfo[playerid][pBank] += money;
+	MoneyShow(playerid, MONEY_ITEM_BANK, money);
+	g_player_info[playerid][pi_bank] += money;
+
 	return 1;
 }
+
 
 // The first money is earned: Jimmy sends to the driving school, or to the army when there is a licence already
-static stock Money_CheckQuest(playerid)
+static stock MoneyCheckQuest(playerid)
 {
-	if(g_PlayerInfo[playerid][pQuestStage] != 3 || g_PlayerInfo[playerid][pRCash] < JIMMY_SUM) return;
+	if(g_player_info[playerid][pi_quest_stage] != 3)
+		return;
 
-	switch(g_PlayerInfo[playerid][pCarLic])
+
+	if(g_player_info[playerid][pi_cash] < JIMMY_SUM)
+		return;
+
+
+	switch(g_player_info[playerid][pi_car_lic])
 	{
 		case 0:
 		{
@@ -49,32 +60,42 @@ static stock Money_CheckQuest(playerid)
 				Автошкола находится в Сан Фиерро\n\n\
 				Удачи, мне нужно бежать, я перезвоню",
 				"Хорошо");
-			Jimmy_SaveStage(playerid, 4);
+			JimmySaveStage(playerid, 4);
 		}
+
 		case 1:
 		{
-			Jimmy_OfferArmy(playerid, true);
-			Jimmy_SaveStage(playerid, 5);
+			JimmyOfferArmy(playerid, true);
+			JimmySaveStage(playerid, 5);
 		}
 	}
 }
 
-stock GivePlayerMoney_J(playerid, money)
-{
-	if(!g_PlayerInfo[playerid][pOnline]) return 1;
 
-	Money_Show(playerid, MONEY_ITEM_CASH, money);
+stock MoneyGiveCash(playerid, money)
+{
+	if(g_player_info[playerid][pi_online] == 0)
+		return 1;
+
+
+	MoneyShow(playerid, MONEY_ITEM_CASH, money);
 	PlayerPlaySound(playerid, 1150, 0.0, 0.0, 0.0);
-	g_PlayerInfo[playerid][pRCash] = max(g_PlayerInfo[playerid][pRCash] + money, 0);
-	Money_CheckQuest(playerid);
+	g_player_info[playerid][pi_cash] = max(g_player_info[playerid][pi_cash] + money, 0);
+	MoneyCheckQuest(playerid);
+
 	if(money > MONEY_REPORT_SUM)
 	{
 		new message[75];
-		format(message, sizeof(message), "%s [%i] | получил %i$", g_PlayerInfo[playerid][pName], playerid, money);
-		AdminMessage(message, COLOR_NEON_STAGE_3);
+
+		format(message, sizeof message, "%s [%i] | получил %i$", g_player_info[playerid][pi_name], playerid, money);
+		AdminMessage(message, COLOR_DANGER);
 	}
+
+
 	ResetPlayerMoney(playerid);
-	GivePlayerMoney(playerid, g_PlayerInfo[playerid][pRCash]);
-	mysql_player_update_int(playerid, "Cash", g_PlayerInfo[playerid][pRCash]);
+	GivePlayerMoney(playerid, g_player_info[playerid][pi_cash]);
+	AccountUpdateInt(playerid, "Cash", g_player_info[playerid][pi_cash]);
+
+
 	return 1;
 }

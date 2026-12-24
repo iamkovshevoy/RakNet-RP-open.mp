@@ -14,11 +14,13 @@ public OnPlayerCommandPerformed(playerid, cmd[], params[], result, flags)
 	return 1;
 }
 
+
 // the mod spawns the player itself after the login
 public OnPlayerRequestSpawn(playerid)
 {
 	return 0;
 }
+
 
 // not handled by the mod
 public OnRconCommand(cmd[])
@@ -26,26 +28,30 @@ public OnRconCommand(cmd[])
 	return 0;
 }
 
+
 // a towed vehicle is not shown moving to the others
 public OnTrailerUpdate(playerid, vehicleid)
 {
 	return 0;
 }
 
+
 // the mod has no editors of objects
-public OnPlayerEditAttachedObject( playerid, EDIT_RESPONSE:response, index, modelid, boneid,
+public OnPlayerEditAttachedObject(playerid, EDIT_RESPONSE:response, index, modelid, boneid,
 Float:fOffsetX, Float:fOffsetY, Float:fOffsetZ,
 Float:fRotX, Float:fRotY, Float:fRotZ,
-Float:fScaleX, Float:fScaleY, Float:fScaleZ )
+Float:fScaleX, Float:fScaleY, Float:fScaleZ)
 {
 	return 0;
 }
 
-public OnPlayerEditObject( playerid, playerobject, objectid, EDIT_RESPONSE:response, 
-Float:fX, Float:fY, Float:fZ, Float:fRotX, Float:fRotY, Float:fRotZ )
+
+public OnPlayerEditObject(playerid, playerobject, objectid, EDIT_RESPONSE:response,
+Float:fX, Float:fY, Float:fZ, Float:fRotX, Float:fRotY, Float:fRotZ)
 {
 	return 0;
 }
+
 
 public OnPlayerSelectObject(playerid, SELECT_OBJECT:type, objectid, modelid, Float:fX, Float:fY, Float:fZ)
 {

@@ -7,195 +7,299 @@
 
 // Vehicle callbacks of the server.
 
-static stock Vehicle_ApplyColours(vehicleid)
+static stock VehicleApplyColours(vehicleid)
 {
-	ChangeVehicleColours(vehicleid, g_VehicleInfo[vehicleid][vColor][0], g_VehicleInfo[vehicleid][vColor][1]);
+	ChangeVehicleColours(vehicleid, g_vehicle_info[vehicleid][vi_color][0], g_vehicle_info[vehicleid][vi_color][1]);
 }
 
-static stock Vehicle_ApplyPosition(vehicleid, interior, world)
+
+static stock VehicleApplyPosition(vehicleid, interior, world)
 {
 	LinkVehicleToInterior(vehicleid, interior);
 	SetVehicleVirtualWorld(vehicleid, world);
-	SetVehiclePosition(vehicleid, g_VehicleInfo[vehicleid][vCurrentPos][0], g_VehicleInfo[vehicleid][vCurrentPos][1], g_VehicleInfo[vehicleid][vCurrentPos][2]);
-	SetVehicleZAngle(vehicleid, g_VehicleInfo[vehicleid][vCurrentPos][3]);
+	SetVehiclePosition(
+		vehicleid,
+		g_vehicle_info[vehicleid][vi_current_pos][0],
+		g_vehicle_info[vehicleid][vi_current_pos][1],
+		g_vehicle_info[vehicleid][vi_current_pos][2]
+	);
+	SetVehicleZAngle(vehicleid, g_vehicle_info[vehicleid][vi_current_pos][3]);
 }
 
+
 // The one who rented the vehicle loses it
-static stock Vehicle_EndRent(vehicleid)
+static stock VehicleEndRent(vehicleid)
 {
 	foreach(new i: Player)
 	{
-		if(!g_PlayerInfo[i][pOnline] || g_PlayerRentCar[i] != vehicleid) continue;
-		g_PlayerRentCar[i] = -1;
-		SendClientMessage(i, COLOR_NEON_STAGE_3, "[Аренда] Вы потеряли арендованный транспорт, контракт расторгнут");
+		if(g_player_info[i][pi_online] == 0)
+			continue;
+
+
+		if(g_player_rent_car[i] != vehicleid)
+			continue;
+
+
+		g_player_rent_car[i] = -1;
+		SendClientMessage(i, COLOR_DANGER, "[Аренда] Вы потеряли арендованный транспорт, контракт расторгнут");
 	}
-	g_VehicleInfo[vehicleid][Locked] = g_VehicleInfo[vehicleid][Engine] = g_VehicleInfo[vehicleid][Lights] = 0;
-	Vehicle_ApplyParams(vehicleid);
+
+
+	g_vehicle_info[vehicleid][vi_locked] = g_vehicle_info[vehicleid][vi_engine] = g_vehicle_info[vehicleid][vi_lights] = 0;
+	VehicleApplyParams(vehicleid);
 }
 
-static stock Vehicle_SpawnRented(vehicleid)
+
+static stock VehicleSpawnRented(vehicleid)
 {
-	Vehicle_EndRent(vehicleid);
-	Vehicle_ApplyColours(vehicleid);
+	VehicleEndRent(vehicleid);
+	VehicleApplyColours(vehicleid);
 	SetVehicleNumberPlate(vehicleid, "RakNet");
-	g_VehicleInfo[vehicleid][Fuel] = CAR_DATA[g_VehicleInfo[vehicleid][Model]][vMaxFuel];
-	SetVehicleHealth_R(vehicleid, 1000);
+	g_vehicle_info[vehicleid][vi_fuel] = CAR_DATA[g_vehicle_info[vehicleid][vi_model]][vm_max_fuel];
+	SetVehicleHealthEx(vehicleid, 1000);
 }
 
-static stock Vehicle_SpawnOwned(vehicleid)
+
+static stock VehicleSpawnOwned(vehicleid)
 {
-	Vehicle_ApplyPosition(vehicleid, g_VehicleInfo[vehicleid][vInt], g_VehicleInfo[vehicleid][vVirt]);
-	SetVehicleHealth_R(vehicleid, g_VehicleInfo[vehicleid][vehicleHealth]);
-	Vehicle_ApplyColours(vehicleid);
-	Vehicle_ApplyParams(vehicleid);
-	for(new i; i < 14; i++) AddVehicleComponent(vehicleid, ITEM_INFO[g_VehicleInfo[vehicleid][Car_Component][i]][Objectid]);
+	VehicleApplyPosition(vehicleid, g_vehicle_info[vehicleid][vi_interior], g_vehicle_info[vehicleid][vi_world]);
+	SetVehicleHealthEx(vehicleid, g_vehicle_info[vehicleid][vi_vehicle_health]);
+	VehicleApplyColours(vehicleid);
+	VehicleApplyParams(vehicleid);
+
+	for(new i = 0; i < VEHICLE_COMPONENTS; i++)
+		AddVehicleComponent(vehicleid, ITEM_INFO[g_vehicle_info[vehicleid][vi_components][i]][ii_objectid]);
 }
 
-static stock Vehicle_SpawnPublic(vehicleid)
+
+static stock VehicleSpawnPublic(vehicleid)
 {
-	Vehicle_ApplyPosition(vehicleid, 0, 0);
-	SetVehicleHealth_R(vehicleid, 1000);
-	for(new i; i < 3; i++) DestroyDynamicObject(g_VehicleInfo[vehicleid][Car_Objects][i]);
-	Vehicle_ApplyColours(vehicleid);
-	switch(g_VehicleInfo[vehicleid][Faction])
+	VehicleApplyPosition(vehicleid, 0, 0);
+	SetVehicleHealthEx(vehicleid, 1000);
+
+	for(new i = 0; i < MAX_VEHICLE_OBJECTS; i++)
+		DestroyDynamicObject(g_vehicle_info[vehicleid][vi_objects][i]);
+
+
+	VehicleApplyColours(vehicleid);
+
+	switch(g_vehicle_info[vehicleid][vi_faction])
 	{
 		// the vehicles of the jobs and of the driving school get a full tank
-		case 30..34, 38, 150, 300, 301, 322, 332..334: g_VehicleInfo[vehicleid][Fuel] = CAR_DATA[g_VehicleInfo[vehicleid][Model]][vMaxFuel];
+		case 30..34, 38, 150, 300, 301, 322, 332..334:
+			g_vehicle_info[vehicleid][vi_fuel] = CAR_DATA[g_vehicle_info[vehicleid][vi_model]][vm_max_fuel];
 	}
+
+
 	SetVehicleNumberPlate(vehicleid, "RakNet");
-	Vehicle_ApplyParams(vehicleid);
+	VehicleApplyParams(vehicleid);
 }
+
 
 hook OnVehicleSpawn(vehicleid)
 {
-	if(g_AdminVehicle[vehicleid] == true)
+	if(g_admin_vehicle[vehicleid] == true)
 	{
 		HideVeh(vehicleid);
+
 		return 1;
 	}
-	if(g_DriverVehicleOld[vehicleid] != -1) g_CarId[g_DriverVehicleOld[vehicleid]] = 0;
-	g_DriverVehicle[vehicleid] = -1;
-	g_VehicleInfo[vehicleid][Engine] = g_VehicleInfo[vehicleid][Lights] = 0;
-	if(g_VehicleInfo[vehicleid][vehicleHealth] < 250.0) g_VehicleInfo[vehicleid][vehicleHealth] = 250.0;
 
-	if(g_RentCarTF[vehicleid] == true) Vehicle_SpawnRented(vehicleid);
-	else if(g_VehicleInfo[vehicleid][BASE_TYPE] == 3 && g_VehicleInfo[vehicleid][Owned] > -1) Vehicle_SpawnOwned(vehicleid);
-	else Vehicle_SpawnPublic(vehicleid);
+
+	if(g_driver_vehicle_old[vehicleid] != -1)
+		g_car_id[g_driver_vehicle_old[vehicleid]] = 0;
+
+
+	g_driver_vehicle[vehicleid] = -1;
+	g_vehicle_info[vehicleid][vi_engine] = g_vehicle_info[vehicleid][vi_lights] = 0;
+
+	if(g_vehicle_info[vehicleid][vi_vehicle_health] < 250.0)
+		g_vehicle_info[vehicleid][vi_vehicle_health] = 250.0;
+
+
+	if(g_rent_car_tf[vehicleid] == true)
+		VehicleSpawnRented(vehicleid);
+
+	else if(g_vehicle_info[vehicleid][vi_base_type] == 3 && g_vehicle_info[vehicleid][vi_owned] > -1)
+		VehicleSpawnOwned(vehicleid);
+
+	else
+		VehicleSpawnPublic(vehicleid);
+
+
 	return 1;
 }
 
+
 // The driver has got out of the vehicle and it is destroyed: the practice or the route of a bus is over
-static stock bool:Vehicle_EndWork(vehicleid)
+static stock bool:VehicleEndWork(vehicleid)
 {
 	foreach(new i: Player)
 	{
-		if(!g_PlayerInfo[i][pOnline]) continue;
-		if(g_DeathReason[i] == 2 && g_CarId[i] == vehicleid)
+		if(g_player_info[i][pi_online] == 0)
+			continue;
+
+
+		if(g_death_reason[i] == 2 && g_car_id[i] == vehicleid)
 		{
-			Practice_Cancel(i);
-			SetVehicleToRespawn_R(vehicleid);
+			PracticeAbort(i);
+			SetVehicleToRespawnEx(vehicleid);
+
 			return true;
 		}
-		if(g_DeathReason[i] == 3 && g_LastBUS[i] == vehicleid)
+
+
+		if(g_death_reason[i] == 3 && g_last_bus[i] == vehicleid)
 		{
-			Bus_Pay(i, vehicleid);
-			Bus_EndRoute(i);
+			BusPay(i, vehicleid);
+			BusEndRoute(i);
+
 			return true;
 		}
 	}
+
 	return false;
 }
 
+
 const DESTROYED_WARNING_PAUSE = 10; // seconds, a cheater may destroy many vehicles at once
 
-static g_DestroyedWarning[MAX_PLAYERS]; // until when the administration is not told again
+static g_destroyed_warning[MAX_PLAYERS]; // until when the administration is not told again
 
 // Either an empty vehicle is honestly blown up or it is the cheat /scar: the administration decides.
 // What is in the boot stays then.
-static stock Vehicle_WarnDestroyed(vehicleid, killerid)
+static stock VehicleWarnDestroyed(vehicleid, killerid)
 {
-	if(g_Unix < g_DestroyedWarning[killerid]) return;
-	g_DestroyedWarning[killerid] = g_Unix + DESTROYED_WARNING_PAUSE;
+	if(g_unix < g_destroyed_warning[killerid])
+		return;
 
-	new text[144];
-	format(text, sizeof(text), "< Warning > %s[%i] уничтожил(а) чужой транспорт %s[%i], возможно использование /scar",
-		g_PlayerInfo[killerid][pName], killerid, CAR_DATA[g_VehicleInfo[vehicleid][Model]][vName], vehicleid);
-	AdminMessage(text, COLOR_NEON_STAGE_3);
+
+	g_destroyed_warning[killerid] = g_unix + DESTROYED_WARNING_PAUSE;
+
+	new text[LEN_MESSAGE];
+
+	format(text, sizeof text, "< Warning > %s[%i] уничтожил(а) чужой транспорт %s[%i], возможно использование /scar",
+		g_player_info[killerid][pi_name], killerid, CAR_DATA[g_vehicle_info[vehicleid][vi_model]][vm_name], vehicleid);
+	AdminMessage(text, COLOR_DANGER);
 }
+
 
 hook OnVehicleDeath(vehicleid, killerid)
 {
-	if(vehicleid != g_CarId[killerid] && g_DriverVehicleOld[vehicleid] != killerid)
+	if(vehicleid != g_car_id[killerid] && g_driver_vehicle_old[vehicleid] != killerid)
 	{
-		Vehicle_WarnDestroyed(vehicleid, killerid);
+		VehicleWarnDestroyed(vehicleid, killerid);
+
 		return 1;
 	}
-	if(g_AdminVehicle[vehicleid] == true)
+
+
+	if(g_admin_vehicle[vehicleid] == true)
 	{
 		HideVeh(vehicleid);
+
 		return 1;
 	}
-	if(Vehicle_EndWork(vehicleid)) return 1;
 
-	if(g_RentCarTF[vehicleid] == true) Vehicle_EndRent(vehicleid);
-	for(new i; i < INV_CELLS; i++) g_VehicleInfo[vehicleid][Inventory_Car][i] = g_VehicleInfo[vehicleid][Inventory_Car_Value][i] = 0;
-	g_VehicleInfo[vehicleid][vehicleHealth] = 250.0;
+
+	if(VehicleEndWork(vehicleid))
+		return 1;
+
+
+	if(g_rent_car_tf[vehicleid] == true)
+		VehicleEndRent(vehicleid);
+
+
+	for(new i = 0; i < INV_CELLS; i++)
+		g_vehicle_info[vehicleid][vi_items][i] = g_vehicle_info[vehicleid][vi_amounts][i] = 0;
+
+
+	g_vehicle_info[vehicleid][vi_vehicle_health] = 250.0;
+
+
 	return 1;
 }
+
 
 hook OnVehicleStreamOut(vehicleid, forplayerid)
 {
-	if(vehicleid == INVALID_VEHICLE_ID) return 0;
-	else if(forplayerid == INVALID_PLAYER_ID) return 0;
-	else if(g_Targetcar[forplayerid] > -1 && g_Targetcar[forplayerid] == vehicleid)
+	if(vehicleid == INVALID_VEHICLE_ID)
+		return 0;
+
+	else if(forplayerid == INVALID_PLAYER_ID)
+		return 0;
+
+	else if(g_target_vehicle[forplayerid] > -1 && g_target_vehicle[forplayerid] == vehicleid)
 	{
-		Timer_Stop(g_ActiveTime[forplayerid]);
-		Target_HidePanel(forplayerid);
-		g_Targetcar[forplayerid] = -1;
+		TimerStop(g_active_time[forplayerid]);
+		TargetHidePanel(forplayerid);
+		g_target_vehicle[forplayerid] = -1;
 	}
+
 	return 1;
 }
+
 
 hook OnVehicleDamageStatusUpdate(vehicleid, playerid) // вызывается когда читер ломает визуалььно авто.
 {
-	GetVehicleHealth(vehicleid, g_VehicleInfo[vehicleid][vehicleHealth]);
+	GetVehicleHealth(vehicleid, g_vehicle_info[vehicleid][vi_vehicle_health]);
+
 	return 1;
 }
+
 
 hook OnUnoccupiedVehicleUpdate(vehicleid, playerid, passenger_seat, Float:new_x, Float:new_y, Float:new_z, Float:vel_x, Float:vel_y, Float:vel_z)
 {
-	new Float:x, Float:y, Float:z; // rakcheat checks the parameters after the hook, they stay as they are
+	new
+		Float:x,
+		Float:y,
+		Float:z; // rakcheat checks the parameters after the hook, they stay as they are
+
 	GetVehiclePos(vehicleid, x, y, z);
-	if(!IsPlayerInRangeOfPoint(playerid, 10, x, y, z)) return 0;
+
+	if(!IsPlayerInRangeOfPoint(playerid, 10, x, y, z))
+		return 0;
+
 	return 1;
 }
 
+
 hook OnVehicleMod(playerid, vehicleid, componentid)
 {
-    Kick(playerid);
-	RemoveVehicleComponent(vehicleid,componentid);
-	SetVehicleToRespawn_R(vehicleid);
-    return 0;
+	Kick(playerid);
+	RemoveVehicleComponent(vehicleid, componentid);
+	SetVehicleToRespawnEx(vehicleid);
+
+	return 0;
 }
+
 
 hook OnVehiclePaintjob(playerid, vehicleid, paintjobid)
 {
-    Kick(playerid);
-	SetVehicleToRespawn_R(vehicleid);
-    return 1;
+	Kick(playerid);
+	SetVehicleToRespawnEx(vehicleid);
+
+	return 1;
 }
+
 
 hook OnVehicleRespray(playerid, vehicleid, color1, color2)
 {
-    Kick(playerid);
-	SetVehicleToRespawn_R(vehicleid);
-    return 0;
+	Kick(playerid);
+	SetVehicleToRespawnEx(vehicleid);
+
+	return 0;
 }
+
 
 hook OnEnterExitModShop(playerid, enterexit, interiorid)
 {
-    Kick(playerid);
+	Kick(playerid);
+
 	new vehicleid = GetPlayerVehicleID(playerid);
-	if(vehicleid)SetVehicleToRespawn_R(vehicleid);
-    return 1;
+
+	if(vehicleid != 0)
+		SetVehicleToRespawnEx(vehicleid);
+
+	return 1;
 }

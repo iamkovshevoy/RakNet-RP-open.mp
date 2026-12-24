@@ -5,167 +5,271 @@
 
 // Wanted level, evidence at a crime scene.
 
-forward PlayerGiveCrime(playerAccountId,playerid,memberId,SessionToken:session);
-forward CLEARWANTEDTIMER(playerid,time);// Timer
-forward SEARCHCOOPTIMER(playerid,time);// Timer
+forward OnOfflineWantedLoaded(player_account_id, playerid, member_id, SessionToken:session);
+forward EvidenceCleanTimer(playerid, time); // Timer
+forward EvidenceStudyTimer(playerid, time); // Timer
 
 stock IsLawFaction(playerid)
 {
-	switch(g_PlayerInfo[playerid][pMember])
+	switch(g_player_info[playerid][pi_member])
 	{
-		case 4..6,11:return 1;
+		case 4..6, 11:
+			return 1;
 	}
+
 	return 0;
 }
 
+
 // The records are read by the site. An issuer or a city of -1 is the server itself, the level 0 clears the records.
-static stock Police_WriteRecord(account, issuer, city, const reason[], level)
+static stock PoliceWriteRecord(account, issuer, city, const reason[], level)
 {
-	new query[250];
-	if(level > 0) mysql_format(g_SQL, query, sizeof(query), "INSERT INTO `police` (userid,toid,city,reason,value,date) VALUES (%i,%i,%i,'%e',%i,%i)", account, issuer, city, reason, level, g_Unix);
-	else format(query, sizeof(query), "DELETE FROM `police` WHERE `userid`=%i", account);
-	mysql_tquery(g_SQL, query, "", "");
+	new query[282];
+
+	if(level > 0)
+	{
+		mysql_format(
+			g_sql,
+			query,
+			sizeof query,
+			"INSERT INTO `"TBL_POLICE"` (`userid`, `toid`, `city`, `reason`, `value`, `date`) \
+				VALUES ('%i', '%i', '%i', '%e', '%i', '%i')",
+			account,
+			issuer,
+			city,
+			reason,
+			level,
+			g_unix
+		);
+	}
+	else
+		format(query, sizeof query, "DELETE FROM `"TBL_POLICE"` WHERE `userid` = '%i'", account);
+
+
+	mysql_tquery(g_sql, query, "", "");
 }
+
 
 // issuer -1 - the server
-stock SetPlayerWantedLevel_R(playerid, level, issuer, const reason[])
+stock SetPlayerWantedLevelEx(playerid, level, issuer, const reason[])
 {
-	g_PlayerInfo[playerid][pWantedPoints] = level;
+	g_player_info[playerid][pi_wanted_points] = level;
 	SetPlayerWantedLevel(playerid, level);
-	if(issuer == -1) Police_WriteRecord(g_PlayerInfo[playerid][pID], -1, -1, reason, level);
-	else Police_WriteRecord(g_PlayerInfo[playerid][pID], g_PlayerInfo[issuer][pID], g_PlayerInfo[issuer][pMember], reason, level);
+
+	if(issuer == -1)
+		PoliceWriteRecord(g_player_info[playerid][pi_id], -1, -1, reason, level);
+	else
+		PoliceWriteRecord(g_player_info[playerid][pi_id], g_player_info[issuer][pi_id], g_player_info[issuer][pi_member], reason, level);
 }
+
 
 // The one who left the evidence is not on the server
-public PlayerGiveCrime(playerAccountId,playerid,memberId,SessionToken:session)
+public OnOfflineWantedLoaded(player_account_id, playerid, member_id, SessionToken:session)
 {
-	if(!Session_IsValid(playerid, session) || playerAccountId != g_PlayerInfo[playerid][pID]) return 1;
+	if(!SessionIsValid(playerid, session))
+		return 1;
 
-	new rows;
-	cache_get_row_count(rows);
-	if(!rows) return 1;
-	new const points = Cache_GetInt(0, "WantedPoints");
-	if(points >= 6) return 1;
 
-	new query[80];
-	format(query, sizeof(query), "UPDATE members SET WantedPoints=%i WHERE member_id=%i", points + 1, memberId);
-	mysql_tquery(g_SQL, query, "", "");
-	Police_WriteRecord(memberId, g_PlayerInfo[playerid][pID], g_PlayerInfo[playerid][pMember], "Найдены улики", points + 1);
+	if(player_account_id != g_player_info[playerid][pi_id])
+		return 1;
+
+
+	if(cache_num_rows() == 0)
+		return 1;
+
+
+	new const points = CacheGetInt(0, "WantedPoints");
+
+	if(points >= 6)
+		return 1;
+
+
+	new query[94];
+
+	format(query, sizeof query, "UPDATE `"TBL_MEMBERS"` SET `WantedPoints` = '%i' WHERE `member_id` = '%i'", points + 1, member_id);
+	mysql_tquery(g_sql, query, "", "");
+	PoliceWriteRecord(member_id, g_player_info[playerid][pi_id], g_player_info[playerid][pi_member], "Найдены улики", points + 1);
+
+
 	return 1;
 }
+
 
 const ITEM_CLEANER_CASE = 739;
 const ITEM_POLICE_PDA = 740;
 
 // The evidence where the player stands with this thing in the hands, -1 - none
-static stock Evidence_Find(playerid, item)
+static stock EvidenceFind(playerid, item)
 {
-	new const area = g_PlayerAreaID[playerid];
-	if(area == -1 || g_AreaType[area] != D_GUN_AREA_TYPE_1 || g_LeftInventory[playerid][SLOT_LEFT_INVENTORY][1] != item) return -1;
-	return g_DGunType[g_AreaId[area]] == 0 ? g_AreaId[area] : -1;
+	new const area = g_player_area_id[playerid];
+
+	if(area == -1)
+		return -1;
+
+
+	if(g_area_type[area] != AREA_TYPE_ITEM)
+		return -1;
+
+
+	if(g_left_inventory[playerid][li_item][1] != item)
+		return -1;
+
+
+	return g_ground_item_type[g_area_id[area]] == 0 ? g_area_id[area] : -1;
 }
 
-static stock Evidence_Start(playerid, &timer, const callback[], time)
-{
-	if(g_FloodEnterExit[playerid] > g_Unix) return 1;
-	g_FloodEnterExit[playerid] = g_Unix + 2;
 
-	Timer_Stop(timer);
-	ApplyAnimation_R(playerid, "BOMBER", "BOM_Plant_Loop", 4.0, 1, 0, 0, 0, 0, 1);
-	timer = SetTimerEx(callback, 2000, true, "ii", playerid, g_Unix + time);
+static stock EvidenceStart(playerid, &timer, const callback[], time)
+{
+	if(g_flood_enter_exit[playerid] > g_unix)
+		return 1;
+
+
+	g_flood_enter_exit[playerid] = g_unix + 2;
+
+	TimerStop(timer);
+	ApplyAnimationEx(playerid, "BOMBER", "BOM_Plant_Loop", 4.0, 1, 0, 0, 0, 0, 1);
+	timer = SetTimerEx(callback, 2000, true, "ii", playerid, g_unix + time);
+
+
 	return 1;
 }
 
-static stock Evidence_Examine(playerid, id)
+
+static stock EvidenceExamine(playerid, id)
 {
-	new const account = g_DGunNumberId[id], criminal = GetPlayerID_MID(account);
+	new const
+		account = g_ground_item_number_id[id],
+		criminal = FindPlayerByAccount(account);
+
 	if(criminal == INVALID_PLAYER_ID)
 	{
-		new query[88];
-		format(query, sizeof(query), "SELECT `WantedPoints` FROM members WHERE member_id=%i LIMIT 0,1", account);
-		mysql_tquery(g_SQL, query, "PlayerGiveCrime", "iiii", g_PlayerInfo[playerid][pID], playerid, account, _:Session_Get(playerid));
-	}
-	else if(g_PlayerInfo[criminal][pWantedPoints] < 6) SetPlayerWantedLevel_R(criminal, g_PlayerInfo[criminal][pWantedPoints] + 1, playerid, "Найдены отпечатки на месте преступления");
+		new query[94];
 
-	ShowMessageTD(playerid, "+", 1, g_DGunItemId[id], account);
+		format(query, sizeof query, "SELECT `WantedPoints` FROM `"TBL_MEMBERS"` WHERE `member_id` = '%i' LIMIT 1", account);
+		mysql_tquery(g_sql, query, "OnOfflineWantedLoaded", "iiii", g_player_info[playerid][pi_id], playerid, account, _:SessionGet(playerid));
+	}
+
+	else if(g_player_info[criminal][pi_wanted_points] < 6)
+		SetPlayerWantedLevelEx(criminal, g_player_info[criminal][pi_wanted_points] + 1, playerid, "Найдены отпечатки на месте преступления");
+
+
+	ShowMessageTd(playerid, "+", 1, g_ground_item_item_id[id], account);
 	PlayCrimeReportForPlayer(playerid, 0, 16);
-	SendClientMessage(playerid, COLOR_NEON_STAGE_3, "Отпечатки совпали, номер отпечаток в базе №%i", account);
-	SendClientMessage(playerid, COLOR_NEON_STAGE_3, " Преступник был добавлен в базу данных");
-	SetPlayerChatBubble(playerid, "Нашел улики", COLOR_NEON_STAGE_3, RADIUS_TAG, 10000);
+	SendClientMessage(playerid, COLOR_DANGER, "Отпечатки совпали, номер отпечаток в базе №%i", account);
+	SendClientMessage(playerid, COLOR_DANGER, " Преступник был добавлен в базу данных");
+	SetPlayerChatBubble(playerid, "Нашел улики", COLOR_DANGER, RADIUS_TAG, 10000);
 }
 
+
 // The one who left the evidence pays for it
-static stock Evidence_Destroy(playerid, id)
+static stock EvidenceDestroy(playerid, id)
 {
-	new const account = g_DGunNumberId[id], criminal = GetPlayerID_MID(account);
+	new const
+		account = g_ground_item_number_id[id],
+		criminal = FindPlayerByAccount(account);
+
 	if(criminal == INVALID_PLAYER_ID)
 	{
-		new query[88];
-		format(query, sizeof(query), "UPDATE members SET Bank=Bank-800 WHERE member_id=%i AND Bank>800", account);
-		mysql_tquery(g_SQL, query, "PlayerGiveMoneyOffline", "iiii", g_PlayerInfo[playerid][pID], playerid, 800, _:Session_Get(playerid));
+		new query[110];
+
+		format(query, sizeof query, "UPDATE `"TBL_MEMBERS"` SET `Bank` = `Bank` - 800 WHERE `member_id` = '%i' AND `Bank` > '800'", account);
+		mysql_tquery(g_sql, query, "OnOfflineMoneyTaken", "iiii", g_player_info[playerid][pi_id], playerid, 800, _:SessionGet(playerid));
 	}
 	else
 	{
-		if(g_PlayerInfo[criminal][pBank] > 800)
+		if(g_player_info[criminal][pi_bank] > 800)
 		{
-			GivePlayerMoneyBANK_J(criminal, -800);
-			GivePlayerMoneyBANK_J(playerid, 800);
+			MoneyGiveBank(criminal, -800);
+			MoneyGiveBank(playerid, 800);
 		}
-		SendClientMessage(criminal, COLOR_NEON_STAGE_3, "Ваши улики на месте преступления были уничтожены");
+
+
+		SendClientMessage(criminal, COLOR_DANGER, "Ваши улики на месте преступления были уничтожены");
 	}
-	SendClientMessage(playerid, COLOR_NEON_STAGE_3, "Вы уничтожили улики");
-	SetPlayerChatBubble(playerid, "Уничтожил улики", COLOR_NEON_STAGE_3, RADIUS_TAG, 10000);
+
+
+	SendClientMessage(playerid, COLOR_DANGER, "Вы уничтожили улики");
+	SetPlayerChatBubble(playerid, "Уничтожил улики", COLOR_DANGER, RADIUS_TAG, 10000);
 }
 
+
 // Every 2 seconds until the time is over or the player goes away. Returns the evidence when it is ready.
-static stock Evidence_OnTimer(playerid, &timer, item, time)
+static stock EvidenceOnTimer(playerid, &timer, item, time)
 {
-	new const id = Evidence_Find(playerid, item);
-	if(id != -1 && g_Unix < time)
+	new const id = EvidenceFind(playerid, item);
+
+	if(id != -1 && g_unix < time)
 	{
-		ApplyAnimation_R(playerid, "BOMBER", "BOM_Plant_Loop", 4.0, 1, 0, 0, 0, 0, 1);
+		ApplyAnimationEx(playerid, "BOMBER", "BOM_Plant_Loop", 4.0, 1, 0, 0, 0, 0, 1);
+
 		return -1;
 	}
-	if(id != -1) PlayerPlaySound(playerid, 0, 0.0, 0.0, 0.0);
-	ApplyAnimation_R(playerid, "CRIB", "CRIB_Use_Switch", 4.1, 0, 0, 0, 0, 1);
-	Timer_Stop(timer);
+
+
+	if(id != -1)
+		PlayerPlaySound(playerid, 0, 0.0, 0.0, 0.0);
+
+
+	ApplyAnimationEx(playerid, "CRIB", "CRIB_Use_Switch", 4.1, 0, 0, 0, 0, 1);
+	TimerStop(timer);
+
+
 	return id;
 }
 
-stock start_searchcoop(playerid, time)
+
+stock EvidenceStudyStart(playerid, time)
 {
-	return Evidence_Start(playerid, g_SearchcoopTimer[playerid], "SEARCHCOOPTIMER", time);
+	return EvidenceStart(playerid, g_evidence_study_timer[playerid], "EvidenceStudyTimer", time);
 }
 
-public SEARCHCOOPTIMER(playerid,time)
+public EvidenceStudyTimer(playerid, time)
 {
-	new const id = Evidence_OnTimer(playerid, g_SearchcoopTimer[playerid], ITEM_POLICE_PDA, time);
-	if(id == -1) return 1;
-	Evidence_Examine(playerid, id);
-	DGun_Remove(g_PlayerAreaID[playerid], id);
+	new const id = EvidenceOnTimer(playerid, g_evidence_study_timer[playerid], ITEM_POLICE_PDA, time);
+
+	if(id == -1)
+		return 1;
+
+
+	EvidenceExamine(playerid, id);
+	GroundItemRemove(g_player_area_id[playerid], id);
+
+
 	return 1;
 }
 
-stock start_clearwanted(playerid, time)
+
+stock EvidenceCleanStart(playerid, time)
 {
-	return Evidence_Start(playerid, g_ClearwantedTimer[playerid], "CLEARWANTEDTIMER", time);
+	return EvidenceStart(playerid, g_evidence_clean_timer[playerid], "EvidenceCleanTimer", time);
 }
 
-public CLEARWANTEDTIMER(playerid,time)
+public EvidenceCleanTimer(playerid, time)
 {
-	new const id = Evidence_OnTimer(playerid, g_ClearwantedTimer[playerid], ITEM_CLEANER_CASE, time);
-	if(id == -1) return 1;
-	Evidence_Destroy(playerid, id);
-	DGun_Remove(g_PlayerAreaID[playerid], id);
+	new const id = EvidenceOnTimer(playerid, g_evidence_clean_timer[playerid], ITEM_CLEANER_CASE, time);
+
+	if(id == -1)
+		return 1;
+
+
+	EvidenceDestroy(playerid, id);
+	GroundItemRemove(g_player_area_id[playerid], id);
+
+
 	return 1;
 }
+
 
 // The handcuffs are off, if there were any
-stock Cuffs_TakeOff(playerid)
+stock CuffsTakeOff(playerid)
 {
-	if(g_PlayerInfo[playerid][pCuffed] != 1) return;
-	SetPlayerSpecialAction_R(playerid, SPECIAL_ACTION_NONE);
-	RemovePlayerAttachedObject_R(playerid, 8);
-	g_PlayerInfo[playerid][pCuffed] = 0;
-	mysql_player_update_int(playerid, "Cuffed", 0);
+	if(g_player_info[playerid][pi_cuffed] != 1)
+		return;
+
+
+	SetPlayerSpecialActionEx(playerid, SPECIAL_ACTION_NONE);
+	RemovePlayerAttachedObjectEx(playerid, 8);
+	g_player_info[playerid][pi_cuffed] = 0;
+	AccountUpdateInt(playerid, "Cuffed", 0);
 }

@@ -5,6 +5,8 @@
 
 // Lines of /ahelp: the index is the admin level, the last row is only for level 8.
 // 4096 characters is the limit of a dialog. Add new admin commands here too.
+
+const LEN_PLACE_NAME = 25;
 static const ADMIN_HELP[][] =
 {
 	"",
@@ -97,76 +99,112 @@ static const ADMIN_HELP[][] =
 
 CMD:ahelp(playerid)
 {
-	if(g_HasAccess[playerid] != true) return 1;
+	if(g_has_access[playerid] != true)
+		return 1;
+
 
 	static text[MDIALOG_MAX_INFO_SIZE];
-	new const level = g_PlayerInfo[playerid][pAdminLevel];
+	new const level = g_player_info[playerid][pi_admin_level];
 
 	text = "Уровень\tКоманда\tЧто делает\n";
-	for(new i = 1; i <= level && i < sizeof(ADMIN_HELP) - 1; i++) strcat(text, ADMIN_HELP[i]);
-	if(level == 8) strcat(text, ADMIN_HELP[sizeof(ADMIN_HELP) - 1]);
+
+	for(new i = 1; i <= level && i < sizeof ADMIN_HELP - 1; i++)
+		strcat(text, ADMIN_HELP[i]);
+
+
+	if(level == 8)
+		strcat(text, ADMIN_HELP[sizeof ADMIN_HELP - 1]);
+
 
 	Dialog_Open(playerid, Dialog:AdminHelp, DIALOG_STYLE_TABLIST_HEADERS, "Команды администратора", text, "Закрыть", "");
+
+
 	return 1;
 }
+
 
 DialogResponse:AdminHelp(playerid, response, listitem, inputtext[])
 {
 	return 1;
 }
 
-stock Admin_AskPassword(playerid)
+
+stock AdminAskPassword(playerid)
 {
 	return Dialog_Open(playerid, Dialog:AdminPassword, DIALOG_STYLE_INPUT, "Активация", "Введите пароль от административной панели", "Войти", "Отмена");
 }
 
+
 DialogResponse:AdminPassword(playerid, response, listitem, inputtext[])
 {
-	new const level = g_PlayerInfo[playerid][pAdminLevel];
+	new const level = g_player_info[playerid][pi_admin_level];
+
 	if(!response)
 	{
 		SendClientMessage(playerid, COLOR_WARNING, "[!] Вы отключены: без пароля от административной панели администратор не может играть");
-		Kick_R(playerid, KICK_SILENT);
-		return 1;
-	}
-	if(level <= 0) return 1;
-	if(!(5 <= strlen(inputtext) <= 9)) return Admin_AskPassword(playerid);
-	if(strval(inputtext) != g_PlayerInfo[playerid][pPanelCode])
-	{
-		SendClientMessage(playerid, COLOR_WARNING, "[!] Вы отключены: неверный пароль от административной панели");
-		Kick_R(playerid, KICK_SILENT);
+		KickPlayer(playerid, KICK_SILENT);
+
 		return 1;
 	}
 
-	g_HasAccess[playerid] = true;
-	SendClientMessage(playerid, COLOR_NEON_STAGE_2, "Вы авторизовались как администратор %i уровня. Список команд: /ahelp", level);
+
+	if(level <= 0)
+		return 1;
+
+
+	if(!(5 <= strlen(inputtext) <= 9))
+		return AdminAskPassword(playerid);
+
+
+	if(strval(inputtext) != g_player_info[playerid][pi_panel_code])
+	{
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Вы отключены: неверный пароль от административной панели");
+		KickPlayer(playerid, KICK_SILENT);
+
+		return 1;
+	}
+
+
+	g_has_access[playerid] = true;
+	SendClientMessage(playerid, COLOR_NOTICE, "Вы авторизовались как администратор %i уровня. Список команд: /ahelp", level);
+
 	if(level < 6)
 	{
 		new text[60];
-		format(text, sizeof(text), "[A%d][%i] %s авторизовался", level, playerid, g_PlayerInfo[playerid][pName]);
+
+		format(text, sizeof text, "[A%i][%i] %s авторизовался", level, playerid, g_player_info[playerid][pi_name]);
 		AdminMessage(text, COLOR_WHITE);
 	}
-	if(g_PlayerInfo[playerid][pReg] == 1) Jimmy_Greet(playerid);
+
+
+	if(g_player_info[playerid][pi_registered] == 1)
+		JimmyGreet(playerid);
+
+
 	return 1;
 }
+
 
 DialogResponse:AdminRules(playerid, response, listitem, inputtext[])
 {
-	if(response) Admin_AskPassword(playerid);
+	if(response)
+		AdminAskPassword(playerid);
+
 	return 1;
 }
 
+
 // case 199: return ShowTutorial(playerid);
-enum AdminPlaceEnum
+static enum E_ADMIN_PLACE
 {
-	apName[25],
-	Float:apX,
-	Float:apY,
-	Float:apZ
+	ap_name[LEN_PLACE_NAME],
+	Float:ap_x,
+	Float:ap_y,
+	Float:ap_z
 }
 
 // The places of /tp, the menu is made of them in this order.
-static const ADMIN_PLACES[][AdminPlaceEnum] =
+static const ADMIN_PLACES[][E_ADMIN_PLACE] =
 {
 	{"Мэрия LS", 1432.9669, -1840.0210, 13.5469},
 	{"Мэрия SF", -2784.7202, 444.1684, 4.4321},
@@ -227,126 +265,257 @@ static const ADMIN_PLACES[][AdminPlaceEnum] =
 	{"Вагоны", 2136.4189, -1119.4972, 25.1682}
 };
 
-stock AdminTeleport_Open(playerid)
+stock AdminTeleportOpen(playerid)
 {
-	new menu[sizeof(ADMIN_PLACES) * 32], line[36];
-	for(new i; i < sizeof(ADMIN_PLACES); i++)
+	new
+		menu[sizeof ADMIN_PLACES * 32],
+		line[36];
+
+	for(new i = 0; i < sizeof ADMIN_PLACES; i++)
 	{
-		format(line, sizeof(line), "%s%i-%s", i ? "\n" : "", i + 1, ADMIN_PLACES[i][apName]);
+		format(line, sizeof line, "%s%i-%s", i ? "\n" : "", i + 1, ADMIN_PLACES[i][ap_name]);
 		strcat(menu, line);
 	}
+
+
 	Dialog_Open(playerid, Dialog:AdminTeleport, DIALOG_STYLE_LIST, "Admin TPL", menu, "Выбрать", "Отмена");
 }
 
+
 DialogResponse:AdminTeleport(playerid, response, listitem, inputtext[])
 {
-	if(!response || !(0 <= listitem < sizeof(ADMIN_PLACES))) return 1;
+	if(!response)
+		return 1;
 
-	new Float:x = ADMIN_PLACES[listitem][apX], Float:y = ADMIN_PLACES[listitem][apY], Float:z = ADMIN_PLACES[listitem][apZ];
-	SetPlayerVirtualWorld_R(playerid, 0);
-	if(GetPlayerState(playerid) == PLAYER_STATE_DRIVER) SetVehiclePosition(GetPlayerVehicleID(playerid), x, y, z);
-	else SetPlayerPos_R(playerid, x, y, z);
-	SetPlayerInterior_R(playerid, 0);
+
+	if(!(0 <= listitem < sizeof ADMIN_PLACES))
+		return 1;
+
+
+	new
+		Float:x = ADMIN_PLACES[listitem][ap_x],
+		Float:y = ADMIN_PLACES[listitem][ap_y],
+		Float:z = ADMIN_PLACES[listitem][ap_z];
+
+	SetPlayerVirtualWorldEx(playerid, 0);
+
+	if(GetPlayerState(playerid) == PLAYER_STATE_DRIVER)
+		SetVehiclePosition(GetPlayerVehicleID(playerid), x, y, z);
+	else
+		SetPlayerPosEx(playerid, x, y, z);
+
+
+	SetPlayerInteriorEx(playerid, 0);
+
+
 	return 1;
 }
+
 
 DialogResponse:NickColor(playerid, response, listitem, inputtext[])
 {
-	if(!response) return 1;
+	if(!response)
+		return 1;
+
+
 	new colorname;
+
 	switch(listitem)
 	{
-		case 0:colorname = HexToInt("0xFFFFFFFF");
-		case 1:colorname = HexToInt("0x40808000");
-		case 2:colorname = HexToInt("0x0080FF00");
-		case 3:colorname = HexToInt("0x0000FF00");
-		case 4:colorname = HexToInt("0x0000A000");
-		case 5:colorname = HexToInt("0x00800000");
-		case 6:colorname = HexToInt("0x82D3E100");
-		case 7:colorname = HexToInt("0x70703800");
-		case 8:colorname = HexToInt("0x82828200");
-		case 9:colorname = HexToInt("0x00970000");
-		case 10:colorname = HexToInt("0xB0005800");
-		case 11:colorname = HexToInt("0x00EAEA00");
-		case 12:colorname = HexToInt("0xFDCD2B00");
-		case 13:colorname = HexToInt("0x00808000");
-		case 14:colorname = HexToInt("0xD3AA2C00");
-		case 15:colorname = HexToInt("0x91484800");
-		case 16:colorname = HexToInt("0xD7D70000");
-		case 17:colorname = HexToInt("0xB50B0B00");
-		case 18:colorname = HexToInt("0xBF02C100");
-		case 19:colorname = HexToInt("0xAA980000");
-		case 20:colorname = HexToInt("0xFFC5A800");
+		case 0:
+			colorname = HexToInt("0xFFFFFFFF");
+
+		case 1:
+			colorname = HexToInt("0x40808000");
+
+		case 2:
+			colorname = HexToInt("0x0080FF00");
+
+		case 3:
+			colorname = HexToInt("0x0000FF00");
+
+		case 4:
+			colorname = HexToInt("0x0000A000");
+
+		case 5:
+			colorname = HexToInt("0x00800000");
+
+		case 6:
+			colorname = HexToInt("0x82D3E100");
+
+		case 7:
+			colorname = HexToInt("0x70703800");
+
+		case 8:
+			colorname = HexToInt("0x82828200");
+
+		case 9:
+			colorname = HexToInt("0x00970000");
+
+		case 10:
+			colorname = HexToInt("0xB0005800");
+
+		case 11:
+			colorname = HexToInt("0x00EAEA00");
+
+		case 12:
+			colorname = HexToInt("0xFDCD2B00");
+
+		case 13:
+			colorname = HexToInt("0x00808000");
+
+		case 14:
+			colorname = HexToInt("0xD3AA2C00");
+
+		case 15:
+			colorname = HexToInt("0x91484800");
+
+		case 16:
+			colorname = HexToInt("0xD7D70000");
+
+		case 17:
+			colorname = HexToInt("0xB50B0B00");
+
+		case 18:
+			colorname = HexToInt("0xBF02C100");
+
+		case 19:
+			colorname = HexToInt("0xAA980000");
+
+		case 20:
+			colorname = HexToInt("0xFFC5A800");
 	}
-	SendClientMessage(playerid, colorname,"[!] Цвет ника изменён");
+
+
+	SendClientMessage(playerid, colorname, "[!] Цвет ника изменён");
 	SetPlayerColor(playerid, colorname);
+
+
 	return 1;
 }
+
 
 DialogResponse:AdminMessage(playerid, response, listitem, inputtext[])
 {
-	if(!response)return 1;
-	else if(!strlen(inputtext))return Dialog_Open(playerid,Dialog:AdminMessage,DIALOG_STYLE_INPUT,"Администрация","Введите текст сообщения","Отправить","Отмена");
-	g_FloodReport[playerid] = g_Unix+60;
+	if(!response)
+		return 1;
+
+	else if(inputtext[0] == EOS)
+		return Dialog_Open(playerid, Dialog:AdminMessage, DIALOG_STYLE_INPUT, "Администрация", "Введите текст сообщения", "Отправить", "Отмена");
+
+
+	g_flood_report[playerid] = g_unix + 60;
 
 	new string[256];
-	format(string, sizeof(string),"Жалоба: %s",inputtext);
+
+	format(string, sizeof string, "Жалоба: %s", inputtext);
 	SendClientMessage(playerid, 0x0080C0C8, "%s", string);
 
-	SendClientMessage(playerid, 0x0072A8C8,"Ваша жалоба отправлена, ждите ответа");
-	format(string, sizeof(string), "[PM] Жалоба от %s[%i]: %s", g_PlayerInfo[playerid][pName], playerid, inputtext);
-	AdminMessage(string,0x009393C8);
+	SendClientMessage(playerid, 0x0072A8C8, "Ваша жалоба отправлена, ждите ответа");
+	format(string, sizeof string, "[PM] Жалоба от %s[%i]: %s", g_player_info[playerid][pi_name], playerid, inputtext);
+	AdminMessage(string, 0x009393C8);
+
+
 	return 1;
 }
+
 
 // ------------------------------------------------------------------ the menu of the admin who watches a player
 
 // The nearest player in this direction (1 or -1) that can be watched, the list goes round. -1 - there is nobody else.
-static stock Recon_FindNext(playerid, step)
+static stock ReconFindNext(playerid, step)
 {
-	new players = GetMaxPlayers(), id = g_Spectate[playerid];
+	new
+		players = GetMaxPlayers(),
+		id = g_spectate[playerid];
+
 	for(new i = 1; i < players; i++)
 	{
 		id = (id + step + players) % players;
-		if(g_PlayerInfo[id][pOnline] == 0 || g_WashroomTimer[id] != -1) continue;
+
+		if(g_player_info[id][pi_online] == 0)
+			continue;
+
+
+		if(g_washroom_timer[id] != -1)
+			continue;
+
+
 		switch(GetPlayerState(id))
 		{
-			case PLAYER_STATE_ONFOOT..PLAYER_STATE_PASSENGER: return id;
+			case PLAYER_STATE_ONFOOT..PLAYER_STATE_PASSENGER:
+				return id;
 		}
 	}
+
 	return -1;
 }
 
-static stock Recon_Switch(playerid, step)
-{
-	if(g_FloodEnterExit[playerid] > g_Unix) return;
-	g_FloodEnterExit[playerid] = g_Unix + 3;
 
-	new id = Recon_FindNext(playerid, step), commandParam[5];
-	if(id == -1) return;
-	format(commandParam, sizeof(commandParam), "%i", id);
-	callcmd::recon(playerid, commandParam);
+static stock ReconSwitch(playerid, step)
+{
+	if(g_flood_enter_exit[playerid] > g_unix)
+		return;
+
+
+	g_flood_enter_exit[playerid] = g_unix + 3;
+
+	new
+		id = ReconFindNext(playerid, step),
+		command_param[5];
+
+	if(id == -1)
+		return;
+
+
+	format(command_param, sizeof command_param, "%i", id);
+	callcmd::recon(playerid, command_param);
 }
 
-stock Recon_OnMenu(playerid, row)
-{
-	if(g_Spectate[playerid] <= -1) return;
 
-	new level = g_HasAccess[playerid] ? g_PlayerInfo[playerid][pAdminLevel] : 0;
+stock ReconOnMenu(playerid, row)
+{
+	if(g_spectate[playerid] <= -1)
+		return;
+
+
+	new level = g_has_access[playerid] ? g_player_info[playerid][pi_admin_level] : 0;
+
 	switch(row)
 	{
-		case 0: Recon_Switch(playerid, 1);
-		case 1: Recon_Switch(playerid, -1);
-		case 2: UpdateSpectate(playerid, g_Spectate[playerid]);
-		case 3: ShowStats(playerid, g_Spectate[playerid]);
-		case 4: if(level >= 2 && Admin_IsJunior(playerid, g_Spectate[playerid])) Admin_ToggleFreeze(playerid, g_Spectate[playerid]);
-		case 5: if(level >= 3 && Admin_IsJunior(playerid, g_Spectate[playerid])) Admin_TestImmortality(playerid, g_Spectate[playerid]);
-		case 6: if(level >= 2 && Admin_IsJunior(playerid, g_Spectate[playerid])) Admin_Slap(g_Spectate[playerid]);
+		case 0:
+			ReconSwitch(playerid, 1);
+
+		case 1:
+			ReconSwitch(playerid, -1);
+
+		case 2:
+			UpdateSpectate(playerid, g_spectate[playerid]);
+
+		case 3:
+			ShowStats(playerid, g_spectate[playerid]);
+
+		case 4:
+			if(level >= 2 && AdminIsJunior(playerid, g_spectate[playerid]))
+				AdminToggleFreeze(playerid, g_spectate[playerid]);
+
+		case 5:
+			if(level >= 3 && AdminIsJunior(playerid, g_spectate[playerid]))
+				AdminTestImmortality(playerid, g_spectate[playerid]);
+
+		case 6:
+			if(level >= 2 && AdminIsJunior(playerid, g_spectate[playerid]))
+				AdminSlap(g_spectate[playerid]);
+
 		case 7:
 		{
-			if(g_SpectateID[playerid] != -1) StopSpectate(playerid);
+			if(g_spectate_id[playerid] != -1)
+				StopSpectate(playerid);
+
 			return;
 		}
 	}
-	ShowMenuForPlayer(g_Reconmenu, playerid);
+
+
+	ShowMenuForPlayer(g_recon_menu, playerid);
 }

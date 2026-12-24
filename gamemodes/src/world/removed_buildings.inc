@@ -7,16 +7,16 @@
 
 const Float:WHOLE_MAP_RADIUS = 6000.0;
 
-enum RemovedBuildingEnum
+static enum E_REMOVED_BUILDING
 {
-	rbModel,
-	Float:rbX,
-	Float:rbY,
-	Float:rbZ,
-	Float:rbRadius
-};
+	rb_model,
+	Float:rb_x,
+	Float:rb_y,
+	Float:rb_z,
+	Float:rb_radius
+}
 
-static const REMOVED_BUILDINGS[][RemovedBuildingEnum] =
+static const REMOVED_BUILDINGS[][E_REMOVED_BUILDING] =
 {
 	// airports
 	{3672, 2030.0547, -2249.0234, 18.8828, 0.25},
@@ -235,14 +235,27 @@ static const REMOVED_MODELS[] =
 };
 
 // The client remembers them until it disconnects
-stock Buildings_Remove(playerid)
+stock BuildingsRemove(playerid)
 {
-	if(GetPVarInt(playerid, "BuildingsRemoved")) return;
-	SetPVarInt(playerid, "BuildingsRemoved", 1);
+	if(g_player_temp[playerid][pt_buildings_removed])
+		return;
 
-	for(new i; i < sizeof(REMOVED_BUILDINGS); i++)
+
+	g_player_temp[playerid][pt_buildings_removed] = true;
+
+	for(new i = 0; i < sizeof REMOVED_BUILDINGS; i++)
 	{
-		RemoveBuildingForPlayer(playerid, REMOVED_BUILDINGS[i][rbModel], REMOVED_BUILDINGS[i][rbX], REMOVED_BUILDINGS[i][rbY], REMOVED_BUILDINGS[i][rbZ], REMOVED_BUILDINGS[i][rbRadius]);
+		RemoveBuildingForPlayer(
+			playerid,
+			REMOVED_BUILDINGS[i][rb_model],
+			REMOVED_BUILDINGS[i][rb_x],
+			REMOVED_BUILDINGS[i][rb_y],
+			REMOVED_BUILDINGS[i][rb_z],
+			REMOVED_BUILDINGS[i][rb_radius]
+		);
 	}
-	for(new i; i < sizeof(REMOVED_MODELS); i++) RemoveBuildingForPlayer(playerid, REMOVED_MODELS[i], 0.0, 0.0, 0.0, WHOLE_MAP_RADIUS);
+
+
+	for(new i = 0; i < sizeof REMOVED_MODELS; i++)
+		RemoveBuildingForPlayer(playerid, REMOVED_MODELS[i], 0.0, 0.0, 0.0, WHOLE_MAP_RADIUS);
 }

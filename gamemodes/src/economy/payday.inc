@@ -3,6 +3,8 @@
 #endif
 #define _economy_payday_included
 
+static g_level_exp = 4;
+
 #include <YSI_Coding\y_hooks>
 
 // Every hour: income of gang zones, salaries, warnings running out and experience.
@@ -17,13 +19,13 @@ const GANG_ZONE_INCOME = 20;
 const SALARY_NONE = 0;
 const SALARY_GANG_ZONES = 1;
 
-enum LevelGiftEnum
+static enum E_LEVEL_GIFT
 {
-	levelGiftLevel,
-	levelGiftItem
-};
+	lg_level,
+	lg_item
+}
 
-static const LEVEL_GIFTS[][LevelGiftEnum] =
+static const LEVEL_GIFTS[][E_LEVEL_GIFT] =
 {
 	{5, 541},
 	{10, 542},
@@ -35,156 +37,242 @@ static const LEVEL_GIFTS[][LevelGiftEnum] =
 	{40, 543}
 };
 
-static g_WaitingGift[MAX_PLAYERS]; // the item that did not fit into the inventory, 0 - none
+static g_waiting_gift[MAX_PLAYERS]; // the item that did not fit into the inventory, 0 - none
 
 hook OnPlayerConnect(playerid)
 {
-	g_WaitingGift[playerid] = 0;
+	g_waiting_gift[playerid] = 0;
+
 	return 1;
 }
 
-stock Level_GetNeededExp(level)
+
+stock LevelGetNeededExp(level)
 {
-	return (level + 1) * g_Levelexp;
+	return (level + 1) * g_level_exp;
 }
 
-stock Session_GetMinutes(playerid)
+
+stock SessionGetMinutes(playerid)
 {
-	return (g_Unix - g_PlayerInfo[playerid][pLoginDate]) / 60;
+	return (g_unix - g_player_info[playerid][pi_login_date]) / 60;
 }
+
 
 // ------------------------------ money ------------------------------
 
-static stock Payday_CountZones(zones[MAX_GANGS])
+static stock PaydayCountZones(zones[MAX_GANGS])
 {
-	for(new i; i < sizeof(g_ZoneInfo); i++)
+	for(new i = 0; i < sizeof g_zone_info; i++)
 	{
-		new const gang = g_ZoneInfo[i][zTeam] - TEAM_GROVE;
-		if(!(0 <= gang < MAX_GANGS)) continue;
-		g_FactionInfo[g_ZoneInfo[i][zTeam]][fTreasury] += GANG_ZONE_INCOME;
+		new const gang = g_zone_info[i][gz_team] - TEAM_GROVE;
+
+		if(!(0 <= gang < MAX_GANGS))
+			continue;
+
+
+		g_faction_info[g_zone_info[i][gz_team]][fi_treasury] += GANG_ZONE_INCOME;
 		zones[gang]++;
 	}
 }
 
-static stock Payday_PaySalary(playerid, const zones[MAX_GANGS])
+
+static stock PaydayPaySalary(playerid, const zones[MAX_GANGS])
 {
-	new const faction = g_PlayerInfo[playerid][pMember];
-	new salary = FACTION_SALARY[faction][g_PlayerInfo[playerid][pRank]];
+	new const faction = g_player_info[playerid][pi_member];
+	new salary = FACTION_SALARY[faction][g_player_info[playerid][pi_rank]];
 
 	SendClientMessage(playerid, COLOR_WARNING, "----============ [ КЛИЕНТ БАНКА SA ] ============----");
+
 	switch(salary)
 	{
 		case SALARY_NONE:
 		{
-			if(g_PlayerInfo[playerid][pJob] == 0)
+			if(g_player_info[playerid][pi_job] == 0)
 			{
 				salary = UNEMPLOYMENT_BENEFIT;
 				SendClientMessage(playerid, COLOR_WHITE, "- Пособие по безработице: +%i$", salary);
 			}
 		}
+
 		case SALARY_GANG_ZONES:
 		{
 			new const count = zones[faction - TEAM_GROVE];
+
 			salary = count * GANG_ZONE_INCOME;
-			SendClientMessage(playerid, TEAM_ZONE_COLORS[faction], "- Ваша банда контролирует %i/%i территории Гетто", count, sizeof(g_ZoneInfo));
+			SendClientMessage(playerid, TEAM_ZONE_COLORS[faction], "- Ваша банда контролирует %i/%i территории Гетто", count, sizeof g_zone_info);
 			SendClientMessage(playerid, TEAM_ZONE_COLORS[faction], "- Ваш личный доход с территорий +%i$", salary);
 		}
-		default: SendClientMessage(playerid, COLOR_WHITE, "- Вы получили зарплату в размере: %i$", salary);
+
+		default:
+			SendClientMessage(playerid, COLOR_WHITE, "- Вы получили зарплату в размере: %i$", salary);
 	}
-	g_PlayerInfo[playerid][pBank] += salary;
-	SendClientMessage(playerid, COLOR_WHITE, "- Текущий баланс в банке: %i$", g_PlayerInfo[playerid][pBank]);
+
+
+	g_player_info[playerid][pi_bank] += salary;
+	SendClientMessage(playerid, COLOR_WHITE, "- Текущий баланс в банке: %i$", g_player_info[playerid][pi_bank]);
 	SendClientMessage(playerid, COLOR_WARNING, "----==========================================----");
 }
 
+
 // ------------------------------ warnings ------------------------------
 
-static stock Payday_ReduceWarns(playerid)
+static stock PaydayReduceWarns(playerid)
 {
-	if(g_PlayerInfo[playerid][pWarnsNumeric] > 0) g_PlayerInfo[playerid][pWarnsNumeric]--;
-	if(g_PlayerInfo[playerid][pWarnsNumeric] != 0 || g_PlayerInfo[playerid][pWarns] == 0) return;
-	g_PlayerInfo[playerid][pWarns] = 0;
-	SendClientMessage(playerid, COLOR_NEON_STAGE_1, "Warn автоматически снят. Поздравляем! | WARN 0/3");
+	if(g_player_info[playerid][pi_warns_numeric] > 0)
+		g_player_info[playerid][pi_warns_numeric]--;
+
+
+	if(g_player_info[playerid][pi_warns_numeric] != 0)
+		return;
+
+
+	if(g_player_info[playerid][pi_warns] == 0)
+		return;
+
+
+	g_player_info[playerid][pi_warns] = 0;
+	SendClientMessage(playerid, COLOR_SUCCESS, "Warn автоматически снят. Поздравляем! | WARN 0/3");
 }
+
 
 // ------------------------------ experience ------------------------------
 
-static stock Level_GiveGift(playerid)
+static stock LevelGiveGift(playerid)
 {
-	if(g_PlayerInfo[playerid][pLevel] < LEVEL_GIFTS[0][levelGiftLevel])
+	if(g_player_info[playerid][pi_level] < LEVEL_GIFTS[0][lg_level])
 	{
-		SendClientMessage(playerid, COLOR_NEON_STAGE_2, "- При достижении уровня %i, вы получите подарок!", LEVEL_GIFTS[0][levelGiftLevel]);
+		SendClientMessage(playerid, COLOR_NOTICE, "- При достижении уровня %i, вы получите подарок!", LEVEL_GIFTS[0][lg_level]);
+
 		return;
 	}
-	for(new i; i < sizeof(LEVEL_GIFTS); i++)
+
+
+	for(new i = 0; i < sizeof LEVEL_GIFTS; i++)
 	{
-		if(LEVEL_GIFTS[i][levelGiftLevel] != g_PlayerInfo[playerid][pLevel]) continue;
-		if(GiveInventory(playerid, 1, LEVEL_GIFTS[i][levelGiftItem])) SendClientMessage(playerid, COLOR_NEON_STAGE_2, "- Поздравляем, вы получили ваш подарок!");
+		if(LEVEL_GIFTS[i][lg_level] != g_player_info[playerid][pi_level])
+			continue;
+
+
+		if(GiveInventory(playerid, 1, LEVEL_GIFTS[i][lg_item]))
+			SendClientMessage(playerid, COLOR_NOTICE, "- Поздравляем, вы получили ваш подарок!");
 		else
 		{
-			g_WaitingGift[playerid] = LEVEL_GIFTS[i][levelGiftItem];
+			g_waiting_gift[playerid] = LEVEL_GIFTS[i][lg_item];
 			SendClientMessage(playerid, BOX_COLOR_ON_OVER_GLOBAL, "[Инвентарь] Инвентарь переполнен, нет места для подарка");
 			SendClientMessage(playerid, BOX_COLOR_ON_OVER_GLOBAL, "[Инвентарь] Освободите место, не выходя из игры, и вы получите подарок в течение минуты");
 		}
-		if(i + 1 < sizeof(LEVEL_GIFTS)) SendClientMessage(playerid, COLOR_NEON_STAGE_2, "- При достижении уровня %i, вы получите подарок!", LEVEL_GIFTS[i + 1][levelGiftLevel]);
+
+
+		if(i + 1 < sizeof LEVEL_GIFTS)
+			SendClientMessage(playerid, COLOR_NOTICE, "- При достижении уровня %i, вы получите подарок!", LEVEL_GIFTS[i + 1][lg_level]);
+
+
 		return;
 	}
 }
+
 
 // Every minute, until there is a free cell
-stock Level_GiveWaitingGift(playerid)
+stock LevelGiveWaitingGift(playerid)
 {
-	if(g_WaitingGift[playerid] == 0 || !GiveInventory(playerid, 1, g_WaitingGift[playerid])) return;
-	g_WaitingGift[playerid] = 0;
-	SendClientMessage(playerid, COLOR_NEON_STAGE_2, "- Поздравляем, вы получили ваш подарок!");
+	if(g_waiting_gift[playerid] == 0)
+		return;
+
+
+	if(!GiveInventory(playerid, 1, g_waiting_gift[playerid]))
+		return;
+
+
+	g_waiting_gift[playerid] = 0;
+	SendClientMessage(playerid, COLOR_NOTICE, "- Поздравляем, вы получили ваш подарок!");
 }
 
-// The answer comes to PlayerGiveGifts, it sets pRefer_ID to -1. 0 - nobody has invited the player
-static stock Refer_AskReward(playerid)
+
+// The answer comes to OnReferRewardLoaded, it sets pi_refer_id to -1. 0 - nobody has invited the player
+static stock ReferAskReward(playerid)
 {
-	new query[100];
-	format(query, sizeof(query), "SELECT * FROM members WHERE member_id=%i", g_PlayerInfo[playerid][pRefer_ID]);
-	mysql_tquery(g_SQL, query, "PlayerGiveGifts", "iiiiii", g_PlayerInfo[playerid][pID], playerid, g_PlayerInfo[playerid][pRefer_ID], REFER_REWARD, REFER_REWARD, _:Session_Get(playerid));
+	new query[108];
+
+	format(query, sizeof query, "SELECT * FROM `"TBL_MEMBERS"` WHERE `member_id` = '%i'", g_player_info[playerid][pi_refer_id]);
+	mysql_tquery(
+		g_sql,
+		query,
+		"OnReferRewardLoaded",
+		"iiiiii",
+		g_player_info[playerid][pi_id],
+		playerid,
+		g_player_info[playerid][pi_refer_id],
+		REFER_REWARD,
+		REFER_REWARD,
+		_:SessionGet(playerid)
+	);
 }
 
-static stock Payday_GiveExp(playerid)
+
+static stock PaydayGiveExp(playerid)
 {
-	if(Session_GetMinutes(playerid) < PAYDAY_SESSION_MINUTES && g_PlayerInfo[playerid][pLevel] > PAYDAY_NEWBIE_LEVEL)
+	if(SessionGetMinutes(playerid) < PAYDAY_SESSION_MINUTES && g_player_info[playerid][pi_level] > PAYDAY_NEWBIE_LEVEL)
 	{
 		GameTextForPlayer(playerid, "~r~PayDay", 5000, 1);
-		SendClientMessage(playerid, COLOR_NEON_STAGE_3, "Вы не получаете exp");
-		SendClientMessage(playerid, COLOR_NEON_STAGE_3, "(( Время сеанса в игре очень мал для получения PayDay. ))");
+		SendClientMessage(playerid, COLOR_DANGER, "Вы не получаете exp");
+		SendClientMessage(playerid, COLOR_DANGER, "(( Время сеанса в игре очень мал для получения PayDay. ))");
+
 		return;
 	}
 
-	GameTextForPlayer(playerid, "~y~PayDay", 5000, 1);
-	if(g_PlayerInfo[playerid][pExp] >= Level_GetNeededExp(g_PlayerInfo[playerid][pLevel]))
-	{
-		g_PlayerInfo[playerid][pLevel]++;
-		g_PlayerInfo[playerid][pExp] = 0;
-	}
-	g_PlayerInfo[playerid][pExp]++;
-	if(g_PlayerInfo[playerid][pLevel] < 2 || g_PlayerInfo[playerid][pExp] != 1) return;
 
-	SendClientMessage(playerid, COLOR_NEON_STAGE_1, "Поздравляем, Уровень персонажа повысился");
-	SetPlayerScore(playerid, g_PlayerInfo[playerid][pLevel]);
-	if(g_PlayerInfo[playerid][pLevel] >= REFER_REWARD_LEVEL && g_PlayerInfo[playerid][pRefer_ID] > 0) Refer_AskReward(playerid);
-	Level_GiveGift(playerid);
+	GameTextForPlayer(playerid, "~y~PayDay", 5000, 1);
+
+	if(g_player_info[playerid][pi_exp] >= LevelGetNeededExp(g_player_info[playerid][pi_level]))
+	{
+		g_player_info[playerid][pi_level]++;
+		g_player_info[playerid][pi_exp] = 0;
+	}
+
+
+	g_player_info[playerid][pi_exp]++;
+
+	if(g_player_info[playerid][pi_level] < 2)
+		return;
+
+
+	if(g_player_info[playerid][pi_exp] != 1)
+		return;
+
+
+	SendClientMessage(playerid, COLOR_SUCCESS, "Поздравляем, Уровень персонажа повысился");
+	SetPlayerScore(playerid, g_player_info[playerid][pi_level]);
+
+	if(g_player_info[playerid][pi_level] >= REFER_REWARD_LEVEL && g_player_info[playerid][pi_refer_id] > 0)
+		ReferAskReward(playerid);
+
+
+	LevelGiveGift(playerid);
 }
 
-stock Payday_Start()
+
+stock PaydayStart()
 {
 	new zones[MAX_GANGS];
-	Payday_CountZones(zones);
+
+	PaydayCountZones(zones);
+
 	foreach(new i: Player)
 	{
-		if(!g_PlayerInfo[i][pOnline]) continue;
-		if(!(-1 <= g_PlayerInfo[i][pAFK] <= PAYDAY_AFK_MAX))
+		if(g_player_info[i][pi_online] == 0)
+			continue;
+
+
+		if(!(-1 <= g_player_info[i][pi_afk] <= PAYDAY_AFK_MAX))
 		{
-			SendClientMessage(i, COLOR_NEON_STAGE_3, "Вам не зачислились Exp, так как вы стояли АФК");
+			SendClientMessage(i, COLOR_DANGER, "Вам не зачислились Exp, так как вы стояли АФК");
 			continue;
 		}
-		Payday_PaySalary(i, zones);
-		Payday_ReduceWarns(i);
-		Payday_GiveExp(i);
+
+
+		PaydayPaySalary(i, zones);
+		PaydayReduceWarns(i);
+		PaydayGiveExp(i);
 	}
 }

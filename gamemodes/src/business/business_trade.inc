@@ -7,136 +7,229 @@
 
 const ITEM_TYPE_HARVEST = 6;
 
-static stock Farm_SaveStock(bizid)
+static stock FarmSaveStock(bizid)
 {
-	new query[80];
-	format(query, sizeof(query), "UPDATE bizzes SET Cash=%i,Weed=%i WHERE ID=%i", g_BusinessInfo[bizid][bCash], g_BusinessInfo[bizid][bFarmStock], g_BusinessInfo[bizid][bID]);
-	mysql_tquery(g_SQL, query, "", "");
+	new query[101];
+
+	format(
+		query,
+		sizeof query,
+		"UPDATE `"TBL_BIZZES"` SET `Cash` = '%i', `Weed` = '%i' WHERE `ID` = '%i'",
+		g_business_info[bizid][bi_cash],
+		g_business_info[bizid][bi_farm_stock],
+		g_business_info[bizid][bi_id]
+	);
+	mysql_tquery(g_sql, query, "", "");
 }
+
 
 // The chosen harvest goes to the farm, the owner is not paid for it
 stock SellItems(playerid, amount, bizid)
 {
-	new id = g_IdSlot[playerid], list = g_OldList[playerid], cell = id - INV_TD_FIRST_SLOT;
-	if(g_Unix < g_FloodUnloadItems[playerid] || id == -1) return 1;
-	if(ITEM_INFO[g_InventorySlotObject[playerid][list][SLOT_INVENTORY][cell]][type_used] != ITEM_TYPE_HARVEST) return SendClientMessage(playerid, COLOR_WARNING, "[!] [Покупатель] Я тут это не приму");
-	g_FloodUnloadItems[playerid] = g_Unix + 2;
+	new
+		id = g_id_slot[playerid],
+		list = g_old_list[playerid],
+		cell = id - INV_TD_FIRST_SLOT;
 
-	if(bizid != g_PlayerInfo[playerid][pBiz])
+	if(g_unix < g_flood_unload_items[playerid])
+		return 1;
+
+
+	if(id == -1)
+		return 1;
+
+
+	if(ITEM_INFO[g_inventory_slot_object[playerid][list][isl_item][cell]][ii_type_used] != ITEM_TYPE_HARVEST)
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] [Покупатель] Я тут это не приму");
+
+
+	g_flood_unload_items[playerid] = g_unix + 2;
+
+	if(bizid != g_player_info[playerid][pi_business])
 	{
-		new const money = amount * g_BusinessInfo[bizid][bEntranceCost];
-		g_BusinessInfo[bizid][bCash] -= money;
-		GivePlayerMoney_J(playerid, money);
+		new const money = amount * g_business_info[bizid][bi_entrance_cost];
+
+		g_business_info[bizid][bi_cash] -= money;
+		MoneyGiveCash(playerid, money);
 		SendClientMessage(playerid, -1, "Вы заработали {55AAFF}%i$", money);
 	}
-	else SendClientMessage(playerid, -1, "Вы положили на склад {55AAFF}%i ящиков", amount);
+	else
+		SendClientMessage(playerid, -1, "Вы положили на склад {55AAFF}%i ящиков", amount);
 
-	UpdateInventorySlot(playerid, Inventory_TakeFromCell(playerid, list, cell, amount), id, list);
-	g_IdSlot[playerid] = -1;
-	g_BusinessInfo[bizid][bFarmStock] += amount;
+
+	UpdateInventorySlot(playerid, InventoryTakeFromCell(playerid, list, cell, amount), id, list);
+	g_id_slot[playerid] = -1;
+	g_business_info[bizid][bi_farm_stock] += amount;
 	UpdateBusinessText(bizid);
-	Farm_SaveStock(bizid);
+	FarmSaveStock(bizid);
+
+
 	return 1;
 }
+
 
 const CRATES_IN_CELL = 10;
 const ITEM_FARM_CRATE = 701;
 
 // From the stock of the farm to the empty cells of the truck, as much as there is room for.
-stock DB_LoadItems(playerid, bizid, vehicleid)
+stock DbLoadItems(playerid, bizid, vehicleid)
 {
-	if(g_Unix < g_FloodUnloadItems[playerid]) return 0;
-	if(g_BusinessInfo[bizid][bFarmStock] < CRATES_IN_CELL)
+	if(g_unix < g_flood_unload_items[playerid])
+		return 0;
+
+
+	if(g_business_info[bizid][bi_farm_stock] < CRATES_IN_CELL)
 	{
 		SendClientMessage(playerid, -1, "Для загрузки в транспорт нужно иметь минимум %i ящиков плодов на складе", CRATES_IN_CELL);
+
 		return 0;
 	}
 
+
 	new loaded;
-	for(new i; i < CAR_DATA[g_VehicleInfo[vehicleid][Model]][vTrunkSlots] && g_BusinessInfo[bizid][bFarmStock] > 0; i++)
+
+	for(new i = 0; i < CAR_DATA[g_vehicle_info[vehicleid][vi_model]][vm_trunk_slots] && g_business_info[bizid][bi_farm_stock] > 0; i++)
 	{
-		if(g_VehicleInfo[vehicleid][Inventory_Car][i] != 0) continue;
-		new const crates = min(CRATES_IN_CELL, g_BusinessInfo[bizid][bFarmStock]);
-		g_VehicleInfo[vehicleid][Inventory_Car][i] = ITEM_FARM_CRATE;
-		g_VehicleInfo[vehicleid][Inventory_Car_Value][i] = crates;
-		g_BusinessInfo[bizid][bFarmStock] -= crates;
+		if(g_vehicle_info[vehicleid][vi_items][i] != 0)
+			continue;
+
+
+		new const crates = min(CRATES_IN_CELL, g_business_info[bizid][bi_farm_stock]);
+
+		g_vehicle_info[vehicleid][vi_items][i] = ITEM_FARM_CRATE;
+		g_vehicle_info[vehicleid][vi_amounts][i] = crates;
+		g_business_info[bizid][bi_farm_stock] -= crates;
 		loaded += crates;
 	}
+
+
 	if(loaded == 0)
 	{
 		SendClientMessage(playerid, COLOR_WARNING, "[!] В кузове нет свободного места");
+
 		return 0;
 	}
 
-	g_FloodUnloadItems[playerid] = g_Unix + 130;
+
+	g_flood_unload_items[playerid] = g_unix + 130;
 	SendClientMessage(playerid, -1, "Загружено: {55AAFF}%i ящиков", loaded);
-	Farm_SaveStock(bizid);
+	FarmSaveStock(bizid);
 	HidePlayerInventory(playerid, .sound = false);
+
+
 	return 1;
 }
 
+
 // Sells all the cargo of this kind from the vehicle: 5% to the driver, the rest to the farm. Returns the amount.
-stock DB_UnloadItems(playerid, vehicleid, price, item)
+stock DbUnloadItems(playerid, vehicleid, price, item)
 {
-	if(g_Unix < g_FloodUnloadItems[playerid]) return 0;
-	g_FloodUnloadItems[playerid] = g_Unix + 130;
+	if(g_unix < g_flood_unload_items[playerid])
+		return 0;
+
+
+	g_flood_unload_items[playerid] = g_unix + 130;
 
 	new amount;
-	for(new cell; cell < CAR_DATA[g_VehicleInfo[vehicleid][Model]][vTrunkSlots]; cell++)
-	{
-		if(g_VehicleInfo[vehicleid][Inventory_Car][cell] != item) continue;
-		amount += g_VehicleInfo[vehicleid][Inventory_Car_Value][cell];
-		g_VehicleInfo[vehicleid][Inventory_Car][cell] = g_VehicleInfo[vehicleid][Inventory_Car_Value][cell] = 0;
-	}
-	HidePlayerBuy(playerid);
-	if(amount <= 0) return amount;
 
-	new const wage = price * amount * 5 / 100, profit = price * amount - wage;
-	new const class = g_VehicleInfo[vehicleid][Faction], bizid = g_PlayerInfo[playerid][pBiz] != -1 ? g_PlayerInfo[playerid][pBiz] : g_PlayerInfo[playerid][pJob];
-	GivePlayerMoney_J(playerid, wage);
-	if(5 <= class <= 10 && bizid != 0 && g_BusinessInfo[bizid][bClass] == class)
+	for(new cell = 0; cell < CAR_DATA[g_vehicle_info[vehicleid][vi_model]][vm_trunk_slots]; cell++)
 	{
-		g_BusinessInfo[bizid][bCash] += profit;
-		Farm_SaveStock(bizid);
+		if(g_vehicle_info[vehicleid][vi_items][cell] != item)
+			continue;
+
+
+		amount += g_vehicle_info[vehicleid][vi_amounts][cell];
+		g_vehicle_info[vehicleid][vi_items][cell] = g_vehicle_info[vehicleid][vi_amounts][cell] = 0;
 	}
+
+
+	HidePlayerBuy(playerid);
+
+	if(amount <= 0)
+		return amount;
+
+
+	new const
+		wage = price * amount * 5 / 100,
+		profit = price * amount - wage;
+	new const
+		class = g_vehicle_info[vehicleid][vi_faction],
+		bizid = g_player_info[playerid][pi_business] != -1 ? g_player_info[playerid][pi_business] : g_player_info[playerid][pi_job];
+
+	MoneyGiveCash(playerid, wage);
+
+	if(5 <= class <= 10 && bizid != 0 && g_business_info[bizid][bi_class] == class)
+	{
+		g_business_info[bizid][bi_cash] += profit;
+		FarmSaveStock(bizid);
+	}
+
+
 	SendClientMessage(playerid, -1, "Выгружено: {55AAFF}%i | Вы получили: %i$ | Прибыль в Бизнес: %i$", amount, wage, profit);
+
+
 	return amount;
 }
 
+
 // How many crates of the harvest are in the vehicle
-static stock Harvest_Count(vehicleid, bool:remove = false)
+static stock HarvestCount(vehicleid, bool:remove = false)
 {
 	new value;
-	for(new i; i < CAR_DATA[g_VehicleInfo[vehicleid][Model]][vTrunkSlots]; i++)
+
+	for(new i = 0; i < CAR_DATA[g_vehicle_info[vehicleid][vi_model]][vm_trunk_slots]; i++)
 	{
-		if(ITEM_INFO[g_VehicleInfo[vehicleid][Inventory_Car][i]][type_used] != ITEM_TYPE_HARVEST) continue;
-		value += g_VehicleInfo[vehicleid][Inventory_Car_Value][i];
-		if(remove) g_VehicleInfo[vehicleid][Inventory_Car][i] = g_VehicleInfo[vehicleid][Inventory_Car_Value][i] = 0;
+		if(ITEM_INFO[g_vehicle_info[vehicleid][vi_items][i]][ii_type_used] != ITEM_TYPE_HARVEST)
+			continue;
+
+
+		value += g_vehicle_info[vehicleid][vi_amounts][i];
+
+		if(remove)
+			g_vehicle_info[vehicleid][vi_items][i] = g_vehicle_info[vehicleid][vi_amounts][i] = 0;
 	}
+
 	return value;
 }
 
+
 // From the harvester to the stock of the farm. A worker is paid for it from the money of the business.
-stock DB_UnloadItems_Harvester(playerid, bizid, vehicleid)
+stock DbUnloadHarvesterItems(playerid, bizid, vehicleid)
 {
-	if(g_Unix < g_FloodUnloadItems[playerid]) return 1;
-	g_FloodUnloadItems[playerid] = g_Unix + 10;
+	if(g_unix < g_flood_unload_items[playerid])
+		return 1;
+
+
+	g_flood_unload_items[playerid] = g_unix + 10;
 	HidePlayerInventory(playerid, .sound = false);
 
-	new const value = Harvest_Count(vehicleid);
-	if(value <= 0) return 1;
-	if(g_BusinessInfo[bizid][bFarmStock] + value > g_BusinessInfo[bizid][bMaxProducts2]) return SendClientMessage(playerid, COLOR_WARNING, "[!] Недостаточно места на складе бизнеса");
+	new const value = HarvestCount(vehicleid);
 
-	Harvest_Count(vehicleid, .remove = true);
-	g_BusinessInfo[bizid][bFarmStock] += value;
-	if(g_PlayerInfo[playerid][pJob] == bizid)
+	if(value <= 0)
+		return 1;
+
+
+	if(g_business_info[bizid][bi_farm_stock] + value > g_business_info[bizid][bi_max_products2])
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Недостаточно места на складе бизнеса");
+
+
+	HarvestCount(vehicleid, .remove = true);
+	g_business_info[bizid][bi_farm_stock] += value;
+
+	if(g_player_info[playerid][pi_job] == bizid)
 	{
-		new const payment = g_BusinessInfo[bizid][bEntranceCost] * value;
-		g_BusinessInfo[bizid][bCash] -= payment;
-		GivePlayerMoney_J(playerid, payment);
+		new const payment = g_business_info[bizid][bi_entrance_cost] * value;
+
+		g_business_info[bizid][bi_cash] -= payment;
+		MoneyGiveCash(playerid, payment);
 		SendClientMessage(playerid, -1, "Выгружено: {55AAFF}%i | Вы получили: %i$", value, payment);
 	}
-	else SendClientMessage(playerid, -1, "Выгружено: {55AAFF}%i", value);
-	Farm_SaveStock(bizid);
+	else
+		SendClientMessage(playerid, -1, "Выгружено: {55AAFF}%i", value);
+
+
+	FarmSaveStock(bizid);
+
+
 	return 1;
 }

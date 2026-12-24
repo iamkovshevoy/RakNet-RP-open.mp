@@ -4,7 +4,10 @@
 #define _player_character_dialogs_included
 
 // The skins to choose from when the character is created: by the sex (women, men) and the race. The lists end with 0.
-static const CREATION_SKINS[2][4][9] =
+
+const MAX_CREATION_RACES = 4;
+const MAX_CREATION_SKINS = 9;
+static const CREATION_SKINS[MAX_SEXES][MAX_CREATION_RACES][MAX_CREATION_SKINS] =
 {
 	{
 		{55, 56, 75, 90, 207, 0}, // Europeans
@@ -23,160 +26,259 @@ static const CREATION_SKINS[2][4][9] =
 static const STARTING_ITEMS[] = {551, 552, 553, 554, 556, 557, 558, 555, 195, 195, 188};
 
 // Puts on the skin with this index, after the last one comes the first one.
-static stock Character_ShowSkin(playerid, index)
+static stock CharacterShowSkin(playerid, index)
 {
-	new sex = g_PlayerInfo[playerid][pSex] == 1 ? 1 : 0, race = g_PlayerInfo[playerid][pRace] - 1, count;
-	if(!(0 <= race < sizeof(CREATION_SKINS[]))) return;
+	new
+		sex = g_player_info[playerid][pi_sex] == 1 ? 1 : 0,
+		race = g_player_info[playerid][pi_race] - 1,
+		count;
 
-	while(CREATION_SKINS[sex][race][count] != 0) count++;
-	if(index >= count) index = 0;
-	else if(index < 0) index = count - 1;
+	if(!(0 <= race < sizeof CREATION_SKINS[]))
+		return;
 
-	g_ChangeSkin[playerid] = index;
-	g_PlayerInfo[playerid][pSkin] = CREATION_SKINS[sex][race][index];
-	SetPlayerSkin(playerid, g_PlayerInfo[playerid][pSkin]);
+
+	while(CREATION_SKINS[sex][race][count] != 0)
+		count++;
+
+
+	if(index >= count)
+		index = 0;
+
+	else if(index < 0)
+		index = count - 1;
+
+
+	g_change_skin[playerid] = index;
+	g_player_info[playerid][pi_skin] = CREATION_SKINS[sex][race][index];
+	SetPlayerSkin(playerid, g_player_info[playerid][pi_skin]);
 }
 
+
 // The character is ready: the account is written, the player gets the first items and goes to the city.
-static stock Character_Finish(playerid)
+static stock CharacterFinish(playerid)
 {
-	g_PlayerInfo[playerid][pSkinWear] = 100;
-	SetPlayerSkin(playerid, g_PlayerInfo[playerid][pSkin]);
-	g_PlayerInfo[playerid][pReg] = g_PlayerInfo[playerid][pLevel] = 1;
-	Auth_RegistrationDone(playerid);
-	g_ChangeSkin[playerid] = g_ChangeSkinReg[playerid] = 0;
-	g_PlayerInfo[playerid][pPhoneNumber] = 1000000000 + random(410065407);
+	g_player_info[playerid][pi_skin_wear] = 100;
+	SetPlayerSkin(playerid, g_player_info[playerid][pi_skin]);
+	g_player_info[playerid][pi_registered] = g_player_info[playerid][pi_level] = 1;
+	AuthRegistrationDone(playerid);
+	g_change_skin[playerid] = g_change_skin_reg[playerid] = 0;
+	g_player_info[playerid][pi_phone_number] = 1000000000 + random(410065407);
 
-	new query[150];
-	format(query, sizeof(query), "UPDATE members SET Rassa=%i,Sex=%i,`Char`=%i,Reg=1,Level=1 WHERE member_id=%i",
-		g_PlayerInfo[playerid][pRace], g_PlayerInfo[playerid][pSex], g_PlayerInfo[playerid][pSkin], g_PlayerInfo[playerid][pID]);
-	mysql_tquery(g_SQL, query, "", "");
+	new query[190];
 
-	for(new i; i < sizeof(STARTING_ITEMS); i++) GiveInventory(playerid, 1, STARTING_ITEMS[i]);
-	ShowMessageTD(playerid, "+", 1, 555, 8);
+	format(query, sizeof query, "UPDATE `"TBL_MEMBERS"` \
+		SET `Rassa` = '%i', `Sex` = '%i', `Char` = '%i', `Reg` = '1', `Level` = '1' \
+		WHERE `member_id` = '%i'",
+		g_player_info[playerid][pi_race], g_player_info[playerid][pi_sex], g_player_info[playerid][pi_skin], g_player_info[playerid][pi_id]);
+	mysql_tquery(g_sql, query, "", "");
+
+	for(new i = 0; i < sizeof STARTING_ITEMS; i++)
+		GiveInventory(playerid, 1, STARTING_ITEMS[i]);
+
+
+	ShowMessageTd(playerid, "+", 1, 555, 8);
 	SendClientMessage(playerid, COLOR_WARNING, "[!] В инвентаре есть новые предметы используйте клавишу Y");
 	SendClientMessage(playerid, COLOR_WARNING, "[!] Просмотреть информацию о предмете, используйте кнопку 'i' в инвентаре");
 	SendClientMessage(playerid, COLOR_WARNING, "[!] Чтобы использовать предмет, выберите, затем нажмите на иконку игрока");
-	HideMenuForPlayer(g_HomelessMenu, playerid);
+	HideMenuForPlayer(g_homeless_menu, playerid);
 
-	g_AirbreakWait[playerid] = g_Unix + 5;
-	g_OldPos[playerid][0] = 1742.3113;
-	g_OldPos[playerid][1] = -1860.0815;
-	g_OldPos[playerid][2] = 13.5792;
-	g_PlayerInfo[playerid][pVirtualWorld] = 0;
-	g_PlayerInfo[playerid][pInterior] = 0;
+	g_airbreak_wait[playerid] = g_unix + 5;
+	g_old_pos[playerid][0] = 1742.3113;
+	g_old_pos[playerid][1] = -1860.0815;
+	g_old_pos[playerid][2] = 13.5792;
+	g_player_info[playerid][pi_virtual_world] = 0;
+	g_player_info[playerid][pi_interior] = 0;
 	SpawnPlayer(playerid);
 }
 
+
 // The menu of the skins: next, back, save.
-stock Character_OnMenu(playerid, row)
+stock CharacterOnMenu(playerid, row)
 {
-	if(g_PlayerInfo[playerid][pReg] != 0) return;
+	if(g_player_info[playerid][pi_registered] != 0)
+		return;
+
+
 	switch(row)
 	{
-		case 0: Character_ShowSkin(playerid, g_ChangeSkin[playerid] + 1);
-		case 1: Character_ShowSkin(playerid, g_ChangeSkin[playerid] - 1);
+		case 0:
+			CharacterShowSkin(playerid, g_change_skin[playerid] + 1);
+
+		case 1:
+			CharacterShowSkin(playerid, g_change_skin[playerid] - 1);
+
 		case 2:
 		{
-			Character_Finish(playerid);
+			CharacterFinish(playerid);
+
 			return;
 		}
-		default: return;
+
+		default:
+			return;
 	}
-	ShowMenuForPlayer(g_HomelessMenu, playerid);
+
+
+	ShowMenuForPlayer(g_homeless_menu, playerid);
 }
 
-static stock Character_AskRace(playerid)
+
+static stock CharacterAskRace(playerid)
 {
-	return Dialog_Open(playerid, Dialog:CharRace, DIALOG_STYLE_LIST, "Выберите расу персонажа", "Европеец\nАфроамериканец\nАзиат\nЛатино-американец", "Выбрать", "");
+	return Dialog_Open(
+		playerid,
+		Dialog:CharRace,
+		DIALOG_STYLE_LIST,
+		"Выберите расу персонажа",
+		"Европеец\nАфроамериканец\nАзиат\nЛатино-американец",
+		"Выбрать",
+		""
+	);
 }
+
 
 // Nobody can play without a character
-static stock Character_Refuse(playerid)
+static stock CharacterRefuse(playerid)
 {
-	if(g_Kicktime[playerid] != -1) return 1; // is being kicked already
-	SendClientMessage(playerid, COLOR_NEON_STAGE_3, " * Для выхода из игры используйте /q(uit)");
-	Kick_R(playerid, KICK_SILENT);
+	if(g_kick_timer[playerid] != -1) // is being kicked already
+		return 1;
+
+
+	SendClientMessage(playerid, COLOR_DANGER, " * Для выхода из игры используйте /q(uit)");
+	KickPlayer(playerid, KICK_SILENT);
+
+
 	return 1;
 }
 
+
 DialogResponse:CharSex(playerid, response, listitem, inputtext[])
 {
-	g_PlayerInfo[playerid][pSex] = response ? 1 : 0; // the buttons are a man and a woman
-	return Character_AskRace(playerid);
+	g_player_info[playerid][pi_sex] = response ? 1 : 0; // the buttons are a man and a woman
+
+	return CharacterAskRace(playerid);
 }
+
 
 DialogResponse:CharRace(playerid, response, listitem, inputtext[])
 {
 	new const RACES[][] = {"Европейскую", "Афроамериканскую", "Азиатскую", "Латино-американскую"};
-	if(!response) return Character_Refuse(playerid);
-	if(!(0 <= listitem < sizeof(RACES))) return 1;
 
-	g_PlayerInfo[playerid][pRace] = listitem + 1;
+	if(!response)
+		return CharacterRefuse(playerid);
+
+
+	if(!(0 <= listitem < sizeof RACES))
+		return 1;
+
+
+	g_player_info[playerid][pi_race] = listitem + 1;
+
 	new text[64];
-	format(text, sizeof(text), "Вы уверены, что хотите выбрать %s расу?", RACES[listitem]);
+
+	format(text, sizeof text, "Вы уверены, что хотите выбрать %s расу?", RACES[listitem]);
+
+
 	return Dialog_Open(playerid, Dialog:CharRaceConfirm, DIALOG_STYLE_MSGBOX, "Подтверждение", text, "OК", "Отмена");
 }
 
-static stock Character_AskLanguage(playerid)
+
+static stock CharacterAskLanguage(playerid)
 {
 	new list[80] = "Английский";
-	for(new i; i < sizeof(LANGUAGES); i++) format(list, sizeof(list), "%s\n%s", list, LANGUAGES[i][languageName]);
+
+	for(new i = 0; i < sizeof LANGUAGES; i++)
+		format(list, sizeof list, "%s\n%s", list, LANGUAGES[i][lng_name]);
+
 	return Dialog_Open(playerid, Dialog:CharLanguage, DIALOG_STYLE_LIST, "Выберите язык персонажа:", list, "Выбрать", "");
 }
 
+
 DialogResponse:CharRaceConfirm(playerid, response, listitem, inputtext[])
 {
-	return response ? Character_AskLanguage(playerid) : Character_AskRace(playerid);
+	return response ? CharacterAskLanguage(playerid) : CharacterAskRace(playerid);
 }
+
 
 DialogResponse:CharLanguage(playerid, response, listitem, inputtext[])
 {
-	if(!response) return Character_Refuse(playerid);
-	if(!(0 <= listitem <= sizeof(LANGUAGES))) return 1;
+	if(!response)
+		return CharacterRefuse(playerid);
 
-	new name[12] = "Английский", spoken[12] = "Английском", usage[16] = "стандартный чат", text[320];
+
+	if(!(0 <= listitem <= sizeof LANGUAGES))
+		return 1;
+
+
+	new
+		name[LEN_LANGUAGE_NAME] = "Английский",
+		spoken[LEN_LANGUAGE_NAME] = "Английском",
+		usage[16] = "стандартный чат",
+		text[320];
+
 	if(listitem > 0)
 	{
-		new language = listitem - 1, PlayerEnum:skill = LANGUAGES[language][languageSkill];
-		g_PlayerInfo[playerid][skill] = LANGUAGE_SKILL_MAX;
-		format(name, sizeof(name), "%s", LANGUAGES[language][languageName]);
-		format(spoken, sizeof(spoken), "%s", LANGUAGES[language][languageSpoken]);
-		format(usage, sizeof(usage), "/%s текст", LANGUAGES[language][languageCommand]);
+		new
+			language = listitem - 1,
+			E_PLAYER_INFO:skill = LANGUAGES[language][lng_skill];
+
+		g_player_info[playerid][skill] = LANGUAGE_SKILL_MAX;
+		format(name, sizeof name, "%s", LANGUAGES[language][lng_name]);
+		format(spoken, sizeof spoken, "%s", LANGUAGES[language][lng_spoken]);
+		format(usage, sizeof usage, "/%s текст", LANGUAGES[language][lng_command]);
 	}
-	format(text, sizeof(text), "Вы уверены, что хотите выбрать основным языком персонажа %s?\n\n\
+
+
+	format(
+		text,
+		sizeof text,
+		"Вы уверены, что хотите выбрать основным языком персонажа %s?\n\n\
 		- Во время развития персонажа,вы сможете изучить несколько языков\n\
 		- Для изучения языка слушайте речь собеседника\n\
-		- Для разговора на %s языке используйте: %s", name, spoken, usage);
+		- Для разговора на %s языке используйте: %s",
+		name,
+		spoken,
+		usage
+	);
+
+
 	return Dialog_Open(playerid, Dialog:CharLanguageConfirm, DIALOG_STYLE_MSGBOX, "Подтверждение", text, "OК", "Отмена");
 }
 
+
 // The room where the clothes are chosen, in a random virtual world
-stock Character_EnterRoom(playerid)
+stock CharacterEnterRoom(playerid)
 {
-	SetPlayerVirtualWorld_R(playerid, 2 + random(100));
-	SetPlayerPos_R(playerid, 2526.5283, 464.6654, 2635.8408);
+	SetPlayerVirtualWorldEx(playerid, 2 + random(100));
+	SetPlayerPosEx(playerid, 2526.5283, 464.6654, 2635.8408);
 	SetPlayerFacingAngle(playerid, 330.7263);
-	SetPlayerInterior_R(playerid, 8);
+	SetPlayerInteriorEx(playerid, 8);
 	SetPlayerCameraPos(playerid, 2527.9097, 467.9457, 2636.8408);
 	SetPlayerCameraLookAt(playerid, 2526.5283, 464.6654, 2635.8408);
-	ShowMenuForPlayer(g_HomelessMenu, playerid);
+	ShowMenuForPlayer(g_homeless_menu, playerid);
 }
+
 
 DialogResponse:CharLanguageConfirm(playerid, response, listitem, inputtext[])
 {
 	if(!response)
 	{
-		g_PlayerInfo[playerid][pItalian] = g_PlayerInfo[playerid][pJapanese] = g_PlayerInfo[playerid][pRussian] = g_PlayerInfo[playerid][pGerman] = g_PlayerInfo[playerid][pSpanish] = 0;
-		return Character_AskLanguage(playerid);
+		g_player_info[playerid][pi_italian] = g_player_info[playerid][pi_japanese] = g_player_info[playerid][pi_russian] = g_player_info[playerid][pi_german] = g_player_info[playerid][pi_spanish] = 0;
+
+		return CharacterAskLanguage(playerid);
 	}
-	Character_ShowSkin(playerid, 0);
-	Character_EnterRoom(playerid);
-	g_ChangeSkinReg[playerid] = 1;
+
+
+	CharacterShowSkin(playerid, 0);
+	CharacterEnterRoom(playerid);
+	g_change_skin_reg[playerid] = 1;
 	SendClientMessage(playerid, COLOR_WARNING, "Используйте клавишу 'Пробел'");
 	SendClientMessage(playerid, COLOR_WARNING, "Используйте клавишу 'Вверх,вниз'");
+
+
 	return 1;
 }
+
 
 static const JIMMY_BUSES[] =
 	"Я тебе уже рассказывал про номера автобусов\n\
@@ -260,7 +362,7 @@ static const JIMMY_ANSWERS[][] =
 	я бы на твоем месте в это не лез, пока не встанешь на ноги"
 };
 
-static stock Jimmy_OfferWork(playerid)
+static stock JimmyOfferWork(playerid)
 {
 	return Dialog_Open(playerid, Dialog:JimmyWork, DIALOG_STYLE_MSGBOX, "Старый друг",
 	"Джимми:\n\n\
@@ -271,7 +373,8 @@ static stock Jimmy_OfferWork(playerid)
 	"Ответить", "");
 }
 
-static stock Jimmy_OfferPlaces(playerid)
+
+static stock JimmyOfferPlaces(playerid)
 {
 	return Dialog_Open(playerid, Dialog:JimmyWorkChoice, DIALOG_STYLE_LIST, "Куда отправишься?",
 	"Я поеду на Завод\n\
@@ -280,29 +383,41 @@ static stock Jimmy_OfferPlaces(playerid)
 	"Ответить", "");
 }
 
-static stock Jimmy_SayBye(playerid, const text[], const button[])
+
+static stock JimmySayBye(playerid, const text[], const button[])
 {
 	return Dialog_Open(playerid, Dialog:JimmyBye, DIALOG_STYLE_MSGBOX, "Старый друг", text, button, "");
 }
 
-static stock Jimmy_TellBuses(playerid, const intro[])
+
+static stock JimmyTellBuses(playerid, const intro[])
 {
 	new text[1200];
-	format(text, sizeof(text), "Джимми:\n\nОтлично\n%s\n", intro);
+
+	format(text, sizeof text, "Джимми:\n\nОтлично\n%s\n", intro);
 	strcat(text, JIMMY_BUSES);
-	return Jimmy_SayBye(playerid, text, "Спасибо");
+
+	return JimmySayBye(playerid, text, "Спасибо");
 }
 
-stock Jimmy_SaveStage(playerid, stage)
+
+stock JimmySaveStage(playerid, stage)
 {
-	g_PlayerInfo[playerid][pQuestStage] = stage;
-	mysql_player_update_int(playerid, "Ogran", stage);
+	g_player_info[playerid][pi_quest_stage] = stage;
+	AccountUpdateInt(playerid, "Ogran", stage);
 }
+
 
 // The first call: the player is in the city and has not heard from Jimmy yet
-stock Jimmy_Greet(playerid)
+stock JimmyGreet(playerid)
 {
-	if(g_PlayerInfo[playerid][pQuestStage] != 0 || g_PlayerInfo[playerid][pLevel] != 1) return;
+	if(g_player_info[playerid][pi_quest_stage] != 0)
+		return;
+
+
+	if(g_player_info[playerid][pi_level] != 1)
+		return;
+
 
 	Dialog_Open(playerid, Dialog:JimmyMeet, DIALOG_STYLE_MSGBOX, "Старый друг",
 	"Джимми:\n\n\
@@ -312,14 +427,17 @@ stock Jimmy_Greet(playerid)
 	Есть тут несколько вариантов… ой, я тебя там не отвлекаю?\n\n\
 	Есть время выслушать?",
 	"Да", "Позже");
-	SetPlayerSpecialAction_R(playerid, SPECIAL_ACTION_USECELLPHONE);
-	SetPlayerAttachedObject_R(playerid, 9, 330, 6);
+	SetPlayerSpecialActionEx(playerid, SPECIAL_ACTION_USECELLPHONE);
+	SetPlayerAttachedObjectEx(playerid, 9, 330, 6);
 }
 
+
 // The first job is found, the next aim is the driving school
-stock Jimmy_OnFirstJob(playerid)
+stock JimmyOnFirstJob(playerid)
 {
-	if(g_PlayerInfo[playerid][pQuestStage] != 2) return;
+	if(g_player_info[playerid][pi_quest_stage] != 2)
+		return;
+
 
 	Dialog_Message(playerid, "Старый друг",
 	"Джимми:\n\n\
@@ -331,15 +449,20 @@ stock Jimmy_OnFirstJob(playerid)
 	Тебе всего лишь нужно накопить 50$ и отправляться в автошколу\n\
 	Я тебе перезвоню когда наберёшь деньги, удачи",
 	"Спасибо");
-	GPS_ON(playerid, 1, -2026.0591, -100.1729, 35.1641, 0.0, 0.0, 0.0, 8);
-	Jimmy_SaveStage(playerid, 3);
+	GpsStart(playerid, 1, -2026.0591, -100.1729, 35.1641, 0.0, 0.0, 0.0, 8);
+	JimmySaveStage(playerid, 3);
 }
 
+
 // licensed - the player had got the licence before Jimmy asked for it
-stock Jimmy_OfferArmy(playerid, bool:licensed)
+stock JimmyOfferArmy(playerid, bool:licensed)
 {
 	new text[360];
-	format(text, sizeof(text), "Джимми:\n\n\
+
+	format(
+		text,
+		sizeof text,
+		"Джимми:\n\n\
 	Привет\n\
 	У меня возникли проблемы в Либерти Сити\n\n\
 	Давай я по быстрому тебе объясню что делать дальше\n\
@@ -347,34 +470,52 @@ stock Jimmy_OfferArmy(playerid, bool:licensed)
 	Я как понимаю ты уже освоился немного в городе\n\
 	Я тут поговорил со знакомым на счёт тебя\n\n\
 	Он служит в Армии, попробуй попасть туда на службу\n\n\
-	Что думаешь?", licensed ? "Я забыл что у тебя уже есть права прости\n" : "");
+	Что думаешь?",
+		licensed ? "Я забыл что у тебя уже есть права прости\n" : ""
+	);
+
 	return Dialog_Open(playerid, Dialog:JimmyArmy, DIALOG_STYLE_MSGBOX, "Старый друг", text, "Ответить", "");
 }
 
+
 DialogResponse:JimmyMeet(playerid, response, listitem, inputtext[])
 {
-	if(!response) return Jimmy_SayBye(playerid, "Джимми:\n\nЛады, тогда позвони, как освободишься. Мой номер: 555333", "Хорошо");
-	Jimmy_SaveStage(playerid, 1);
-	return Jimmy_OfferWork(playerid);
+	if(!response)
+		return JimmySayBye(playerid, "Джимми:\n\nЛады, тогда позвони, как освободишься. Мой номер: 555333", "Хорошо");
+
+
+	JimmySaveStage(playerid, 1);
+
+
+	return JimmyOfferWork(playerid);
 }
+
 
 DialogResponse:JimmyBye(playerid, response, listitem, inputtext[])
 {
-	SetPlayerSpecialAction_R(playerid, SPECIAL_ACTION_STOPUSECELLPHONE);
-	RemovePlayerAttachedObject_R(playerid, 9);
+	SetPlayerSpecialActionEx(playerid, SPECIAL_ACTION_STOPUSECELLPHONE);
+	RemovePlayerAttachedObjectEx(playerid, 9);
+
 	return 1;
 }
 
+
 DialogResponse:JimmyWork(playerid, response, listitem, inputtext[])
 {
-	return response ? Jimmy_OfferPlaces(playerid) : Jimmy_OfferWork(playerid);
+	return response ? JimmyOfferPlaces(playerid) : JimmyOfferWork(playerid);
 }
+
 
 DialogResponse:JimmyCall(playerid, response, listitem, inputtext[])
 {
 	if(response)
 	{
-		Dialog_Open(playerid,Dialog:JimmyQuestions, DIALOG_STYLE_LIST, "Джимми: Я слушаю", "\
+		Dialog_Open(
+			playerid,
+			Dialog:JimmyQuestions,
+			DIALOG_STYLE_LIST,
+			"Джимми: Я слушаю",
+			"\
 				Как заработать денег?\n\
 				Как добраться до работы?\n\
 				Где можно арендовать транспорт?\n\
@@ -384,30 +525,46 @@ DialogResponse:JimmyCall(playerid, response, listitem, inputtext[])
 				Я хочу устроиться в какую-нибудь организацию!\n\
 				Хочу приобрести дом!\n\
 				Где изучить другие языки?\n\
-				Я хочу заняться бизнесом", "Сказать", "Позже");
+				Я хочу заняться бизнесом",
+			"Сказать",
+			"Позже"
+		);
 	}
-	else Jimmy_SayBye(playerid, "Джимми:\n\nЭмм.\nА что звонишь тогда?", "Случайно");
+	else
+		JimmySayBye(playerid, "Джимми:\n\nЭмм.\nА что звонишь тогда?", "Случайно");
+
 	return 1;
 }
+
 
 DialogResponse:JimmyQuestions(playerid, response, listitem, inputtext[])
 {
-	if(!response) return Jimmy_SayBye(playerid, "Джимми:\n\nЭмм.\nА что звонишь тогда?", "Случайно");
+	if(!response)
+		return JimmySayBye(playerid, "Джимми:\n\nЭмм.\nА что звонишь тогда?", "Случайно");
+
+
 	switch(listitem)
 	{
-		case 0: Jimmy_OfferWork(playerid);
-		case 1: Jimmy_TellBuses(playerid, "");
-		case JIMMY_FIRST_ANSWER..JIMMY_FIRST_ANSWER + sizeof(JIMMY_ANSWERS) - 1:
-		{
+		case 0:
+			JimmyOfferWork(playerid);
+
+		case 1:
+			JimmyTellBuses(playerid, "");
+
+		case JIMMY_FIRST_ANSWER..JIMMY_FIRST_ANSWER + sizeof JIMMY_ANSWERS - 1:
 			Dialog_Open(playerid, Dialog:JimmyBye, DIALOG_STYLE_MSGBOX, "Джимми:", JIMMY_ANSWERS[listitem - JIMMY_FIRST_ANSWER], "Спасибо", "");
-		}
 	}
+
+
 	return 1;
 }
 
+
 DialogResponse:JimmyArmy(playerid, response, listitem, inputtext[])
 {
-	if(!response) return Jimmy_OfferArmy(playerid, g_PlayerInfo[playerid][pQuestStage] == 5);
+	if(!response)
+		return JimmyOfferArmy(playerid, g_player_info[playerid][pi_quest_stage] == 5);
+
 	return Dialog_Open(playerid, Dialog:JimmyArmyChoice, DIALOG_STYLE_LIST, "Что думаешь?",
 	"Я бы хотел пройдти службу на авианосце!\n\
 	Я бы хотел пройдти службу на зоне 51!\n\
@@ -415,30 +572,56 @@ DialogResponse:JimmyArmy(playerid, response, listitem, inputtext[])
 	"Ответить", "Позже");
 }
 
+
 DialogResponse:JimmyArmyChoice(playerid, response, listitem, inputtext[])
 {
-	if(!response) return Jimmy_SayBye(playerid, "Джимми:\n\nЛады, тогда позвони, как освободишься. Мой номер: 555333", "Хорошо");
+	if(!response)
+		return JimmySayBye(playerid, "Джимми:\n\nЛады, тогда позвони, как освободишься. Мой номер: 555333", "Хорошо");
+
+
 	switch(listitem)
 	{
-		case 0: GPS_ON(playerid, 1, -1531.8759, 490.1662, 7.1797, 0.0, 0.0, 0.0, 8); // the aircraft carrier
-		case 1: GPS_ON(playerid, 1, 88.7147, 1921.0236, 17.8939, 0.0, 0.0, 0.0, 8); // area 51
-		case 2: Jimmy_SayBye(playerid, "Джимми:\n\nЛады, тогда отправляйся в гетто, нужна будет помощь звони. Мой номер: 555333", "Хорошо");
+		case 0:
+			GpsStart(playerid, 1, -1531.8759, 490.1662, 7.1797, 0.0, 0.0, 0.0, 8); // the aircraft carrier
+
+		case 1:
+			GpsStart(playerid, 1, 88.7147, 1921.0236, 17.8939, 0.0, 0.0, 0.0, 8); // area 51
+
+		case 2:
+			JimmySayBye(playerid, "Джимми:\n\nЛады, тогда отправляйся в гетто, нужна будет помощь звони. Мой номер: 555333", "Хорошо");
 	}
-	SetPlayerSpecialAction_R(playerid, SPECIAL_ACTION_STOPUSECELLPHONE);
-	RemovePlayerAttachedObject_R(playerid, 9);
-	Jimmy_SaveStage(playerid, 7);
+
+
+	SetPlayerSpecialActionEx(playerid, SPECIAL_ACTION_STOPUSECELLPHONE);
+	RemovePlayerAttachedObjectEx(playerid, 9);
+	JimmySaveStage(playerid, 7);
+
+
 	return 1;
 }
 
+
 DialogResponse:JimmyWorkChoice(playerid, response, listitem, inputtext[])
 {
-	if(!response) return Jimmy_OfferPlaces(playerid);
+	if(!response)
+		return JimmyOfferPlaces(playerid);
+
+
 	switch(listitem)
 	{
-		case 0: GPS_ON(playerid, 1, -95.3805, -310.4956, 1.4297, 0.0, 0.0, 0.0, 8);
-		case 1: GPS_ON(playerid, 1, -492.1485, -191.8417, 78.3486, 0.0, 0.0, 0.0, 8);
-		case 2: GPS_ON(playerid, 1, 587.7836, 869.9173, -42.4973, 0.0, 0.0, 0.0, 8);
+		case 0:
+			GpsStart(playerid, 1, -95.3805, -310.4956, 1.4297, 0.0, 0.0, 0.0, 8);
+
+		case 1:
+			GpsStart(playerid, 1, -492.1485, -191.8417, 78.3486, 0.0, 0.0, 0.0, 8);
+
+		case 2:
+			GpsStart(playerid, 1, 587.7836, 869.9173, -42.4973, 0.0, 0.0, 0.0, 8);
 	}
-	Jimmy_SaveStage(playerid, 2);
-	return Jimmy_TellBuses(playerid, "Но тебе нужно добраться до неё\n\nВидишь остановку за забором?\nТебе туда если ты хочешь сэкономить денег");
+
+
+	JimmySaveStage(playerid, 2);
+
+
+	return JimmyTellBuses(playerid, "Но тебе нужно добраться до неё\n\nВидишь остановку за забором?\nТебе туда если ты хочешь сэкономить денег");
 }

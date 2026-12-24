@@ -5,6 +5,9 @@
 
 // Kicks with a reason. The connection is closed a little later, so that the player can read the message.
 
+const LEN_CHEAT_NAME = 19;
+const LEN_CHEAT_CODE = 10;
+
 const KICK_DELAY_MS = 900;
 
 enum
@@ -18,17 +21,17 @@ enum
 	KICK_AMMO,
 	KICK_WEAPON,
 	KICK_VEHICLE_JUMP
-};
+}
 
-enum KickCheatEnum
+static enum E_KICK_CHEAT
 {
-	kickCheatName[19],
-	kickCheatCode[10],
-	kickCheatValues, // how many values administrators see
-	bool:kickCheatDisarm
-};
+	kc_name[LEN_CHEAT_NAME],
+	kc_code[LEN_CHEAT_CODE],
+	kc_values, // how many values administrators see
+	bool:kc_disarm
+}
 
-static const KICK_CHEATS[][KickCheatEnum] =
+static const KICK_CHEATS[][E_KICK_CHEAT] =
 {
 	{"NOOP AntiRemoveCar", "AN||RE2", 0, false},
 	{"Езда без аренды", "AN||DUNRE", 0, false},
@@ -37,41 +40,81 @@ static const KICK_CHEATS[][KickCheatEnum] =
 	{"Прыгнул в авто", "TP||IVUE", 0, false}
 };
 
-static stock Kick_TellCheat(playerid, cheat, value1, value2)
+static stock KickTellCheat(playerid, cheat, value1, value2)
 {
-	new message[144];
-	format(message, sizeof(message), "[RAC] %s кикнут %s {b9c7be}(Код:%s)", g_PlayerInfo[playerid][pName], KICK_CHEATS[cheat][kickCheatName], KICK_CHEATS[cheat][kickCheatCode]);
-	if(KICK_CHEATS[cheat][kickCheatValues] >= 1) format(message, sizeof(message), "%s | %i", message, value1);
-	if(KICK_CHEATS[cheat][kickCheatValues] >= 2) format(message, sizeof(message), "%s | %i", message, value2);
+	new message[LEN_MESSAGE];
+
+	format(
+		message,
+		sizeof message,
+		"[RAC] %s кикнут %s {b9c7be}(Код:%s)",
+		g_player_info[playerid][pi_name],
+		KICK_CHEATS[cheat][kc_name],
+		KICK_CHEATS[cheat][kc_code]
+	);
+
+	if(KICK_CHEATS[cheat][kc_values] >= 1)
+		format(message, sizeof message, "%s | %i", message, value1);
+
+
+	if(KICK_CHEATS[cheat][kc_values] >= 2)
+		format(message, sizeof message, "%s | %i", message, value2);
+
+
 	AdminMessage(message, COLOR_WARNING);
-	SendClientMessage(playerid, COLOR_WARNING, "[!] [RAC] Вы были кикнуты, в подозрении использовании чита {b9c7be}(Код:%s)", KICK_CHEATS[cheat][kickCheatCode]);
-	if(KICK_CHEATS[cheat][kickCheatDisarm]) ResetPlayerGun(playerid);
+	SendClientMessage(playerid, COLOR_WARNING, "[!] [RAC] Вы были кикнуты, в подозрении использовании чита {b9c7be}(Код:%s)", KICK_CHEATS[cheat][kc_code]);
+
+	if(KICK_CHEATS[cheat][kc_disarm])
+		ResetPlayerGun(playerid);
 }
 
-stock Kick_R(playerid, reason, value1 = -1, value2 = -1)
+
+stock KickPlayer(playerid, reason, value1 = -1, value2 = -1)
 {
-	if(playerid == INVALID_PLAYER_ID || g_Kicktime[playerid] != -1) return 1;
+	if(playerid == INVALID_PLAYER_ID)
+		return 1;
+
+
+	if(g_kick_timer[playerid] != -1)
+		return 1;
+
 
 	switch(reason)
 	{
-		case KICK_SILENT, KICK_RAKCHEAT: {}
+		case KICK_SILENT, KICK_RAKCHEAT:
+		{
+		}
+
 		case KICK_NAME:
 		{
-			SendClientMessage(playerid, COLOR_NEON_STAGE_3, "Вы были кикнуты сервером, Причина: НонРП ник");
-			SendClientMessage(playerid, COLOR_NEON_STAGE_1, "Пример РП никнейма: Carl_Johnson, Katy_Johnson");
+			SendClientMessage(playerid, COLOR_DANGER, "Вы были кикнуты сервером, Причина: НонРП ник");
+			SendClientMessage(playerid, COLOR_SUCCESS, "Пример РП никнейма: Carl_Johnson, Katy_Johnson");
 		}
-		case KICK_GREEN_ZONE: Dialog_Message(playerid, "Зелёная зона", "Вы нарушили правило Зелёной зоны\nв наказании вы были кикнуты с сервера", "Выбрать");
-		default: Kick_TellCheat(playerid, reason - KICK_VEHICLE_REMOVED, value1, value2);
+
+		case KICK_GREEN_ZONE:
+			Dialog_Message(playerid, "Зелёная зона", "Вы нарушили правило Зелёной зоны\nв наказании вы были кикнуты с сервера", "Выбрать");
+
+		default:
+			KickTellCheat(playerid, reason - KICK_VEHICLE_REMOVED, value1, value2);
 	}
-	if(reason != KICK_SILENT) g_PlayerInfo[playerid][pKicked] = 1;
-	g_Kicktime[playerid] = SetTimerEx("KickTimer", KICK_DELAY_MS, false, "i", playerid);
+
+
+	if(reason != KICK_SILENT)
+		g_player_info[playerid][pi_kicked] = 1;
+
+
+	g_kick_timer[playerid] = SetTimerEx("KickTimer", KICK_DELAY_MS, false, "i", playerid);
+
+
 	return 1;
 }
 
+
 // At once; the reason goes only to the log of the server
-stock Kick_S(playerid, const reason[])
+stock KickAtOnce(playerid, const reason[])
 {
 	Kick(playerid);
 	print(reason);
+
 	return 1;
 }

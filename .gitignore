@@ -10,3 +10,13 @@ logs/
 # database dumps, except the one of the game
 *.sql
 !/raknet.sql
+# the server and the builds, they are in the releases
+/omp-server*
+/components/
+/plugins/
+/release/
+/bans.json
+*.amx
+*.dll
+*.so
+*.pdb

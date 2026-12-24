@@ -35,10 +35,11 @@
 
 ### Что нужно
 
+- [готовый сервер из последнего релиза](https://github.com/iamkovshevoy/RakNet-RP-open.mp/releases/latest): `RakNet-RP-windows.zip` или `RakNet-RP-linux.tar.gz`
 - MySQL или MariaDB
 - [компилятор Pawn 3.10.11](https://github.com/openmultiplayer/compiler/releases), если нужно пересобрать мод
 
-Сервер open.mp 1.6.7 для Windows и Linux (32-битный), компоненты, плагины, библиотеки, собранный мод и дамп базы лежат в репозитории.
+В архиве релиза лежат сервер open.mp 1.6.7 (32-битный), компоненты, плагины, собранный мод, настройки и дамп базы. В репозитории только исходники, настройки, дамп и библиотеки для сборки.
 
 ### 1. База данных
 
@@ -84,13 +85,19 @@ Pawn.CMD, Pawn.RakNet и sscanf загружаются как компонент
 
 ### 4. Запуск и сборка
 
-Мод уже собран, сервер можно сразу запускать:
+В архиве мод уже собран, сервер можно сразу запускать. Windows:
 
 ```powershell
 ./omp-server.exe
 ```
 
-После изменений в коде пересоберите `gamemodes/RAKNET.amx`. Команда запускается из корня проекта:
+Linux:
+
+```bash
+./omp-server
+```
+
+После изменений в коде пересоберите `gamemodes/RAKNET.amx`. Команда запускается из корня репозитория, готовый файл нужно скопировать в папку `gamemodes` сервера:
 
 ```powershell
 pawncc RAKNET.pwn -Dgamemodes "-i../pawno/include" "-;+" "-(+" -d3 -Z+
@@ -125,8 +132,6 @@ gamemodes/
     world/          двери, ворота, зоны, чекпоинты
 raknet.sql          дамп базы данных
 pawno/include/      библиотеки для сборки
-components/         компоненты open.mp
-plugins/            плагины
 scriptfiles/        данные навигатора и настройки античита
 ```
 

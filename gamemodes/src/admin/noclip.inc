@@ -36,7 +36,6 @@ stock CancelFlyMode(playerid)
 
 stock FlyMode(playerid)
 {
-	g_IsCreating[playerid] = true;
 	GetPlayerPos(playerid, g_OldPos[playerid][0], g_OldPos[playerid][1], g_OldPos[playerid][2]);
 	g_Noclipdata[playerid][flyobject] = CreatePlayerObject(playerid, 19300,  g_OldPos[playerid][0], g_OldPos[playerid][1], g_OldPos[playerid][2], 0.0, 0.0, 0.0); // 19300
 	TogglePlayerSpectating(playerid, true);

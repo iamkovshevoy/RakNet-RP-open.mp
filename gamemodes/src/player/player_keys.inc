@@ -40,7 +40,6 @@ static stock bool:Keys_OnFly(playerid, KEY:newkeys, KEY:released)
 		g_Noclipdata[playerid][oldUpDown] = 0;
 		g_Noclipdata[playerid][lastmove] = 0;
 		g_Noclipdata[playerid][accelmul] = 0.0;
-		g_IsCreating[playerid] = false;
 		g_IsCamMoving[playerid] = true;
 		SetCameraBehindPlayer(playerid);
 	}
@@ -207,10 +206,7 @@ stock bool:Keys_OnChange(playerid, KEY:newkeys, KEY:oldkeys)
 	if(released & KEY_CTRL_BACK) // H
 	{
 		if(g_PlayerAreaID[playerid] != -1)
-		{
 			Keys_OnUse(playerid, g_PlayerAreaID[playerid]);
-			g_FloodUseD[playerid] = g_Unix;
-		}
 		return true;
 	}
 	if(released & KEY_NO)

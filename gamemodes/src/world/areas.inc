@@ -258,7 +258,6 @@ hook OnPlayerEnterDynamicArea(playerid, areaid)
 
 hook OnPlayerLeaveDynamicArea(playerid, areaid)
 {
-	g_FloodUseD[playerid] = g_Unix;
 	if(areaid == g_AmmoBargeArea && g_PlayerUnofficialJob[playerid][FOOT_JOB_BARGE])
 	{
 		Job_ClearOnFoot(playerid);

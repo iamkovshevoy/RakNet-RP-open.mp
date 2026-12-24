@@ -36,7 +36,6 @@ static stock Connect_ResetNoclip(playerid)
 	g_Noclipdata[playerid][cameramode] = CAMERA_MODE_NONE;
 	g_Noclipdata[playerid][oldLeftRight] = g_Noclipdata[playerid][oldUpDown] = g_Noclipdata[playerid][lastmove] = 0;
 	g_Noclipdata[playerid][accelmul] = 0.0;
-	g_IsCreating[playerid] = false;
 	g_IsCamMoving[playerid] = false;
 }
 

@@ -72,7 +72,7 @@ static stock Reset_Inventory(playerid)
 	g_IdSlot[playerid] = g_IdSlotLeft[playerid] = g_IdList[playerid] = g_OldList[playerid] = g_OldListOver[playerid] = -1;
 	g_IdHouse[playerid] = g_IdFaction[playerid] = g_IdBiz[playerid] = g_IdVehicleinv[playerid] = -1;
 	g_LeftSlotId[playerid] = g_Shower[playerid] = g_Showerbuy[playerid] = g_FactionWarehouseId[playerid] = 0;
-	g_RubberAmmo[playerid] = g_Tazer[playerid] = g_BoomboxID[playerid] = 0;
+	g_RubberAmmo[playerid] = g_Tazer[playerid] = 0;
 }
 
 // Offers between players, dialogs and lists
@@ -113,7 +113,7 @@ static stock Reset_World(playerid)
 	g_Targetplayer[playerid] = g_PlayerAreaID[playerid] = g_PlayerExitCount[playerid] = g_TutState[playerid] = -1;
 	g_Spectate[playerid] = g_SpectateID[playerid] = -1;
 	g_RequestClass[playerid] = g_ChangeSkinRegStart[playerid] = g_ChangeSkinReg[playerid] = g_ChangeSkin[playerid] = 0;
-	g_DeathReason[playerid] = g_DeathCount[playerid] = g_IsAnimating[playerid] = g_AudioStream[playerid] = g_Gateway[playerid] = 0;
+	g_DeathReason[playerid] = g_DeathCount[playerid] = g_IsAnimating[playerid] = g_Gateway[playerid] = 0;
 	g_PlayerTickCount[playerid] = g_SkipTicks[playerid] = g_BunnyHopTime[playerid] = 0;
 	g_OldPos[playerid][0] = g_OldPos[playerid][1] = g_OldPos[playerid][2] = 0.0;
 	g_LegalDistance[playerid] = ON_FREEZE_DISTANCE;

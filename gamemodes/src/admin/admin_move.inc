@@ -290,10 +290,7 @@ CMD:look(playerid, params[])
 	if(g_IsCamMoving[playerid]) return 1;
 
 	if(GetPVarType(playerid, "FlyMode"))
-	{
 		CancelFlyMode(playerid);
-		g_IsCreating[playerid] = false;
-	}
 	else FlyMode(playerid);
 	return 1;
 }

@@ -581,12 +581,6 @@ static stock HandsRestore(playerid)
 static stock PlayerOnFirstSpawn(playerid)
 {
 	JimmyGreet(playerid);
-
-	new query[72];
-
-	format(query, sizeof query, "UPDATE `"TBL_MEMBERS"` SET `Online` = '1' WHERE `member_id` = '%i'", g_player_info[playerid][pi_id]);
-	mysql_tquery(g_sql, query, "", "");
-
 	HandsRestore(playerid);
 	g_player_info[playerid][pi_online] = 1;
 }

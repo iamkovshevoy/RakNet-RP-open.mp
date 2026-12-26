@@ -9,12 +9,19 @@ forward OnAccountCreated(playerid, SessionToken:session);
 forward OnAccountLoaded(player_account_id, playerid, SessionToken:session);
 forward OnOwnerLoaded(player_account_id, playerid, owner_table, SessionToken:session);
 
+static bool:g_account_marked[MAX_PLAYERS]; // `Online` of the account is 1
+
 // Loads the account and the player's house, business and petrol station.
 stock AccountLoad(playerid)
 {
 	new
 		query[88],
 		account = g_player_info[playerid][pi_id];
+
+	// The sites change the money only while `Online` is 0. The queries go one by one,
+	// so after this one the values that are read below stay the last.
+	AccountUpdateInt(playerid, "Online", 1);
+	g_account_marked[playerid] = true;
 
 	format(query, sizeof query, "SELECT * FROM `"TBL_MEMBERS"` WHERE `member_id` = '%i' LIMIT 1", account);
 	mysql_tquery(g_sql, query, "OnAccountLoaded", "iii", account, playerid, _:SessionGet(playerid));
@@ -131,8 +138,22 @@ static const ACCOUNT_FIELDS[][E_ACCOUNT_FIELD] =
 	{pi_skin_wear, "Char_Valve", true}
 };
 
+// For a player who left after the sign-in, but before the first spawn: there is nothing to save yet
+stock AccountRelease(playerid)
+{
+	if(!g_account_marked[playerid])
+		return;
+
+
+	g_account_marked[playerid] = false;
+	AccountUpdateInt(playerid, "Online", 0);
+}
+
+
 stock AccountSave(playerid)
 {
+	g_account_marked[playerid] = false;
+
 	static query[1800];
 
 	query = "UPDATE `"TBL_MEMBERS"` SET `Online` = '0'";

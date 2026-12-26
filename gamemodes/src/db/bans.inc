@@ -141,15 +141,25 @@ public OnBanIpLoaded(playerid, SessionToken:session)
 		return 1;
 
 
-	new check_query[213];
+	new
+		check_query[420],
+		lower_name[LEN_PLAYER_NAME];
 
+	strcat(lower_name, g_player_info[playerid][pi_name]);
+	StringToLower(lower_name);
+
+	// `name` is case-sensitive, but the sites see Ivan_Petrov and ivan_petrov as one nick.
+	// The exact one goes first: old accounts may differ only in case.
 	mysql_format(
 		g_sql,
 		check_query,
 		sizeof check_query,
-		"SELECT `member_id`, `members_pass_hash`, `members_pass_salt`, `members_pass_bcrypt`, `code`, `Admin` \
+		"SELECT `member_id`, `name`, `members_pass_hash`, `members_pass_salt`, `members_pass_bcrypt`, `code`, `Admin` \
 			FROM `"TBL_MEMBERS"` \
-			WHERE `name` = '%e' LIMIT 1",
+			WHERE `name` = '%e' OR `members_l_username` = '%e' \
+			ORDER BY `name` = '%e' DESC LIMIT 1",
+		g_player_info[playerid][pi_name],
+		lower_name,
 		g_player_info[playerid][pi_name]
 	);
 	mysql_tquery(g_sql, check_query, "OnAccountFound", "sii", g_player_info[playerid][pi_name], playerid, _:SessionGet(playerid));

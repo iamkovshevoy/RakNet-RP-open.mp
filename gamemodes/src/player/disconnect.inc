@@ -224,6 +224,8 @@ hook OnPlayerDisconnect(playerid, reason)
 
 	if(g_player_info[playerid][pi_online] != 0)
 		LeaveSaveAccount(playerid);
+	else
+		AccountRelease(playerid);
 
 
 	TaxiOnDriverDisconnect(playerid);

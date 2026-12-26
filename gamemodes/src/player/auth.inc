@@ -802,6 +802,19 @@ public OnAccountFound(playername[], playerid, SessionToken:session)
 	}
 
 
+	new registered_name[MAX_PLAYER_NAME];
+
+	cache_get_value_name(0, "name", registered_name, sizeof registered_name);
+
+	if(strcmp(registered_name, name) != 0)
+	{
+		SendClientMessage(playerid, COLOR_DANGER, "[!] Этот ник уже занят. Если это ваш аккаунт, зайдите с ником %s", registered_name);
+		KickPlayer(playerid, KICK_SILENT);
+
+		return 1;
+	}
+
+
 	g_player_info[playerid][pi_id] = CacheGetInt(0, "member_id");
 	g_account_level[playerid] = CacheGetInt(0, "Admin");
 	cache_get_value_name(0, "members_pass_hash", g_player_info[playerid][pi_pass_hash], 33);

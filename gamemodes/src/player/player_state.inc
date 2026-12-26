@@ -543,8 +543,8 @@ static stock PlayerOnLeavePassenger(playerid)
 }
 
 
-// Shows the item that was in the hands when the player left the game.
-static stock HandsRestore(playerid)
+// Shows the item that was in the hands when the player left the game or died: a spawn takes the weapon away.
+stock HandsRestore(playerid)
 {
 	new const
 		item = g_left_inventory[playerid][li_item][1],
@@ -553,13 +553,17 @@ static stock HandsRestore(playerid)
 	switch(value > 0 ? ITEM_INFO[item][ii_hands_gun] : -1)
 	{
 		case 1, 2:
+		{
+			ResetPlayerWeapons(playerid); // the ammunition would add up
 			HandsGiveWeapon(playerid, item, value);
+		}
 
-		case 0, 4:
+		case 0, 3, 4:
 		{
 			g_player_info[playerid][pi_weapon] = WEAPON_FIST;
 			g_player_info[playerid][pi_weapon_ammo] = 0;
 			HandsPlayTake(playerid, item);
+			HandsGiveCamera(playerid, item);
 		}
 
 		default:
@@ -612,6 +616,9 @@ static stock PlayerOnLeaveSpawned(playerid)
 	if(g_player_info[playerid][pi_online] == 0)
 		PlayerOnFirstSpawn(playerid);
 
+	else if(g_left_inventory[playerid][li_item][1] > 0)
+		HandsRestore(playerid);
+
 
 	CuffsTakeOff(playerid);
 
@@ -642,7 +649,7 @@ hook OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstate)
 
 
 	// Before the rest: it may stop the callback, and it opens dialogs that closing a window would hide.
-	if(oldstate == PLAYER_STATE_ONFOOT)
+	if(oldstate == PLAYER_STATE_ONFOOT || newstate == PLAYER_STATE_WASTED) // the inventory opened in a vehicle too
 	{
 		if(g_inventory_open[playerid] == 1)
 			HidePlayerInventory(playerid);

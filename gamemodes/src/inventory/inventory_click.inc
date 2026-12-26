@@ -49,7 +49,7 @@ static const VEHICLE_NEED_TEXTS[][] = // the last one is for the two indicators 
 {
 	"Если индикатор потребности 'Ремонт' станет красным\nвызовите механика по телефону",
 	"Если индикатор потребности 'Бензин' станет красным\nто в ближайшие минуты ваш транспорт заглохнет\nи вы не сможете его использовать\nЧтобы пополнить потребность вызовите механика по телефону\nили вы можете доехать к ближайшей автозаправке\nНе дайте индикатору стать красным",
-	"Чтобы перекрасить транспорт нужна краска\nКраску можно приобрести в автосалоне\nИли вы можете воспользоваться услугами механника\nесли вы хотите самостоятельно\nперекрасить свой транспорт\nвозьмите краску в руки\nдалее выделите авто и нажмите H"
+	"Чтобы перекрасить транспорт нужна краска\nКраску можно приобрести в автосалоне\nИли вы можете воспользоваться услугами механика\nесли вы хотите самостоятельно\nперекрасить свой транспорт\nвозьмите краску в руки\nдалее выделите авто и нажмите H"
 };
 
 // The index in SELL_POINTS or -1
@@ -62,6 +62,16 @@ stock SellFindPoint(playerid, Float:range)
 	}
 
 	return -1;
+}
+
+
+stock bool:SellPointTakes(point, item)
+{
+	if(item == ITEM_DRUG_FLORA_HARD && SELL_POINTS[point][sp_item] == ITEM_DRUG_FLORA_LIGHT)
+		return true;
+
+
+	return item == SELL_POINTS[point][sp_item];
 }
 
 
@@ -96,15 +106,23 @@ static stock ClickSell(playerid)
 	}
 
 
-	if(SellFindPoint(playerid, 20.0) != -1)
+	new const
+		item = InventoryGetChosen(playerid),
+		point = SellFindPoint(playerid, 20.0);
+
+	if(point != -1)
 	{
-		SellAskAmount(playerid, false);
+		if(SellPointTakes(point, item))
+			SellAskAmount(playerid, false);
+		else
+			SendClientMessage(playerid, COLOR_WARNING, SELL_POINTS[point][sp_refusal]);
+
 
 		return;
 	}
 
 
-	new os = g_player_area_id[playerid];
+	new os = AreaFindPlace(playerid);
 
 	if(os == -1)
 	{
@@ -115,40 +133,21 @@ static stock ClickSell(playerid)
 
 
 	if(g_area_type[os] != AREA_TYPE_BUSINESS && g_area_type[os] != AREA_TYPE_BUSINESS_EXIT)
-		return;
-
-
-	if(5 <= g_business_info[g_area_id[os]][bi_class] <= 10)
-		SellAskAmount(playerid, true);
-}
-
-
-// The boot of the transport of a faction or a business is only for its people, the lock is not asked in a business.
-static stock bool:BootIsOpenFor(playerid, vehicleid)
-{
-	new owner = g_vehicle_info[vehicleid][vi_faction];
-
-	if(VEHICLE_FACTIONS[owner] != 0 && VEHICLE_FACTIONS[owner] != g_player_info[playerid][pi_member])
-		return false;
-
-
-	if(5 <= owner <= 10)
 	{
-		new business = g_player_info[playerid][pi_business];
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Здесь нельзя продать предмет, для поиска используйте /gps - по работе");
 
-		if(business == -1)
-		{
-			business = g_player_info[playerid][pi_job];
-
-			if(business == 0)
-				return false;
-		}
-
-		return owner == g_business_info[business][bi_class];
+		return;
 	}
 
 
-	return g_vehicle_info[vehicleid][vi_locked] != 1;
+	if(!(5 <= g_business_info[g_area_id[os]][bi_class] <= 10))
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Этот бизнес не покупает предметы");
+
+	else if(ITEM_INFO[item][ii_type_used] != ITEM_TYPE_HARVEST)
+		SendClientMessage(playerid, COLOR_WARNING, "[!] [Покупатель] Я тут это не приму");
+
+	else
+		SellAskAmount(playerid, true);
 }
 
 
@@ -168,22 +167,19 @@ static stock ClickVehicle(playerid)
 	}
 
 
-	foreach(new i: Player)
+	if(!BootTakeOver(playerid, vehicleid))
 	{
-		if(i == playerid)
-			continue;
-
-
-		if(g_id_vehicle_inventory[i] != vehicleid)
-			continue;
-
-
-		SendClientMessage(playerid, COLOR_WARNING, "[!] Один из игроков уже использует багажник транспорта");
 		InventoryForgetStorage(playerid, INV_LIST_VEHICLE);
-
 
 		return;
 	}
+
+
+	new const bool:locked = !BootIsOpenFor(playerid, vehicleid);
+
+	// an item chosen in the boot of another vehicle would be taken from this one, and stay there as well
+	if(locked || g_id_vehicle_inventory[playerid] != vehicleid)
+		InventoryForgetStorage(playerid, INV_LIST_VEHICLE);
 
 
 	g_id_vehicle_inventory[playerid] = vehicleid;
@@ -192,14 +188,14 @@ static stock ClickVehicle(playerid)
 		VehicleSetTarget(playerid, vehicleid);
 
 
-	VehicleInventoryShow(playerid, vehicleid, !BootIsOpenFor(playerid, vehicleid));
+	VehicleInventoryShow(playerid, vehicleid, locked);
 }
 
 
 // The house or the garage where the player stands, -1 - none
 static stock HouseFindInside(playerid)
 {
-	new const area = g_player_area_id[playerid];
+	new const area = AreaFindPlace(playerid);
 
 	if(area == -1)
 		return -1;
@@ -207,7 +203,7 @@ static stock HouseFindInside(playerid)
 
 	switch(g_area_type[area])
 	{
-		case AREA_TYPE_GARAGE_EXIT, AREA_TYPE_HOUSE_EXIT, AREA_TYPE_GARAGE_TO_HOUSE, AREA_TYPE_HOUSE, AREA_TYPE_HOUSE_GARAGE:
+		case AREA_TYPE_GARAGE_EXIT, AREA_TYPE_HOUSE_EXIT, AREA_TYPE_GARAGE_TO_HOUSE, AREA_TYPE_HOUSE, AREA_TYPE_HOUSE_GARAGE, AREA_TYPE_WASHROOM:
 			return g_area_id[area];
 	}
 
@@ -252,9 +248,12 @@ static stock ClickHouse(playerid)
 
 	new const bool:locked = (g_house_info[houseid][hi_lock] == 1);
 
-	if(locked)
+	// an item chosen in the storage of another house would be taken from this one, and stay there as well
+	if(locked || g_id_house[playerid] != houseid)
 		InventoryForgetStorage(playerid, INV_LIST_HOUSE);
-	else
+
+
+	if(!locked)
 		g_id_house[playerid] = houseid;
 
 
@@ -287,46 +286,68 @@ static stock ClickMenu(playerid)
 
 static stock ClickInfo(playerid)
 {
-	if(g_id_slot[playerid] != -1)
-	{
-		new
-			list = g_old_list[playerid],
-			cell = g_id_slot[playerid] - INV_TD_FIRST_SLOT;
+	new
+		amount,
+		item = InventoryGetChosen(playerid, amount);
 
-		ShowPlayerInventoryDialog(
-			playerid,
-			g_inventory_slot_object[playerid][list][isl_item][cell],
-			g_inventory_slot_object[playerid][list][isl_amount][cell],
-			true
-		);
-	}
-
-	else if(g_id_slot_left[playerid] == INV_TD_HANDS)
-		ShowPlayerInventoryDialog(playerid, g_left_inventory[playerid][li_item][1], g_left_inventory[playerid][li_amount][1], false);
-
+	if(item > 0)
+		ShowPlayerInventoryDialog(playerid, item, amount, g_id_slot[playerid] != -1);
 	else
 		SendClientMessage(playerid, COLOR_WARNING, "[!] Выберите предмет");
 }
 
 
+// See UseItemOnPlayer. Only a medic treats others, the rest use a first aid kit on themselves.
+static stock bool:ItemIsForPlayers(playerid, item)
+{
+	switch(item)
+	{
+		case ITEM_HANDCUFFS, ITEM_ROPE, ITEM_HANDCUFFS_KEY, ITEM_ROPE_KNIFE:
+			return true;
+
+		case ITEM_MEDIC_BAG:
+			return g_player_info[playerid][pi_member] == 7 || g_player_info[playerid][pi_member] == 8;
+	}
+
+	return false;
+}
+
+
+// Food and other things of the player are used on the player even if there is a target
 static stock ClickUse(playerid)
 {
 	if(IsPlayerInAnyVehicle(playerid))
-		return;
-
-
-	new target = g_target_player[playerid];
-
-	if(target != -1)
 	{
-		new string[90];
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Выйдите из транспорта, чтобы использовать предмет");
 
-		format(string, sizeof string, "Использовать этот предмет на игрока %s", g_player_info[target][pi_name]);
+		return;
+	}
+
+
+	new
+		target = g_target_player[playerid],
+		amount,
+		item = InventoryGetChosen(playerid, amount);
+
+	if(target != -1 && ItemIsForPlayers(playerid, item))
+	{
+		new
+			title[LEN_ITEM_TITLE],
+			string[80 + LEN_ITEM_TITLE];
+
+		ItemFormatTitle(item, amount, title, sizeof title);
+		format(string, sizeof string, "Использовать этот предмет на игрока %s?\n\n%s", g_player_info[target][pi_name], title);
 		DialogOpenPartner(playerid, target, Dialog:ItemUseOn, DIALOG_STYLE_MSGBOX, "Использование", string, "ОК", "Отмена");
 	}
 
-	else if(g_target_vehicle[playerid] != -1)
+	else if(g_target_vehicle[playerid] != -1 && ItemIsForVehicles(item))
 		UseItemOnVehicle(g_target_vehicle[playerid], playerid);
+
+	else if(ItemIsForVehicles(item))
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Чтобы использовать этот предмет, выделите автомобиль (ПКМ)");
+
+	else if(ItemIsForPlayers(playerid, item) && item != ITEM_MEDIC_BAG) // a medic can treat themselves too
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Чтобы использовать этот предмет, выделите игрока (ПКМ)");
 
 	else
 		UseItemOnMyself(playerid);
@@ -351,53 +372,89 @@ static stock ClickGive(playerid)
 	}
 
 
-	if(g_id_slot[playerid] == -1 && g_id_slot_left[playerid] != INV_TD_HANDS)
+	new
+		amount,
+		item = InventoryGetChosen(playerid, amount);
+
+	if(item <= 0)
+	{
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Чтобы передать предмет вам нужно выбрать его");
+
 		return;
+	}
 
 
 	if(!TargetIsNear(playerid, target))
+	{
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок слишком далеко");
+
 		return;
+	}
 
 
-	if(g_player_info[playerid][pi_cuffed] == 1)
+	if(g_player_info[playerid][pi_cuffed] == 1 || g_player_info[playerid][pi_rope] == 1)
+	{
+		SendClientMessage(playerid, COLOR_WARNING, "[!] У вас связаны руки");
+
 		return;
+	}
 
 
-	if(g_player_info[playerid][pi_rope] == 1)
-		return;
+	new
+		title[LEN_ITEM_TITLE],
+		string[80 + LEN_ITEM_TITLE];
 
-
-	new string[100];
-
-	format(string, sizeof string, "Вы хотите передать этот предмет игроку:\n- %s?", g_player_info[target][pi_name]);
+	ItemFormatTitle(item, amount, title, sizeof title);
+	format(string, sizeof string, "Вы хотите передать этот предмет игроку:\n- %s?\n\n%s", g_player_info[target][pi_name], title);
 	DialogOpenPartner(playerid, target, Dialog:ItemGive, DIALOG_STYLE_MSGBOX, "Передача", string, "Да", "Нет");
 }
 
 
 static stock ClickDrop(playerid)
 {
-	new item;
+	new
+		amount,
+		item = InventoryGetChosen(playerid, amount);
 
-	if(g_id_slot[playerid] != -1)
-		item = g_inventory_slot_object[playerid][g_old_list[playerid]][isl_item][g_id_slot[playerid] - INV_TD_FIRST_SLOT];
-
-	else if(g_id_slot_left[playerid] == INV_TD_HANDS)
-		item = g_left_inventory[playerid][li_item][1];
-
-
-	if(item > 0)
-		Dialog_Open(playerid, Dialog:ItemDrop, DIALOG_STYLE_MSGBOX, "Выбросить", "Вы хотите положить этот предмет на землю?", "Да", "Нет");
-	else
+	if(item <= 0)
+	{
 		SendClientMessage(playerid, COLOR_WARNING, "[!] Чтобы выбросить предмет вам нужно выбрать его");
+
+		return;
+	}
+
+
+	new
+		title[LEN_ITEM_TITLE],
+		string[60 + LEN_ITEM_TITLE];
+
+	ItemFormatTitle(item, amount, title, sizeof title);
+	format(string, sizeof string, "Вы хотите положить этот предмет на землю?\n\n%s", title);
+	Dialog_Open(playerid, Dialog:ItemDrop, DIALOG_STYLE_MSGBOX, "Выбросить", string, "Да", "Нет");
 }
 
 
 static stock ClickDelete(playerid)
 {
-	if(g_id_slot[playerid] != -1 || g_id_slot_left[playerid] == INV_TD_HANDS)
-		Dialog_Open(playerid, Dialog:ItemDestroy, DIALOG_STYLE_MSGBOX, "Уничтожить", "Вы хотите Уничтожить этот предмет?", "Да", "Нет");
-	else
+	new
+		amount,
+		item = InventoryGetChosen(playerid, amount);
+
+	if(item <= 0)
+	{
 		SendClientMessage(playerid, COLOR_WARNING, "[!] Чтобы уничтожить предмет вам нужно выбрать его");
+
+		return;
+	}
+
+
+	new
+		title[LEN_ITEM_TITLE],
+		string[60 + LEN_ITEM_TITLE];
+
+	ItemFormatTitle(item, amount, title, sizeof title);
+	format(string, sizeof string, "Уничтожить этот предмет? Вернуть его нельзя.\n\n%s", title);
+	Dialog_Open(playerid, Dialog:ItemDestroy, DIALOG_STYLE_MSGBOX, "Уничтожить", string, "Да", "Нет");
 }
 
 
@@ -466,7 +523,11 @@ static stock ClickDocuments(playerid)
 static stock ClickPhone(playerid)
 {
 	if(g_player_info[playerid][pi_phone_number] <= 0)
+	{
+		SendClientMessage(playerid, COLOR_WARNING, "[!] У вас нет телефона");
+
 		return;
+	}
 
 
 	new string[100];
@@ -494,7 +555,11 @@ static stock ClickMoney(playerid)
 
 
 	if(!TargetIsNear(playerid, target))
+	{
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок слишком далеко");
+
 		return;
+	}
 
 
 	if(g_player_info[playerid][pi_cuffed] == 1)
@@ -577,6 +642,8 @@ static stock ClickPocket(playerid, button)
 		case INV_TD_CLOCK:
 			if(g_player_info[playerid][pi_clock] > 0)
 				callcmd::time(playerid);
+			else
+				SendClientMessage(playerid, COLOR_WARNING, "[!] У вас нет часов");
 	}
 }
 
@@ -618,6 +685,14 @@ stock InventoryOnClick(playerid, PlayerText:playertextid)
 
 	while(id < MAX_INVENTORY_TD && g_gui_inventory[playerid][id] != playertextid)
 		id++;
+
+
+	switch(id)
+	{
+		case INV_TD_USE, INV_TD_GIVE, INV_TD_DROP, INV_TD_DELETE, INV_TD_SELL, INV_TD_BIG_SLOT, INV_TD_GPS..INV_TD_CLOCK, INV_TD_HANDS, INV_TD_AMMO, INV_TD_CRAFT_LEFT, INV_TD_CRAFT_RIGHT:
+			if(!StoreCheckChosen(playerid))
+				return 1;
+	}
 
 
 	switch(id)

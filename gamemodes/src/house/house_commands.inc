@@ -153,6 +153,10 @@ CMD:sellhouse(playerid, params[])
 	g_house_sell_id[targetid] = h;
 	g_house_sell_price[targetid] = price;
 
+	if(HouseHasItems(h))
+		SendClientMessage(playerid, COLOR_WARNING, "[!] На складе дома есть вещи: после продажи они достанутся покупателю");
+
+
 	format(text, sizeof text, "%s предложил(а) %s купить дом", g_player_info[playerid][pi_name], g_player_info[targetid][pi_name]);
 	SendNearbyMessage(30.0, playerid, text, COLOR_PURPLE);
 

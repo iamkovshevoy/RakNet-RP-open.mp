@@ -210,6 +210,8 @@ hook OnVehicleDeath(vehicleid, killerid)
 		VehicleEndRent(vehicleid);
 
 
+	VehicleCloseBootWindows(vehicleid);
+
 	for(new i = 0; i < INV_CELLS; i++)
 		g_vehicle_info[vehicleid][vi_items][i] = g_vehicle_info[vehicleid][vi_amounts][i] = 0;
 

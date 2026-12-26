@@ -23,7 +23,7 @@ static stock MinuteNeeds(playerid)
 	if(g_player_info[playerid][pi_drink] > 0)
 	{
 		if(--g_player_info[playerid][pi_drink] == 10)
-			SendClientMessage(playerid, -1, "[Потребность] Ваш пресонаж хочет пить");
+			SendClientMessage(playerid, -1, "[Потребность] Ваш персонаж хочет пить");
 	}
 	else
 		NeedHurt(playerid);
@@ -37,7 +37,7 @@ static stock MinuteNeeds(playerid)
 			NeedUpdateSkin(playerid);
 
 		else if(g_player_info[playerid][pi_hygiene] == 10)
-			SendClientMessage(playerid, -1, "[Потребность] Ваш персонаж становится грязным");
+			SendClientMessage(playerid, -1, "[Потребность] Ваш персонаж становится грязным. Примите ванну в доме (/hm), иначе надетая одежда пропадёт");
 	}
 }
 
@@ -67,6 +67,8 @@ static stock MinuteWithdrawal(playerid)
 
 static stock MinutePlayer(playerid)
 {
+	InventoryStoreSave(playerid);
+
 	if(g_mobile[playerid] != INVALID_PLAYER_ID && g_mobile[g_mobile[playerid]] == playerid) // only after the answer
 		MoneyGivePhone(playerid, -5);
 

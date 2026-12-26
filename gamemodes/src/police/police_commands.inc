@@ -334,6 +334,19 @@ CMD:search(playerid, params[])
 	}
 
 
+	for(new cell = CRAFT_LEFT; cell <= CRAFT_RESULT; cell++)
+	{
+		item = g_left_inventory[targetid][li_item][cell];
+
+		if(ItemIsDrug(item))
+			drugs = true;
+
+
+		if(ItemIsWeapon(item))
+			weapons = true;
+	}
+
+
 	new text[240];
 
 	format(text, sizeof text, "Найдено у %s:\n\n\

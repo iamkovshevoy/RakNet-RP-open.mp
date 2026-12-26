@@ -298,7 +298,7 @@ static enum E_VACANCY
 	vc_worker[LEN_VACANCY_NAME], // who the player is hired as
 	vc_level,
 	vc_job,
-	vc_guides[MAX_VACANCY_GUIDES], // the last one is shown to the player
+	vc_guides[MAX_VACANCY_GUIDES], // the parts of one guide, see InventoryGiveGuide
 	vc_tip[LEN_VACANCY_TIP]
 }
 
@@ -335,13 +335,7 @@ static stock JobHire(playerid, vacancy)
 
 	g_player_info[playerid][pi_job] = VACANCIES[vacancy][vc_job];
 
-	new count;
-
-	while(count < 2 && VACANCIES[vacancy][vc_guides][count] != 0)
-		GiveInventory(playerid, 1, VACANCIES[vacancy][vc_guides][count++]);
-
-
-	ShowMessageTd(playerid, "+", 1, VACANCIES[vacancy][vc_guides][count - 1], count);
+	InventoryGiveGuide(playerid, VACANCIES[vacancy][vc_guides][0], VACANCIES[vacancy][vc_guides][1] != 0 ? 2 : 1);
 
 
 	return 1;

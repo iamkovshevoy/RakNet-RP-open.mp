@@ -63,6 +63,20 @@ static stock HouseRead(id, row)
 }
 
 
+// The things in the storage stay there when the house is sold
+stock bool:HouseHasItems(houseid)
+{
+	for(new i = 0; i < INV_CELLS; i++)
+	{
+		if(g_house_info[houseid][hi_items][i] != 0)
+			return true;
+	}
+
+
+	return false;
+}
+
+
 // The daily tax: the class of the house, more for the second floor and the garage
 static stock HouseSetTax(id)
 {

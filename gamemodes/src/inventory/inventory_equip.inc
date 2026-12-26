@@ -52,23 +52,23 @@ static const CRAFTED_ITEMS[] =
 	ITEM_HEALTH, ITEM_ADRENALINE
 };
 
+const MAX_GUN_ROUNDS = 200;
+
 // The slot becomes chosen, the second click releases it.
-static stock EquipToggle(playerid, id, bool:filled, limit = INV_LIST_FACTION, released = BOX_BACKGROUND_COLOR)
+static stock EquipToggle(playerid, id, bool:filled, limit = INV_LIST_FACTION)
 {
-	if(g_id_slot_left[playerid] == -1 && filled)
+	if(g_id_slot_left[playerid] == id)
+		InventoryUnselectLeft(playerid);
+
+	else if(filled)
 	{
 		if(g_old_list_over[playerid] >= limit)
 			return;
 
 
+		InventoryUnselectLeft(playerid);
 		InventoryShowColour(playerid, id, PRESS_SLOT);
 		g_id_slot_left[playerid] = id;
-	}
-
-	else if(g_id_slot_left[playerid] == id)
-	{
-		InventoryShowColour(playerid, id, released);
-		g_id_slot_left[playerid] = -1;
 	}
 
 	else
@@ -238,8 +238,16 @@ stock EquipTakeOff(playerid, id)
 
 			else if(left == INV_TD_ARMOUR)
 			{
+				if(g_player_info[playerid][pi_armour] <= 0.0) // shot through while it was chosen
+				{
+					InventoryFreeSlot(playerid, left);
+					g_id_slot_left[playerid] = -1;
+
+					return;
+				}
+
 				item = ITEM_ARMOUR_VEST;
-				value = floatround(g_player_info[playerid][pi_armour], floatround_round);
+				value = max(floatround(g_player_info[playerid][pi_armour], floatround_round), 1); // 0% can not be put on or repaired
 				g_player_info[playerid][pi_armour] = 0.0;
 				SetPlayerArmourEx(playerid, 0.0);
 				g_left_inventory[playerid][li_item][0] = g_left_inventory[playerid][li_amount][0] = 0;
@@ -306,6 +314,14 @@ stock TuningOnClick(playerid, slot)
 	}
 
 
+	if(!VehicleIsWithinReach(playerid, vehicleid))
+	{
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Вы слишком далеко");
+
+		return;
+	}
+
+
 	if(g_id_slot[playerid] == -1)
 	{
 		EquipToggle(playerid, id, g_vehicle_info[vehicleid][vi_components][component] > 0 && (id != INV_TD_ARMOUR || !IsPlayerInAnyVehicle(playerid)));
@@ -319,18 +335,30 @@ stock TuningOnClick(playerid, slot)
 		value;
 
 	if(IsPlayerInAnyVehicle(playerid))
+	{
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Выйдите из транспорта, чтобы установить деталь");
+
 		return;
+	}
 
 
 	if(!(38 <= item <= 176))
+	{
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Этот предмет не деталь для транспорта");
+
 		return;
+	}
 
 
 	new CARMODTYPE:type = GetVehicleComponentType(ITEM_INFO[item][ii_objectid]);
 
 	// the bullbars have types that the vehicle does not keep
 	if(type < CARMODTYPE_FRONT_BULLBAR && g_vehicle_info[vehicleid][vi_components][_:type] != 0)
+	{
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Сначала снимите такую же деталь с транспорта");
+
 		return;
+	}
 
 
 	if(type != TUNING_SLOTS[slot][ts_type])
@@ -342,13 +370,18 @@ stock TuningOnClick(playerid, slot)
 
 
 	if(!IsVehicleUpgradeCompatible(g_vehicle_info[vehicleid][vi_model], ITEM_INFO[item][ii_objectid]))
+	{
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Эта деталь не подходит к этому транспорту");
+
 		return;
+	}
 
 
 	ApplyAnimationEx(playerid, "COP_AMBIENT", "Copbrowse_shake", 4.1, 0, 0, 0, 0, 0, 1);
 	PlayerPlaySound(playerid, 32000, 0.0, 0.0, 0.0);
 	EquipTakeChosen(playerid, item, value);
 	g_vehicle_info[vehicleid][vi_components][component] = item;
+	g_player_temp[playerid][pt_store_changed] = true; // a part from the inventory changes the vehicle too
 	AddVehicleComponent(vehicleid, ITEM_INFO[item][ii_objectid]);
 	InventoryShowItem(playerid, id, item);
 	g_id_slot_left[playerid] = -1;
@@ -407,12 +440,24 @@ stock ArmourOnClick(playerid)
 
 
 	if(g_old_list[playerid] != INV_LIST_PLAYER)
+	{
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Сначала перенесите предмет в инвентарь");
+
 		return;
+	}
 
 
 	if(g_player_info[playerid][pi_armour] != 0.0)
 	{
 		SendClientMessage(playerid, COLOR_WARNING, "[!] Бронежилет ещё на вас");
+
+		return;
+	}
+
+
+	if(InventoryGetAmount(playerid, INV_LIST_PLAYER, g_id_slot[playerid] - INV_TD_FIRST_SLOT) <= 0)
+	{
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Этот бронежилет разбит, надеть его нельзя");
 
 		return;
 	}
@@ -461,11 +506,19 @@ stock HandsOnClick(playerid)
 
 
 	if(g_old_list[playerid] != INV_LIST_PLAYER)
+	{
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Сначала перенесите предмет в инвентарь");
+
 		return;
+	}
 
 
 	if(g_left_inventory[playerid][li_item][1] > 0)
+	{
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Сначала освободите руки");
+
 		return;
+	}
 
 
 	if(!(0 <= kind <= 4))
@@ -486,9 +539,8 @@ stock HandsOnClick(playerid)
 	HandsAttach(playerid, item);
 	InventoryShowItem(playerid, INV_TD_HANDS, item);
 
-	if(item == 538)
+	if(HandsGiveCamera(playerid, item))
 	{
-		GivePlayerWeapon(playerid, WEAPON_CAMERA, 10);
 		SetPlayerChatBubble(playerid, "Зарядил(а) фотокамеру", COLOR_PURPLE, RADIUS_TAG, 10000);
 		ApplyAnimationEx(playerid, "INT_HOUSE", "wash_up", 4.1, 0, 0, 0, 0, 0, 1);
 		PlayerPlaySound(playerid, 31807, 0.0, 0.0, 0.0);
@@ -519,7 +571,7 @@ stock AmmoOnClick(playerid)
 
 	if(g_id_slot[playerid] == -1)
 	{
-		EquipToggle(playerid, INV_TD_AMMO, ITEM_INFO[weapon][ii_hands_gun] == 2, INV_LIST_SHOP, COLOR_WARNING);
+		EquipToggle(playerid, INV_TD_AMMO, ITEM_INFO[weapon][ii_hands_gun] == 2, INV_LIST_SHOP);
 
 		return;
 	}
@@ -538,7 +590,11 @@ stock AmmoOnClick(playerid)
 
 
 	if(g_old_list[playerid] != INV_LIST_PLAYER)
+	{
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Сначала перенесите предмет в инвентарь");
+
 		return;
+	}
 
 
 	if(ITEM_INFO[ammo][ii_hands_gun] != 3)
@@ -557,16 +613,20 @@ stock AmmoOnClick(playerid)
 	}
 
 
-	if(g_left_inventory[playerid][li_amount][1] > 200)
+	if(g_inventory_slot_object[playerid][INV_LIST_PLAYER][isl_amount][g_id_slot[playerid] - INV_TD_FIRST_SLOT] > MAX_GUN_ROUNDS)
 	{
-		SendClientMessage(playerid, COLOR_WARNING, "[!] Максимальное вместимость 200 патронов в оружие, разделите патроны");
+		SendClientMessage(playerid, COLOR_WARNING, "[!] В оружие помещается не больше %i патронов, разделите их", MAX_GUN_ROUNDS);
 
 		return;
 	}
 
 
 	if(ITEM_INFO[weapon][ii_hands_gun] != 4)
+	{
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Оружие уже заряжено");
+
 		return;
+	}
 
 
 	RemovePlayerAttachedObjectEx(playerid, HANDS_COORDS[weapon][hn_slot]);
@@ -699,6 +759,28 @@ static const RECIPES[][E_RECIPE] =
 	{ITEM_GUN_GRIP, 1, ITEM_GUN_PARTS_M4, 10, ITEM_MK, 10}
 };
 
+// The craft slots are not saved: what is left there goes back to the inventory, or on the ground if it is full
+stock CraftReturnItems(playerid)
+{
+	for(new cell = CRAFT_LEFT; cell <= CRAFT_RESULT; cell++)
+	{
+		new const
+			item = g_left_inventory[playerid][li_item][cell],
+			amount = g_left_inventory[playerid][li_amount][cell];
+
+		if(item == 0)
+			continue;
+
+
+		if(!InventoryGiveToPile(playerid, amount, item) && g_ground_item_count < MAX_GROUND_ITEMS)
+			GroundItemDrop(playerid, item, amount);
+
+
+		g_left_inventory[playerid][li_item][cell] = g_left_inventory[playerid][li_amount][cell] = 0;
+	}
+}
+
+
 static stock bool:CraftHasPart(playerid, cell, item, count)
 {
 	return g_left_inventory[playerid][li_item][cell] == item && g_left_inventory[playerid][li_amount][cell] >= count;
@@ -725,16 +807,53 @@ static stock bool:CraftTryRecipe(playerid, recipe, first, second)
 }
 
 
-// The states of both parts are added up, not more than 100
+// The states of both parts are added up to 100, the rest stays in the first one
 static stock CraftJoin(playerid, result)
 {
+	new const sum = g_left_inventory[playerid][li_amount][CRAFT_LEFT] + g_left_inventory[playerid][li_amount][CRAFT_RIGHT];
+
 	g_left_inventory[playerid][li_item][CRAFT_RESULT] = result;
-	g_left_inventory[playerid][li_amount][CRAFT_RESULT] = min(
-		g_left_inventory[playerid][li_amount][CRAFT_LEFT] + g_left_inventory[playerid][li_amount][CRAFT_RIGHT],
-		100
-	);
-	g_left_inventory[playerid][li_item][CRAFT_LEFT] = g_left_inventory[playerid][li_amount][CRAFT_LEFT] = 0;
+	g_left_inventory[playerid][li_amount][CRAFT_RESULT] = min(sum, 100);
+	g_left_inventory[playerid][li_amount][CRAFT_LEFT] = max(sum - 100, 0);
 	g_left_inventory[playerid][li_item][CRAFT_RIGHT] = g_left_inventory[playerid][li_amount][CRAFT_RIGHT] = 0;
+}
+
+
+// One plate for one per cent, the plates that are not needed stay
+static stock CraftRepairVest(playerid)
+{
+	new const
+		vest = (g_left_inventory[playerid][li_item][CRAFT_LEFT] == ITEM_ARMOUR_VEST) ? CRAFT_LEFT : CRAFT_RIGHT,
+		plates = (vest == CRAFT_LEFT) ? CRAFT_RIGHT : CRAFT_LEFT;
+	new const used = min(g_left_inventory[playerid][li_amount][plates], 100 - g_left_inventory[playerid][li_amount][vest]);
+
+	g_left_inventory[playerid][li_item][CRAFT_RESULT] = ITEM_ARMOUR_VEST;
+	g_left_inventory[playerid][li_amount][CRAFT_RESULT] = g_left_inventory[playerid][li_amount][vest] + used;
+	g_left_inventory[playerid][li_item][vest] = g_left_inventory[playerid][li_amount][vest] = 0;
+	g_left_inventory[playerid][li_amount][plates] -= used;
+}
+
+
+static stock bool:CraftHasWholeVest(playerid)
+{
+	return CraftHasPart(playerid, CRAFT_LEFT, ITEM_ARMOUR_VEST, 100) || CraftHasPart(playerid, CRAFT_RIGHT, ITEM_ARMOUR_VEST, 100);
+}
+
+
+// Two of the same clothes and one of them needs no repair, a gift can have even more than 100
+static stock bool:CraftHasWholeClothes(playerid)
+{
+	new const item = g_left_inventory[playerid][li_item][CRAFT_LEFT];
+
+	if(item != g_left_inventory[playerid][li_item][CRAFT_RIGHT])
+		return false;
+
+
+	if(GetItemSkin(item) == -1)
+		return false;
+
+
+	return CraftHasPart(playerid, CRAFT_LEFT, item, 100) || CraftHasPart(playerid, CRAFT_RIGHT, item, 100);
 }
 
 
@@ -743,7 +862,7 @@ static stock bool:CraftTryJoin(playerid)
 	if((CraftHasPart(playerid, CRAFT_LEFT, ITEM_ARMOUR_PLATES, 1) && CraftHasPart(playerid, CRAFT_RIGHT, ITEM_ARMOUR_VEST, 1))
 	|| (CraftHasPart(playerid, CRAFT_LEFT, ITEM_ARMOUR_VEST, 1) && CraftHasPart(playerid, CRAFT_RIGHT, ITEM_ARMOUR_PLATES, 1)))
 	{
-		CraftJoin(playerid, ITEM_ARMOUR_VEST);
+		CraftRepairVest(playerid);
 
 		return true;
 	}
@@ -775,6 +894,22 @@ static stock bool:CraftTryJoin(playerid)
 
 static stock CraftMake(playerid)
 {
+	if(CraftHasWholeVest(playerid))
+	{
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Бронежилет целый, чинить его не нужно");
+
+		return;
+	}
+
+
+	if(CraftHasWholeClothes(playerid))
+	{
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Эта одежда целая, чинить её не нужно");
+
+		return;
+	}
+
+
 	new bool:made = CraftTryJoin(playerid);
 
 	for(new i = 0; i < sizeof RECIPES && !made; i++)

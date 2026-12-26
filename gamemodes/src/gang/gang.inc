@@ -267,6 +267,8 @@ stock GangTakeArmyMaterial(playerid)
 
 	if(GiveHandsEx(playerid, 1, item))
 		ShowMessageTd(playerid, "+", 1, item, 1);
+	else
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Инвентарь переполнен");
 
 
 	return 1;

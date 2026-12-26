@@ -98,6 +98,37 @@ stock InventorySaveVehicle(vehicleid)
 }
 
 
+static stock InventorySaveParts(vehicleid)
+{
+	new
+		query[600], // 14 parts by 35 characters at most
+		pair[36]; // , `Car_Component13` = '-2147483648'
+
+	query = "UPDATE `"TBL_VEHICLES_PLAYER"` SET ";
+
+	for(new i = 0; i < VEHICLE_COMPONENTS; i++)
+	{
+		format(pair, sizeof pair, "%s`Car_Component%i` = '%i'", i > 0 ? ", " : "", i, g_vehicle_info[vehicleid][vi_components][i]);
+		strcat(query, pair);
+	}
+
+	format(query, sizeof query, "%s WHERE `ID` = '%i'", query, g_vehicle_info[vehicleid][vi_id]);
+	mysql_tquery(g_sql, query, "", "");
+}
+
+
+// The boot and the parts: they are moved from one to the other. The vehicle stays on the map
+stock InventorySaveBoot(vehicleid)
+{
+	if(g_vehicle_info[vehicleid][vi_base_type] != 3)
+		return;
+
+
+	InventorySaveParts(vehicleid);
+	StorageSave(TBL_VEHICLES_PLAYER, "ID", g_vehicle_info[vehicleid][vi_id], "C", g_vehicle_info[vehicleid][vi_items], g_vehicle_info[vehicleid][vi_amounts]);
+}
+
+
 stock InventorySaveHouse(houseid)
 {
 	StorageSave(TBL_HOUSE, "ID", g_house_info[houseid][hi_id], "H", g_house_info[houseid][hi_items], g_house_info[houseid][hi_amounts]);
@@ -111,4 +142,58 @@ stock InventorySaveFaction(factionid)
 	StorageSave(TBL_FRAC_INFO, "fId", g_faction_info[factionid][fi_id], "F", g_faction_info[factionid][fi_items], g_faction_info[factionid][fi_amounts]);
 
 	return 1;
+}
+
+
+// The cells, the hands and what is worn. A store is saved together with them: if the server crashes, an item is only in one place.
+stock InventorySaveCarried(playerid)
+{
+	g_player_temp[playerid][pt_items_changed] = false;
+
+	new query[220];
+
+	format(
+		query,
+		sizeof query,
+		"UPDATE `"TBL_MEMBERS"` SET `Pistol` = '%i', `PistolAmmo` = '%i', `Bronga` = '%.1f', `Char` = '%i', `Char_Valve` = '%i' WHERE `member_id` = '%i'",
+		g_left_inventory[playerid][li_item][1],
+		g_left_inventory[playerid][li_amount][1],
+		g_player_info[playerid][pi_armour],
+		g_player_info[playerid][pi_skin],
+		g_player_info[playerid][pi_skin_wear],
+		g_player_info[playerid][pi_id]
+	);
+	mysql_tquery(g_sql, query, "", "");
+	InventorySavePlayer(playerid);
+}
+
+
+// Called before the player leaves the store, while its number is still known, and every minute.
+// The money is saved at once, so without this a crash of the server would give the sold things back.
+stock InventoryStoreSave(playerid)
+{
+	if(!g_player_temp[playerid][pt_store_changed])
+	{
+		if(g_player_temp[playerid][pt_items_changed])
+			InventorySaveCarried(playerid);
+
+		return;
+	}
+
+
+	g_player_temp[playerid][pt_store_changed] = false;
+
+	if(g_id_vehicle_inventory[playerid] != -1)
+		InventorySaveBoot(g_id_vehicle_inventory[playerid]);
+
+
+	if(g_id_house[playerid] != -1)
+		InventorySaveHouse(g_id_house[playerid]);
+
+
+	if(g_id_faction[playerid] != -1)
+		InventorySaveFaction(g_id_faction[playerid]);
+
+
+	InventorySaveCarried(playerid);
 }

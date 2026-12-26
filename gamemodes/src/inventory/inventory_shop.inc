@@ -5,18 +5,29 @@
 
 // Shops in the inventory window: the BUY button, the pages of goods and the offers for what was clicked.
 
-const LEN_SHOP_OFFER = 150;
+const LEN_SHOP_OFFER = 180;
+
+
+static stock ShopNameTab(playerid, button, const name[])
+{
+	PlayerTextDrawSetString(playerid, g_gui_inventory[playerid][button], "%s", name);
+
+	if(name[0] == '_')
+		PlayerTextDrawHide(playerid, g_gui_inventory[playerid][button]);
+	else
+		PlayerTextDrawShow(playerid, g_gui_inventory[playerid][button]);
+}
 
 
 // The names of the six tabs of a shop, "_" hides a tab.
 stock ShopNameTabs(playerid, const use[] = "_", const give[] = "_", const drop[] = "_", const info[] = "_", const park[] = "_", const remove[] = "_")
 {
-	PlayerTextDrawSetString(playerid, g_gui_inventory[playerid][INV_TD_USE], "%s", use);
-	PlayerTextDrawSetString(playerid, g_gui_inventory[playerid][INV_TD_GIVE], "%s", give);
-	PlayerTextDrawSetString(playerid, g_gui_inventory[playerid][INV_TD_DROP], "%s", drop);
-	PlayerTextDrawSetString(playerid, g_gui_inventory[playerid][INV_TD_INFO], "%s", info);
-	PlayerTextDrawSetString(playerid, g_gui_inventory[playerid][INV_TD_PARK], "%s", park);
-	PlayerTextDrawSetString(playerid, g_gui_inventory[playerid][INV_TD_DELETE], "%s", remove);
+	ShopNameTab(playerid, INV_TD_USE, use);
+	ShopNameTab(playerid, INV_TD_GIVE, give);
+	ShopNameTab(playerid, INV_TD_DROP, drop);
+	ShopNameTab(playerid, INV_TD_INFO, info);
+	ShopNameTab(playerid, INV_TD_PARK, park);
+	ShopNameTab(playerid, INV_TD_DELETE, remove);
 }
 
 
@@ -78,6 +89,13 @@ static stock ShopShowSkins(playerid, const goods[], count)
 }
 
 
+static stock ShopOpenPage(playerid, list)
+{
+	InventoryOpenPage(playerid, list, INV_TD_BUY);
+	InventoryShowPlayerLook(playerid);
+}
+
+
 // Clothes for the sex of the player
 static stock ShopOpenClothes(playerid, shop)
 {
@@ -85,7 +103,7 @@ static stock ShopOpenClothes(playerid, shop)
 		return;
 
 
-	InventoryOpenPage(playerid, INV_LIST_GOODS, INV_TD_BUY);
+	ShopOpenPage(playerid, INV_LIST_GOODS);
 	ShopNameTabs(playerid);
 
 	for(new i = 0; i < INV_CELLS; i++)
@@ -125,11 +143,15 @@ static stock ShopShowColours(playerid, item = 0)
 static stock ShopOpenBusiness(playerid, business)
 {
 	if(g_business_info[business][bi_owned] <= -1)
+	{
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Магазин не работает: у него нет владельца");
+
 		return;
+	}
 
 
 	g_id_biz[playerid] = business;
-	InventoryOpenPage(playerid, INV_LIST_SHOP, INV_TD_BUY);
+	ShopOpenPage(playerid, INV_LIST_SHOP);
 	ShopNameTabs(playerid);
 
 	new markup = g_business_info[business][bi_price_prod];
@@ -175,34 +197,34 @@ stock ShopOnBuyButton(playerid)
 	}
 
 
-	new os = g_player_area_id[playerid];
+	new os = AreaFindPlace(playerid);
 
 	switch(os == -1 ? 0 : g_area_type[os])
 	{
 		case AREA_TYPE_SHOP_GUNS:
 		{
-			InventoryOpenPage(playerid, INV_LIST_GOODS, INV_TD_BUY);
+			ShopOpenPage(playerid, INV_LIST_GOODS);
 			ShopNameTabs(playerid, "OTHER", "PISTOLS", "MP5", "SHOTGUN", "MACHINE", "ARMOUR");
 			ShopShowGoods(playerid, GUN_MAG_HANDS, sizeof GUN_MAG_HANDS);
 		}
 
 		case AREA_TYPE_DRUG_DEN:
 		{
-			InventoryOpenPage(playerid, INV_LIST_GOODS, INV_TD_BUY);
+			ShopOpenPage(playerid, INV_LIST_GOODS);
 			ShopNameTabs(playerid);
 			ShopShowGoods(playerid, DRUG_DEN, sizeof DRUG_DEN);
 		}
 
 		case AREA_TYPE_SHOP_CASINO:
 		{
-			InventoryOpenPage(playerid, INV_LIST_SHOP, INV_TD_BUY);
+			ShopOpenPage(playerid, INV_LIST_SHOP);
 			ShopNameTabs(playerid);
 			ShopShowItems(playerid, BUY_CASINO, sizeof BUY_CASINO, 50);
 		}
 
 		case AREA_TYPE_STATE_WAREHOUSE, AREA_TYPE_GANG_WAREHOUSE: // the state warehouse
 		{
-			InventoryOpenPage(playerid, INV_LIST_GOODS, INV_TD_BUY);
+			ShopOpenPage(playerid, INV_LIST_GOODS);
 			ShopNameTabs(playerid, "SKINS", "ITEMS");
 			ShopShowGoods(playerid, STATE_WAREHOUSE, sizeof STATE_WAREHOUSE);
 		}
@@ -475,7 +497,7 @@ static stock ShopOpenFaction(playerid, button, area_type)
 // The buttons USE, GIVE, DROP, INFO, PARK and DELETE while the window shows goods.
 stock ShopOnTab(playerid, button)
 {
-	new os = g_player_area_id[playerid];
+	new os = AreaFindPlace(playerid);
 
 	if(os == -1)
 		return;
@@ -495,11 +517,13 @@ stock ShopOnTab(playerid, button)
 		// these shops have only one page
 		case AREA_TYPE_SHOP_BINCO, AREA_TYPE_SHOP_VICTIM, AREA_TYPE_DRUG_DEN, AREA_TYPE_SHOP_UNDERGROUND,
 			AREA_TYPE_SHOP_DS, AREA_TYPE_AIRPORT_LS_SMALL, AREA_TYPE_AIRPORT_SF_SMALL, AREA_TYPE_AIRPORT_LV_SMALL,
+			AREA_TYPE_AIRPORT_LS_BIG, AREA_TYPE_AIRPORT_SF_BIG, AREA_TYPE_AIRPORT_LV_BIG,
 			AREA_TYPE_AIRPORT_LS_HELI, AREA_TYPE_AIRPORT_SF_HELI, AREA_TYPE_AIRPORT_LV_HELI:
 			return;
 
 		default:
-			ShopOpenTuning(playerid, button);
+			if(DealerGet(playerid) != -1)
+				ShopOpenTuning(playerid, button);
 	}
 }
 
@@ -539,12 +563,22 @@ static stock ShopOfferTuning(playerid, cell)
 }
 
 
-static stock ShopFormatOffer(playerid, cell, message[], size = sizeof message)
-{
-	new list = g_id_list[playerid];
+// For single things the amount is their condition, it is not shown as a number of pieces
+stock ShopShowsAmount(item, amount) return ITEM_INFO[item][ii_type] == 0 && amount > 1;
 
-	format(message, size, "Вы уверены, что хотите купить '%s'?\n\nЦена: %i$",
-		ITEM_NAMES[g_inventory_slot_object[playerid][list][isl_item][cell]][in_name], g_inventory_slot_object[playerid][list][isl_amount][cell]);
+
+static stock ShopFormatOffer(playerid, cell, amount, message[], size = sizeof message)
+{
+	new
+		list = g_id_list[playerid],
+		number[24];
+	new item = g_inventory_slot_object[playerid][list][isl_item][cell];
+
+	if(ShopShowsAmount(item, amount))
+		format(number, sizeof number, "Количество: %i\n", amount);
+
+
+	format(message, size, "Вы уверены, что хотите купить '%s'?\n\n%sЦена: %i$", ITEM_NAMES[item][in_name], number, g_inventory_slot_object[playerid][list][isl_amount][cell]);
 }
 
 
@@ -623,7 +657,7 @@ stock ShopOnShopSlot(playerid, cell)
 {
 	InventoryUnselectLeft(playerid);
 
-	new os = g_player_area_id[playerid];
+	new os = AreaFindPlace(playerid);
 
 	if(os == -1)
 		return;
@@ -636,7 +670,12 @@ stock ShopOnShopSlot(playerid, cell)
 	new message[LEN_SHOP_OFFER];
 
 	g_dialog_slot[playerid] = cell;
-	ShopFormatOffer(playerid, cell, message);
+	ShopFormatOffer(
+		playerid,
+		cell,
+		g_area_type[os] == AREA_TYPE_SHOP_CASINO ? 1 : BusinessGetAmount(g_inventory_slot_object[playerid][INV_LIST_SHOP][isl_item][cell]),
+		message
+	);
 
 	if(g_area_type[os] == AREA_TYPE_SHOP_CASINO)
 		Dialog_Open(playerid, Dialog:ShopBuyOther, DIALOG_STYLE_MSGBOX, "Покупка", message, "Да", "Нет");
@@ -673,7 +712,7 @@ stock ShopOnGoodsSlot(playerid, cell)
 	}
 
 
-	new os = g_player_area_id[playerid];
+	new os = AreaFindPlace(playerid);
 
 	switch(os == -1 ? 0 : g_area_type[os])
 	{
@@ -689,7 +728,7 @@ stock ShopOnGoodsSlot(playerid, cell)
 			new message[LEN_SHOP_OFFER];
 
 			g_dialog_slot[playerid] = cell;
-			ShopFormatOffer(playerid, cell, message);
+			ShopFormatOffer(playerid, cell, GoodsGetAmount(item), message);
 			Dialog_Open(playerid, Dialog:ShopBuyItem, DIALOG_STYLE_MSGBOX, "Покупка", message, "Да", "Нет");
 		}
 	}

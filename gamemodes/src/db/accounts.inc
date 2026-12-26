@@ -366,6 +366,9 @@ static stock AccountGiveDailyGift(playerid)
 
 	g_player_info[playerid][pi_last_login_on_server] = g_unix + 86400;
 	g_player_info[playerid][pi_login_level] = level;
+	InventorySavePlayer(playerid); // together with the date, or the gift is given again after a crash
+	AccountUpdateInt(playerid, "last_login_on_server", g_player_info[playerid][pi_last_login_on_server]);
+	AccountUpdateInt(playerid, "login_lvl", level);
 	SendClientMessage(playerid, COLOR_NOTICE, "- [%i/7] - «аходи каждый день и получай новые подарки!", level);
 
 	if(gift != 0)
@@ -414,6 +417,10 @@ public OnAccountLoaded(player_account_id, playerid, SessionToken:session)
 
 
 	AccountGiveDailyGift(playerid);
+
+	if(g_player_info[playerid][pi_last_login_on_server] <= g_unix) // there was no room for the gift
+		return 1;
+
 
 	new gift_date[LEN_DATE];
 

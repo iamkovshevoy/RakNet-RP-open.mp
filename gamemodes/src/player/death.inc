@@ -53,6 +53,7 @@ hook OnPlayerDeath(playerid, killerid, WEAPON:reason)
 
 	g_airbreak_wait[playerid] = g_unix + 10;
 	Dialog_Hide(playerid);
+	InterruptActions(playerid);
 	GroundItemDropHands(playerid, 1);
 
 	if(g_player_info[playerid][pi_registered] == 0 && g_change_skin_reg[playerid] == 1)

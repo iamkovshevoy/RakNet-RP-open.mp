@@ -226,6 +226,10 @@ static stock HouseAskSell(playerid)
 	if(g_player_info[playerid][pi_house] == -1)
 		return SendClientMessage(playerid, COLOR_WARNING, "[!] ” вас нет дома");
 
+	if(HouseHasItems(g_player_info[playerid][pi_house]))
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Ќа складе дома есть вещи: заберите их до продажи, они останутс€ в доме");
+
+
 	return Dialog_Open(
 		playerid,
 		Dialog:HouseSell,

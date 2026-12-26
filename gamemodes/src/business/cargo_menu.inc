@@ -13,6 +13,7 @@ const WOOD_LOAD_PRICE = 2; // цена 1 кг для дальнобойщика на лесопилке
 const ORE_LOAD_PRICE = 2; // цена 1 кг для дальнобойщика на шахте
 
 static g_objects_text[MAX_STOCK_SIGNS];
+static g_load_price[MAX_PLAYERS]; // of one piece, as the menu shows it
 
 static Text3D:g_metal_label;
 
@@ -202,6 +203,7 @@ static stock ShowMinMenuBuy(playerid, shop_item, price, value, listid)
 
 stock HidePlayerBuy(playerid, bool:cancel_select = true)
 {
+	InventoryStoreSave(playerid);
 	PlayerTextDrawSetString(playerid, g_gui_loadmenu[playerid][CARGO_TD_PRICE], "amount: 0~n~price: 0$");
 
 	for(new i = 0; i < sizeof g_gui_loadmenu[]; i++)
@@ -290,7 +292,7 @@ stock CargoOpen(playerid)
 		}
 
 
-		if(player_state == PLAYER_STATE_DRIVER && CargoIsTrunkBusy(playerid, vehicleid))
+		if(player_state == PLAYER_STATE_DRIVER && !BootTakeOver(playerid, vehicleid))
 			return 1;
 
 
@@ -303,7 +305,7 @@ stock CargoOpen(playerid)
 
 	if(CARGO_PLACES[place][cp_load_item] != 0)
 	{
-		if(CargoIsTrucker(playerid, vehicleid) && !CargoIsTrunkBusy(playerid, vehicleid))
+		if(CargoIsTrucker(playerid, vehicleid) && BootTakeOver(playerid, vehicleid))
 			ShowMinMenuBuy(playerid, CARGO_PLACES[place][cp_load_item], 0, 0, CARGO_LIST_LOAD);
 
 		return 1;
@@ -318,7 +320,7 @@ stock CargoOpen(playerid)
 		return 0;
 
 
-	if(!CargoIsTrunkBusy(playerid, vehicleid))
+	if(BootTakeOver(playerid, vehicleid))
 		CargoOpenUnload(playerid, place, vehicleid);
 
 
@@ -412,7 +414,7 @@ stock CargoOnClick(playerid, PlayerText:playertextid)
 				return 1;
 
 
-			if(!CargoIsTrunkBusy(playerid, vehicleid))
+			if(BootTakeOver(playerid, vehicleid))
 				CargoOpenUnload(playerid, place, vehicleid);
 		}
 
@@ -453,19 +455,21 @@ static stock CargoIsTrucker(playerid, vehicleid)
 }
 
 
-static stock CargoIsTrunkBusy(playerid, vehicleid)
+// The menu could be opened at another place, so this is checked at every step
+static stock bool:CargoCanLoad(playerid, place)
 {
-	foreach(new i: Player)
-	{
-		if(i != playerid && g_id_vehicle_inventory[i] == vehicleid)
-		{
-			SendClientMessage(playerid, COLOR_WARNING, "[!] Один из игроков уже использует багажник транспорта");
+	if(CARGO_PLACES[place][cp_area_type] == AREA_TYPE_GAS_STATION)
+		return true;
 
-			return 1;
-		}
-	}
 
-	return 0;
+	if(CargoIsTrucker(playerid, GetPlayerVehicleID(playerid)))
+		return true;
+
+
+	SendClientMessage(playerid, COLOR_WARNING, "[!] Грузить товар может только дальнобойщик на рабочем транспорте");
+
+
+	return false;
 }
 
 
@@ -486,6 +490,10 @@ static stock CargoGetLoadItem(playerid, place)
 
 static stock CargoGetLoadPrice(playerid, place)
 {
+	if(CargoGetLoadItem(playerid, place) == ITEM_TOOLS) // not fuel, so not at the price of a litre
+		return ITEM_INFO[ITEM_TOOLS][ii_buy_price];
+
+
 	if(CARGO_PLACES[place][cp_area_type] == AREA_TYPE_GAS_STATION)
 		return g_gas_station_info[g_area_id[g_player_area_id[playerid]]][gs_fuel_price];
 
@@ -511,11 +519,27 @@ static stock CargoGetUnloadPrice(playerid, place, item)
 static stock CargoSetValue(playerid, value, price)
 {
 	g_load_value[playerid] = value;
+	g_load_price[playerid] = price;
 
 	new price_text[50];
 
 	format(price_text, sizeof price_text, "amount: %i~n~price: %i$", value, value * price);
 	PlayerTextDrawSetString(playerid, g_gui_loadmenu[playerid][CARGO_TD_PRICE], "%s", price_text);
+}
+
+
+// The owner may change the price while the menu is open: then the player sees the new one and decides again
+static stock bool:CargoPriceIsShown(playerid, price)
+{
+	if(g_load_price[playerid] == price)
+		return true;
+
+
+	CargoSetValue(playerid, g_load_value[playerid], price);
+	SendClientMessage(playerid, COLOR_WARNING, "[!] Цена изменилась, проверьте сумму и нажмите ещё раз");
+
+
+	return false;
 }
 
 
@@ -620,6 +644,10 @@ static stock CargoOpenLoad(playerid, place)
 		return;
 
 
+	if(!CargoCanLoad(playerid, place))
+		return;
+
+
 	g_load_list[playerid] = CARGO_LIST_LOAD;
 	g_load_index[playerid] = 0;
 	CargoSetValue(playerid, 0, 0);
@@ -680,6 +708,10 @@ static stock CargoLoad(playerid, place)
 		return 1;
 
 
+	if(!CargoCanLoad(playerid, place))
+		return 1;
+
+
 	if(g_player_info[playerid][pi_cash] < cost)
 		return SendClientMessage(playerid, COLOR_WARNING, "[!] У вас не достаточно денег");
 
@@ -719,11 +751,15 @@ static stock CargoBuyAtGasStation(playerid, place)
 		id = g_area_id[g_player_area_id[playerid]],
 		value = g_load_value[playerid],
 		item = CargoGetLoadItem(playerid, place),
-		cost = value * g_gas_station_info[id][gs_fuel_price];
-	new bool:uses_fuel = (item != 504);
+		cost = value * CargoGetLoadPrice(playerid, place);
+	new bool:uses_fuel = (item != ITEM_TOOLS);
 
 	if(g_gas_station_info[id][gs_owned] == -1)
 		return SendClientMessage(playerid, COLOR_WARNING, "[!] Автозаправка не работает");
+
+
+	if(!CargoPriceIsShown(playerid, CargoGetLoadPrice(playerid, place)))
+		return 1;
 
 
 	if(g_player_info[playerid][pi_cash] < cost)
@@ -756,7 +792,7 @@ static stock CargoBuyAtGasStation(playerid, place)
 	else
 	{
 		if(!GiveInventory(playerid, value, item))
-			return 1;
+			return SendClientMessage(playerid, COLOR_WARNING, "[!] Инвентарь переполнен");
 
 
 		ShowMessageTd(playerid, "+", 1, item, value);
@@ -809,6 +845,10 @@ static stock CargoUnload(playerid, place)
 		return 1;
 
 
+	if(!CargoPriceIsShown(playerid, CargoGetUnloadPrice(playerid, place, item)))
+		return 1;
+
+
 	new cost = value * CargoGetUnloadPrice(playerid, place, item);
 
 	switch(CARGO_PLACES[place][cp_area_type])
@@ -855,6 +895,7 @@ static stock CargoUnload(playerid, place)
 
 
 	MoneyGiveCash(playerid, cost);
+	InventorySaveBoot(vehicleid); // the money is saved at once too
 
 	if(!CargoShowUnload(playerid, place, vehicleid))
 		HidePlayerBuy(playerid);

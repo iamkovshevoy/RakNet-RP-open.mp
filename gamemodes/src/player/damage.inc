@@ -110,6 +110,24 @@ static stock WeaponTrainSkill(playerid, WEAPON:weaponid)
 }
 
 
+// The player can not move, his windows are closed: the things can not be hidden before a search
+static stock StunApply(playerid)
+{
+	InterruptActions(playerid);
+	Dialog_Hide(playerid); // the question about a theft can not be answered any more
+
+	if(g_inventory_open[playerid] == 1)
+		HidePlayerInventory(playerid);
+
+	else if(g_shop_open[playerid] == 1)
+		HidePlayerBuy(playerid);
+
+
+	TogglePlayerControllableEx(playerid, 0);
+	g_tazer[playerid] = 15;
+}
+
+
 // The silenced pistol is a stun gun.
 static stock WeaponStun(playerid, hitid)
 {
@@ -117,8 +135,7 @@ static stock WeaponStun(playerid, hitid)
 		return;
 
 
-	TogglePlayerControllableEx(hitid, 0);
-	g_tazer[hitid] = 15;
+	StunApply(hitid);
 
 	if(g_player_info[hitid][pi_cuffed] == 0)
 		ApplyAnimationEx(hitid, "CRACK", "crckdeth2", 4.1, 0, 1, 1, 1, 1, 1);
@@ -129,9 +146,6 @@ static stock WeaponStun(playerid, hitid)
 
 
 	WeaponTrainSkill(playerid, WEAPON_SILENCED);
-
-	ActionStop(playerid, g_steal_timer[playerid]);
-	ActionStop(playerid, g_steal_harvest_timer[playerid]);
 
 	new string[128];
 
@@ -313,8 +327,7 @@ static stock DamageStun(playerid, issuerid)
 
 	SendClientMessage(issuerid, COLOR_INFO, "Вы оглушили %s, эффект пройдёт через 15 секунд", g_player_info[playerid][pi_name]);
 	SendClientMessage(playerid, COLOR_INFO, "Вас оглушил %s", g_player_info[issuerid][pi_name]);
-	TogglePlayerControllableEx(playerid, 0);
-	g_tazer[playerid] = 15;
+	StunApply(playerid);
 	DamageStopAnimation(playerid);
 }
 

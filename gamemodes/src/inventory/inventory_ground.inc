@@ -87,7 +87,7 @@ static stock bool:GroundItemCanDrop(playerid)
 
 
 // Lays the item in front of the player
-static stock bool:GroundItemDrop(playerid, item, amount)
+stock bool:GroundItemDrop(playerid, item, amount)
 {
 	new
 		Float:x,
@@ -161,6 +161,10 @@ stock GroundItemDropHands(playerid, type)
 
 
 	if(item <= 0)
+		return 1;
+
+
+	if(type == 1 && IsPlayerInAnyVehicle(playerid)) // it does not fall out in a vehicle
 		return 1;
 
 

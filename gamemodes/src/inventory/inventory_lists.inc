@@ -14,23 +14,28 @@ static stock InventoryShowPlayerItems(playerid)
 }
 
 
+// Everything but the cells: a page of a shop looks like that too, whatever was open before
+stock InventoryShowPlayerLook(playerid)
+{
+	PlayerTextDrawSetString(playerid, g_gui_inventory[playerid][INV_TD_TITLE], "%s", g_player_info[playerid][pi_name]);
+	InventorySetBigSlot(playerid, g_player_info[playerid][pi_skin]);
+	InventoryShowPlayerItems(playerid);
+	NeedShowPage(playerid);
+}
+
+
 stock InventoryOpenPlayer(playerid)
 {
 	if(g_id_list[playerid] == INV_LIST_PLAYER)
 		return 1;
 
 
-	g_dealership_page[playerid] = 0;
 	InventoryOpenPage(playerid, INV_LIST_PLAYER, INV_TD_PLAYER);
 	PlayerTextDrawSetString(playerid, g_gui_inventory[playerid][INV_TD_PLAYER], "INV");
-	PlayerTextDrawSetString(playerid, g_gui_inventory[playerid][INV_TD_TITLE], "%s", g_player_info[playerid][pi_name]);
 	PlayerTextDrawSetString(playerid, g_gui_inventory[playerid][INV_TD_MENU], "PLAYER MENU");
 	ShopNameTabs(playerid, "USE", "GIVE", "DROP", "INFO", "PARK", "DELETE");
-	InventorySetBigSlot(playerid, g_player_info[playerid][pi_skin]);
+	InventoryShowPlayerLook(playerid);
 	InventoryShowCells(playerid);
-	InventoryShowPlayerItems(playerid);
-
-	NeedShowPage(playerid);
 
 
 	return 1;
@@ -82,6 +87,7 @@ stock OpenFactionWarehouse(playerid)
 
 	InventoryOpenPage(playerid, INV_LIST_FACTION, INV_TD_FACTION);
 	PlayerTextDrawSetString(playerid, g_gui_inventory[playerid][INV_TD_FACTION], "FRAC");
+	PlayerTextDrawSetString(playerid, g_gui_inventory[playerid][INV_TD_TITLE], "Warehouse");
 	PlayerTextDrawSetString(playerid, g_gui_inventory[playerid][INV_TD_MENU], "FRACTION MENU");
 	ShopNameTabs(playerid);
 	InventorySetBigSlot(playerid, 1314);

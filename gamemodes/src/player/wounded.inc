@@ -147,6 +147,10 @@ static stock ReanimationFinish(playerid, patientid)
 	SetPlayerHealth(patientid, g_player_info[patientid][pi_health]);
 	SetCameraBehindPlayer(patientid);
 
+	if(g_left_inventory[patientid][li_item][1] > 0 && g_player_info[patientid][pi_cuffed] == 0 && g_player_info[patientid][pi_rope] == 0)
+		HandsRestore(patientid);
+
+
 	if(g_left_inventory[playerid][li_amount][1] > 1)
 		g_left_inventory[playerid][li_amount][1]--;
 	else

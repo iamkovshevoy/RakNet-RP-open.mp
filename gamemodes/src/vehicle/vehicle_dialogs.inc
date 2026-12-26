@@ -52,7 +52,7 @@ DialogResponse:VehDeliver(playerid, response, listitem, inputtext[])
 	}
 
 
-	new os = g_player_area_id[playerid];
+	new os = AreaFindPlace(playerid);
 
 	if(os == -1)
 	{
@@ -61,7 +61,7 @@ DialogResponse:VehDeliver(playerid, response, listitem, inputtext[])
 		format(
 			prompt_text,
 			sizeof prompt_text,
-			"Хотите чтобы механник привез транспорт к вам?\nЦена доставки: %i$",
+			"Хотите чтобы механик привез транспорт к вам?\nЦена доставки: %i$",
 			CAR_DATA[g_player_temp[playerid][pt_deliver_model]][vm_price] / 100
 		);
 		Dialog_Open(playerid, Dialog:VehDeliverStreet, DIALOG_STYLE_MSGBOX, "Доставка транспорта", prompt_text, "Да", "Нет");
@@ -167,7 +167,7 @@ DialogResponse:VehDeliverStreet(playerid, response, listitem, inputtext[])
 		GpsStart(playerid, 1, road_pos[0], road_pos[1], road_pos[2], 0.0, 0.0, 0.0, 8);
 	}
 	else
-		SendClientMessage(playerid, COLOR_WARNING, "[!] Вы слишком долеко от дороги, механик вас не найдет");
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Вы слишком далеко от дороги, механик вас не найдет");
 
 
 	g_flood_enter_exit[playerid] = g_unix + 1;
@@ -189,7 +189,7 @@ DialogResponse:VehBuy(playerid, response, listitem, inputtext[])
 		if(dealer != -1)
 			DealerShowGoods(playerid, dealer);
 
-		else if(g_player_area_id[playerid] != -1)
+		else
 			HidePlayerInventory(playerid);
 
 		return 1;
@@ -259,6 +259,31 @@ static stock bool:VehSaleIsReady(playerid)
 }
 
 
+// The state takes the vehicle with all that is in it, so the boot has to be empty
+static stock bool:VehSellIsReady(playerid)
+{
+	if(!VehSaleIsReady(playerid))
+		return false;
+
+
+	new const vehicleid = g_player_info[playerid][pi_vehicleid];
+
+	for(new i = 0; i < CAR_DATA[g_vehicle_info[vehicleid][vi_model]][vm_trunk_slots]; i++)
+	{
+		if(g_vehicle_info[vehicleid][vi_items][i] == 0)
+			continue;
+
+
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Сначала заберите вещи из багажника, они пропадут вместе с транспортом");
+
+		return false;
+	}
+
+
+	return true;
+}
+
+
 static stock VehSaleAskTradeName(playerid)
 {
 	return Dialog_Open(playerid, Dialog:VehTradeName, DIALOG_STYLE_INPUT, "Обмен", "Введите [Имя_Фамилия] игрока", "Выбрать", "Отмена");
@@ -293,16 +318,16 @@ DialogResponse:VehSaleMenu(playerid, response, listitem, inputtext[])
 
 		case 2:
 		{
-			if(!VehSaleIsReady(playerid))
+			if(!VehSellIsReady(playerid))
 				return 1;
 
 
-			new text[86];
+			new text[150];
 
 			format(
 				text,
 				sizeof text,
-				"Вы уверены, что хотите продать личный транспорт?\nЦена продажи: %i$",
+				"Вы уверены, что хотите продать личный транспорт?\nУстановленные детали пропадут вместе с ним\nЦена продажи: %i$",
 				CAR_DATA[g_vehicle_info[g_player_info[playerid][pi_vehicleid]][vi_model]][vm_price] / 2
 			);
 			Dialog_Open(playerid, Dialog:VehSell, DIALOG_STYLE_MSGBOX, "Продажа транспорта", text, "Выбрать", "Отмена");
@@ -573,6 +598,10 @@ DialogResponse:VehSell(playerid, response, listitem, inputtext[])
 		return 1;
 
 
+	if(!VehSellIsReady(playerid)) // something could be put in the boot while the dialog was open
+		return 1;
+
+
 	VehicleSellToState(g_player_info[playerid][pi_vehicleid], playerid);
 	HidePlayerInventory(playerid);
 
@@ -703,10 +732,14 @@ DialogResponse:VehRepair(playerid, response, listitem, inputtext[])
 // The buttons choose the layer
 DialogResponse:VehPaint(playerid, response, listitem, inputtext[])
 {
-	new const vehicleid = ServiceFindVehicle(playerid, true);
+	if(!(0 <= listitem <= 1))
+		return 1;
+
+
+	new const vehicleid = response ? ServiceFindVehicle(playerid, true) : INVALID_VEHICLE_ID;
 
 	if(vehicleid != INVALID_VEHICLE_ID)
-		VehicleResprayStart(playerid, vehicleid, 180, response ? 0 : 1);
+		VehicleResprayStart(playerid, vehicleid, 180, listitem);
 
 	return 1;
 }

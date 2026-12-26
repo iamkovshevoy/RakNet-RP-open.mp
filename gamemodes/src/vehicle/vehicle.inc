@@ -75,9 +75,32 @@ stock VehicleApplyParams(vehicleid)
 }
 
 
+// The boot is emptied or the vehicle is removed: the windows keep copies of the items, so they are closed
+stock VehicleCloseBootWindows(vehicleid)
+{
+	foreach(new i: Player)
+	{
+		if(g_id_vehicle_inventory[i] != vehicleid)
+			continue;
+
+
+		if(g_inventory_open[i] == 1)
+		{
+			HidePlayerInventory(i);
+			SendClientMessage(i, COLOR_WARNING, "[!] Багажник больше недоступен");
+		}
+
+		else if(g_shop_open[i] == 1)
+			HidePlayerBuy(i);
+	}
+}
+
+
 // The vehicle is destroyed. The model stays, the one who calls sets it to 0.
 stock VehicleClearData(vehicleid)
 {
+	VehicleCloseBootWindows(vehicleid);
+
 	g_driver_vehicle[vehicleid] = g_driver_vehicle_old[vehicleid] = -1;
 	g_admin_vehicle[vehicleid] = g_car_wrecked[vehicleid] = g_rent_car_tf[vehicleid] = false;
 

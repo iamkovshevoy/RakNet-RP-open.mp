@@ -462,6 +462,7 @@ stock VehicleGiveToPlayer(playerid, vehicleid)
 	if(g_player_info[playerid][pi_house] == -1)
 	{
 		InventorySaveVehicle(vehicleid);
+		g_player_info[playerid][pi_vehicleid] = 0; // after a trade it was still the vehicle that was given away
 
 		return;
 	}

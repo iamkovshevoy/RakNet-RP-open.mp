@@ -9,6 +9,10 @@ const ORE_PRICE_GOLD = 10; // голд вип
 
 DialogResponse:ItemDrop(playerid, response, listitem, inputtext[])
 {
+	if(response && !StoreCheckChosen(playerid))
+		return 1;
+
+
 	if(response)
 	{
 		if(g_id_slot[playerid] != -1)
@@ -44,6 +48,10 @@ DialogResponse:ItemSteal(playerid, response, listitem, inputtext[])
 
 DialogResponse:ItemGive(playerid, response, listitem, inputtext[])
 {
+	if(response && !StoreCheckChosen(playerid))
+		return 1;
+
+
 	if(response)
 	{
 		new target = DialogGetPartner(playerid);
@@ -51,18 +59,33 @@ DialogResponse:ItemGive(playerid, response, listitem, inputtext[])
 		if(target != INVALID_PLAYER_ID && target == g_target_player[playerid])
 		{
 			if(GetPlayerDistanceFromPoint(target, g_old_pos[playerid][0], g_old_pos[playerid][1], g_old_pos[playerid][2]) >= 5)
-				return 1;
+				return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок слишком далеко");
 
 			else if(g_player_info[playerid][pi_cuffed] == 1 || g_player_info[playerid][pi_rope] == 1 || g_death_timer[playerid] != -1)
 				return 1;
 
 
-			new give_text[100];
+			new
+				amount,
+				item = InventoryGetChosen(playerid, amount);
 
-			format(give_text, sizeof give_text, "- %s\nХочет передать вам предмет", g_player_info[playerid][pi_name]);
+			if(item <= 0)
+				return 1;
+
+
+			new
+				title[LEN_ITEM_TITLE],
+				give_text[70 + LEN_ITEM_TITLE];
+
+			ItemFormatTitle(item, amount, title, sizeof title);
+			format(give_text, sizeof give_text, "- %s\nХочет передать вам предмет\n\n%s", g_player_info[playerid][pi_name], title);
 
 			if(!DialogOpenPartner(target, playerid, Dialog:ItemOffer, DIALOG_STYLE_MSGBOX, "Передача", give_text, "Принять", "Отмена"))
 				return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок занят, повторите позже");
+
+
+			g_player_temp[target][pt_offer_item] = item;
+			g_player_temp[target][pt_offer_amount] = amount;
 
 
 			return 1;
@@ -114,7 +137,20 @@ DialogResponse:ItemOffer(playerid, response, listitem, inputtext[])
 
 
 	if(GetPlayerDistanceFromPoint(giver, g_old_pos[playerid][0], g_old_pos[playerid][1], g_old_pos[playerid][2]) >= 5)
-		return 1;
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок слишком далеко");
+
+
+	new
+		amount,
+		item = StoreCheckChosen(giver) ? InventoryGetChosen(giver, amount) : 0;
+
+	// the giver could choose another item while the offer was open
+	if(item != g_player_temp[playerid][pt_offer_item] || amount != g_player_temp[playerid][pt_offer_amount])
+	{
+		SendClientMessage(giver, COLOR_WARNING, "[!] Передача отменена: выбранный предмет изменился");
+
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Передача отменена: игрок убрал или сменил предмет");
+	}
 
 
 	if(g_id_slot[giver] != -1)
@@ -123,7 +159,7 @@ DialogResponse:ItemOffer(playerid, response, listitem, inputtext[])
 			list = g_old_list[giver],
 			cell = g_id_slot[giver] - INV_TD_FIRST_SLOT;
 
-		if(!OfferPutItem(playerid, giver, g_inventory_slot_object[giver][list][isl_item][cell], g_inventory_slot_object[giver][list][isl_amount][cell]))
+		if(!OfferPutItem(playerid, giver, item, amount))
 			return 1;
 
 
@@ -134,7 +170,7 @@ DialogResponse:ItemOffer(playerid, response, listitem, inputtext[])
 
 	else if(g_id_slot_left[giver] == INV_TD_HANDS)
 	{
-		if(!OfferPutItem(playerid, giver, g_left_inventory[giver][li_item][1], g_left_inventory[giver][li_amount][1]))
+		if(!OfferPutItem(playerid, giver, item, amount))
 			return 1;
 
 
@@ -143,6 +179,10 @@ DialogResponse:ItemOffer(playerid, response, listitem, inputtext[])
 		g_carry_anim[giver] = 0;
 		SetPlayerSpecialActionEx(giver, SPECIAL_ACTION_NONE);
 	}
+
+
+	InventoryStoreSave(giver); // both at once: after a crash the item is only in one place
+	InventoryStoreSave(playerid);
 
 
 	return 1;
@@ -250,8 +290,18 @@ static stock SellReadAmount(playerid, const inputtext[], bool:farm)
 		if(amount < 1 || amount > 1000)
 			SendClientMessage(playerid, COLOR_WARNING, "[Продажа] Нельзя более 1000 и менее 1");
 
-		else if(amount <= g_inventory_slot_object[playerid][g_old_list[playerid]][isl_amount][g_id_slot[playerid] - INV_TD_FIRST_SLOT])
-			return amount;
+		else
+		{
+			new count;
+
+			InventoryGetChosen(playerid, count);
+
+			if(amount <= count)
+				return amount;
+
+
+			SendClientMessage(playerid, COLOR_WARNING, "[Продажа] У вас всего: %i", count);
+		}
 	}
 
 
@@ -314,7 +364,7 @@ static stock SellShowEarned(playerid, item, amount, money)
 
 	SendClientMessage(playerid, COLOR_SUCCESS, "Вы можете зарабатывать больше если у вас VIP аккаунт");
 	SendClientMessage(playerid, COLOR_SUCCESS, "Для этого в панели игрока выберите раздел 'Пополнить счёт'");
-	SendClientMessage(playerid, -1, "- Заработок с Bronz VIP: {FF8080}$%i", amount * ORE_PRICE_BRONZE);
+	SendClientMessage(playerid, -1, "- Заработок с Bronze VIP: {FF8080}$%i", amount * ORE_PRICE_BRONZE);
 	SendClientMessage(playerid, -1, "- Заработок с Silver VIP: {FF8080}$%i", amount * ORE_PRICE_SILVER);
 	SendClientMessage(playerid, -1, "- Заработок с Gold VIP:  {FF8080}$%i", amount * ORE_PRICE_GOLD);
 }
@@ -322,6 +372,10 @@ static stock SellShowEarned(playerid, item, amount, money)
 
 DialogResponse:ItemSell(playerid, response, listitem, inputtext[])
 {
+	if(response && !StoreCheckChosen(playerid))
+		return 1;
+
+
 	if(!response)
 		return 1;
 
@@ -339,16 +393,15 @@ DialogResponse:ItemSell(playerid, response, listitem, inputtext[])
 	new point = SellFindPoint(playerid, 30.0);
 
 	if(point == -1)
-		return 1;
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы слишком далеко от покупателя");
 
 
 	new
 		id = g_id_slot[playerid],
 		list = g_old_list[playerid],
 		item = g_inventory_slot_object[playerid][list][isl_item][id - INV_TD_FIRST_SLOT];
-	new wanted = SELL_POINTS[point][sp_item];
 
-	if(item != wanted && (wanted != ITEM_DRUG_FLORA_LIGHT || item != ITEM_DRUG_FLORA_HARD))
+	if(!SellPointTakes(point, item))
 		return SendClientMessage(playerid, COLOR_WARNING, SELL_POINTS[point][sp_refusal]);
 
 
@@ -372,6 +425,10 @@ DialogResponse:ItemSell(playerid, response, listitem, inputtext[])
 
 DialogResponse:ItemSellArea(playerid, response, listitem, inputtext[])
 {
+	if(response && !StoreCheckChosen(playerid))
+		return 1;
+
+
 	if(!response)
 		return 1;
 
@@ -382,7 +439,7 @@ DialogResponse:ItemSellArea(playerid, response, listitem, inputtext[])
 
 	new
 		amount = SellReadAmount(playerid, inputtext, true),
-		os = g_player_area_id[playerid];
+		os = AreaFindPlace(playerid);
 
 	if(amount == 0)
 		return 1;
@@ -421,6 +478,10 @@ DialogResponse:ItemSellArea(playerid, response, listitem, inputtext[])
 // Moves a part of the chosen stack to the slot at the left of the window
 DialogResponse:ItemUseCount(playerid, response, listitem, inputtext[])
 {
+	if(response && !StoreCheckChosen(playerid))
+		return 1;
+
+
 	if(!response)
 		return g_left_slot_id[playerid] = 0;
 
@@ -455,7 +516,7 @@ DialogResponse:ItemUseCount(playerid, response, listitem, inputtext[])
 
 	if(InventoryTakeFromCell(playerid, list, cell, value) == 0)
 		UpdateInventorySlot(playerid, 0, id, list);
-	else
+	else if(list == g_id_list[playerid]) // on another page this cell can be hidden
 		InventoryShowColour(playerid, id, BOX_BACKGROUND_COLOR);
 
 
@@ -477,6 +538,7 @@ static stock ShopBuyGoods(playerid, list, amount)
 {
 	new
 		cell = g_dialog_slot[playerid],
+		item = g_inventory_slot_object[playerid][list][isl_item][cell],
 		price = g_inventory_slot_object[playerid][list][isl_amount][cell];
 
 	if(g_player_info[playerid][pi_cash] < price)
@@ -487,7 +549,7 @@ static stock ShopBuyGoods(playerid, list, amount)
 	}
 
 
-	if(!GiveInventory(playerid, amount, g_inventory_slot_object[playerid][list][isl_item][cell]))
+	if(!GiveInventory(playerid, amount, item))
 	{
 		SendClientMessage(playerid, COLOR_WARNING, "[!] Инвентарь переполнен");
 
@@ -496,6 +558,11 @@ static stock ShopBuyGoods(playerid, list, amount)
 
 
 	MoneyGiveCash(playerid, -price);
+
+	if(ShopShowsAmount(item, amount))
+		SendClientMessage(playerid, COLOR_SUCCESS, "[Покупка] Куплено: %s, %i шт за %i$", ITEM_NAMES[item][in_name], amount, price);
+	else
+		SendClientMessage(playerid, COLOR_SUCCESS, "[Покупка] Куплено: %s за %i$", ITEM_NAMES[item][in_name], price);
 
 
 	return 1;
@@ -516,7 +583,7 @@ DialogResponse:TuningBuy(playerid, response, listitem, inputtext[])
 
 
 // How many are in one purchase; for clothes it is their condition.
-static stock GoodsGetAmount(item)
+stock GoodsGetAmount(item)
 {
 	switch(item)
 	{
@@ -568,25 +635,13 @@ static stock ItemAskAmount(playerid)
 }
 
 
-// How many cells the open page has: the boot of a vehicle and the storage of a house may be small
-static stock InventoryCountCells(playerid, list)
-{
-	switch(list)
-	{
-		case INV_LIST_VEHICLE:
-			return CAR_DATA[g_vehicle_info[g_id_vehicle_inventory[playerid]][vi_model]][vm_trunk_slots];
-
-		case INV_LIST_HOUSE:
-			return g_house_info[g_id_house[playerid]][hi_inv_slots];
-	}
-
-	return INV_CELLS;
-}
-
-
 // A part of the chosen things goes to an empty cell of the same page
 DialogResponse:ItemTake(playerid, response, listitem, inputtext[])
 {
+	if(response && !StoreCheckChosen(playerid))
+		return 1;
+
+
 	if(!response)
 		return 1;
 
@@ -621,7 +676,7 @@ DialogResponse:ItemTake(playerid, response, listitem, inputtext[])
 
 
 	if(list != g_id_list[playerid])
-		return 1;
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Сначала перенесите предмет в инвентарь");
 
 
 	for(new i, cells = min(InventoryCountCells(playerid, list), INV_CELLS); i < cells; i++)
@@ -633,6 +688,7 @@ DialogResponse:ItemTake(playerid, response, listitem, inputtext[])
 		InventorySetCell(playerid, list, cell, item, count - amount);
 		InventorySetCell(playerid, list, i, item, amount);
 		UpdateInventorySlot(playerid, item, INV_TD_FIRST_SLOT + i, list);
+		InventoryShowColour(playerid, g_id_slot[playerid], BOX_BACKGROUND_COLOR);
 		g_id_slot[playerid] = -1;
 
 
@@ -669,7 +725,7 @@ DialogResponse:ItemInfo(playerid, response, listitem, inputtext[])
 }
 
 
-static stock BusinessGetAmount(item)
+stock BusinessGetAmount(item)
 {
 	switch(ITEM_INFO[item][ii_type_used])
 	{
@@ -681,8 +737,32 @@ static stock BusinessGetAmount(item)
 }
 
 
+// The page keeps the goods and the prices it was opened with, the business gets its present markup
+static stock bool:BusinessPageIsActual(playerid, business)
+{
+	if(g_id_biz[playerid] != business)
+		return false;
+
+
+	new const
+		cell = g_dialog_slot[playerid],
+		item = g_inventory_slot_object[playerid][INV_LIST_SHOP][isl_item][cell];
+
+	return g_inventory_slot_object[playerid][INV_LIST_SHOP][isl_amount][cell] == ITEM_INFO[item][ii_buy_price] + g_business_info[business][bi_price_prod];
+}
+
+
 static stock BusinessSell(playerid, business)
 {
+	if(!BusinessPageIsActual(playerid, business))
+	{
+		HidePlayerInventory(playerid);
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Цены изменились, откройте магазин заново");
+
+		return;
+	}
+
+
 	if(g_business_info[business][bi_products] < 1)
 	{
 		SendClientMessage(playerid, COLOR_WARNING, "Продавец: На складе закончился этот товар");
@@ -703,7 +783,7 @@ static stock BusinessSell(playerid, business)
 
 DialogResponse:ShopBuy(playerid, response, listitem, inputtext[])
 {
-	new areaid = g_player_area_id[playerid];
+	new areaid = AreaFindPlace(playerid);
 
 	if(response && areaid != -1)
 	{
@@ -745,16 +825,17 @@ DialogResponse:PaintBuy(playerid, response, listitem, inputtext[])
 		}
 
 
-		for(new id2 = 0; id2 < INV_CELLS; id2++)
+		new const
+			cell = g_dialog_slot[playerid],
+			item = g_inventory_slot_object[playerid][INV_LIST_GOODS][isl_item][cell];
+
+		if(GiveInventory(playerid, g_inventory_slot_object[playerid][INV_LIST_GOODS][isl_amount][cell], item))
 		{
-			if(g_inventory_slot_object[playerid][0][isl_item][id2] == 0)
-			{
-				g_inventory_slot_object[playerid][0][isl_item][id2] = g_inventory_slot_object[playerid][5][isl_item][g_dialog_slot[playerid]];
-				g_inventory_slot_object[playerid][0][isl_amount][id2] = g_inventory_slot_object[playerid][5][isl_amount][g_dialog_slot[playerid]];
-				MoneyGiveCash(playerid, -1000);
-				break;
-			}
+			MoneyGiveCash(playerid, -1000);
+			SendClientMessage(playerid, COLOR_SUCCESS, "[Покупка] Куплено: %s за 1000$", ITEM_NAMES[item][in_name]);
 		}
+		else
+			SendClientMessage(playerid, COLOR_WARNING, "[!] Инвентарь переполнен");
 	}
 
 
@@ -767,6 +848,10 @@ DialogResponse:PaintBuy(playerid, response, listitem, inputtext[])
 
 DialogResponse:ItemUseOn(playerid, response, listitem, inputtext[])
 {
+	if(response && !StoreCheckChosen(playerid))
+		return 1;
+
+
 	if(!response)
 		return 1;
 
@@ -783,6 +868,10 @@ DialogResponse:ItemUseOn(playerid, response, listitem, inputtext[])
 
 DialogResponse:ItemDestroy(playerid, response, listitem, inputtext[])
 {
+	if(response && !StoreCheckChosen(playerid))
+		return 1;
+
+
 	if(!response)
 		return 1;
 	else

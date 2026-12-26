@@ -265,6 +265,21 @@ static stock bool:UseGift(playerid, gift)
 
 		default:
 		{
+			new const skin = GetItemSkin(item);
+
+			if(skin != -1)
+			{
+				// what this player cannot wear is changed for clothes of the same shop
+				if(SKIN_DATA[skin][sk_sex] != g_player_info[playerid][pi_sex] || SKIN_DATA[skin][sk_faction] != 0)
+					item = GiftGetClothes(playerid, SKIN_DATA[skin][sk_class]);
+
+
+				GiftGive(playerid, item, 100, 1);
+
+				return true;
+			}
+
+
 			if(ITEM_WHITE <= item <= ITEM_RED)
 				value = 20 + random(10);
 
@@ -294,6 +309,8 @@ static stock HandsClear(playerid)
 // One item in the hands less.
 stock HandsUseOne(playerid)
 {
+	g_player_temp[playerid][pt_items_changed] = true;
+
 	if(--g_left_inventory[playerid][li_amount][1] <= 0)
 		HandsClear(playerid);
 
@@ -419,9 +436,17 @@ static stock UseClothes(playerid, item, wear, bool:hands)
 	}
 
 
+	if(NeedIsDirty(playerid))
+	{
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Вы слишком грязны, сначала примите ванну в своём или открытом доме: /hm");
+
+		return;
+	}
+
+
 	if(ITEM_INFO[item][ii_sex] != g_player_info[playerid][pi_sex])
 	{
-		SendClientMessage(playerid, COLOR_WARNING, "[!] Вы не можете одеть эту одежду");
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Вы не можете надеть эту одежду");
 
 		return;
 	}
@@ -500,7 +525,14 @@ static stock bool:UseItem(playerid, item, bool:hands)
 	}
 
 
-	return bool:PlantSeed(playerid, item);
+	if(PlantIsSeed(item))
+		return bool:PlantSeed(playerid, item);
+
+
+	SendClientMessage(playerid, COLOR_WARNING, "[!] Этот предмет нельзя использовать");
+
+
+	return false;
 }
 
 
@@ -527,7 +559,11 @@ stock UseItemOnMyself(playerid)
 	else
 	{
 		if(g_id_slot[playerid] == -1)
+		{
+			SendClientMessage(playerid, COLOR_WARNING, "[!] Чтобы использовать предмет вам нужно выбрать его");
+
 			return;
+		}
 
 
 		item = g_inventory_slot_object[playerid][g_old_list[playerid]][isl_item][g_id_slot[playerid] - INV_TD_FIRST_SLOT];
@@ -571,6 +607,14 @@ static stock bool:UseTakeSelected(playerid)
 	}
 
 
+	if(g_left_inventory[playerid][li_item][1] > 0)
+	{
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Сначала освободите руки");
+
+		return false;
+	}
+
+
 	if(!GiveHands(playerid, amount, g_inventory_slot_object[playerid][list][isl_item][cell]))
 		return false;
 
@@ -579,43 +623,59 @@ static stock bool:UseTakeSelected(playerid)
 	UpdateInventorySlot(playerid, 0, g_id_slot[playerid], list);
 	g_id_slot[playerid] = -1;
 	g_id_slot_left[playerid] = INV_TD_HANDS;
-	PlayerTextDrawBoxColour(playerid, g_gui_inventory[playerid][INV_TD_HANDS], PRESS_BUTTON);
+	g_old_list[playerid] = g_id_list[playerid];
+	InventoryShowColour(playerid, INV_TD_HANDS, PRESS_SLOT);
 
 
 	return true;
 }
 
 
-stock UseItemOnVehicle(vehicleid, playerid)
+// See HandsUseOnVehicle
+stock bool:ItemIsForVehicles(item)
+{
+	switch(item)
+	{
+		case ITEM_SPRAY_CAN, ITEM_TOOLS, ITEM_CANISTER, ITEM_LOCKPICK:
+			return true;
+	}
+
+	return false;
+}
+
+
+static stock bool:VehicleCanBeServed(playerid, vehicleid)
 {
 	if(GetVehicleDistanceFromPoint(vehicleid, g_old_pos[playerid][0], g_old_pos[playerid][1], g_old_pos[playerid][2]) > 5)
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы слишком далеко");
+	{
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Вы слишком далеко");
+
+		return false;
+	}
 
 
 	if(g_tazer[playerid] > 0)
-		return 1;
+		return false;
 
 
 	if(g_player_info[playerid][pi_cuffed] == 1)
-		return 1;
+		return false;
 
 
 	if(g_player_info[playerid][pi_rope] == 1)
-		return 1;
+		return false;
 
 
-	if(!UseTakeSelected(playerid))
-		return 1;
+	return true;
+}
 
 
-	if(g_id_slot_left[playerid] != INV_TD_HANDS)
-		return 1;
-
-
+static stock HandsUseOnVehicle(playerid, vehicleid)
+{
 	switch(g_left_inventory[playerid][li_item][1])
 	{
 		case ITEM_SPRAY_CAN:
-			Dialog_Open(playerid, Dialog:VehPaint, DIALOG_STYLE_MSGBOX, "Покраска", "Выберите слой", "Слой I", "Слой II");
+			Dialog_Open(playerid, Dialog:VehPaint, DIALOG_STYLE_LIST, "Покраска", "- Слой I\n- Слой II", "Выбрать", "Отмена");
 
 		case ITEM_TOOLS:
 			Dialog_Open(playerid, Dialog:VehRepair, DIALOG_STYLE_MSGBOX, "Ремонт", "Хотите отремонтировать это авто?", "Ремонт", "Отмена");
@@ -626,10 +686,51 @@ stock UseItemOnVehicle(vehicleid, playerid)
 		case ITEM_LOCKPICK:
 			if(g_vehicle_info[vehicleid][vi_locked] == 1)
 				Dialog_Open(playerid, Dialog:VehBreakIn, DIALOG_STYLE_MSGBOX, "Взлом", "Хотите взломать это авто?", "Да", "Отмена");
+			else
+				SendClientMessage(playerid, COLOR_WARNING, "[!] Этот транспорт не закрыт");
 	}
+}
 
 
-	return 1;
+// The button USE: the chosen item
+stock UseItemOnVehicle(vehicleid, playerid)
+{
+	if(!VehicleCanBeServed(playerid, vehicleid))
+		return;
+
+
+	if(!UseTakeSelected(playerid))
+		return;
+
+
+	if(g_id_slot_left[playerid] == INV_TD_HANDS)
+		HandsUseOnVehicle(playerid, vehicleid);
+}
+
+
+// The key H: what is in the hands, nothing has to be chosen in the window
+stock UseHandsOnTarget(playerid)
+{
+	new const vehicleid = g_target_vehicle[playerid];
+
+	if(vehicleid == -1)
+		return;
+
+
+	if(!ItemIsForVehicles(g_left_inventory[playerid][li_item][1]))
+		return;
+
+
+	if(IsPlayerInAnyVehicle(playerid))
+		return;
+
+
+	if(g_death_timer[playerid] != -1)
+		return;
+
+
+	if(VehicleCanBeServed(playerid, vehicleid))
+		HandsUseOnVehicle(playerid, vehicleid);
 }
 
 
@@ -641,7 +742,7 @@ static stock bool:BindIsPossible(playerid, targetid)
 		SendClientMessage(playerid, COLOR_WARNING, "[!] Он связан");
 
 	else if(g_player_info[targetid][pi_cuffed] == 1)
-		SendClientMessage(playerid, COLOR_WARNING, "[!] На нём одеты наручники");
+		SendClientMessage(playerid, COLOR_WARNING, "[!] На нём надеты наручники");
 
 	else if(IsPlayerInAnyVehicle(targetid))
 		SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не должен находиться в транспорте");
@@ -658,6 +759,16 @@ static stock BindApply(playerid, targetid)
 {
 	if(g_is_animating[playerid] == 1)
 		AnimationStop(playerid);
+
+
+	InterruptActions(targetid); // a thief does not get the thing
+	Dialog_Hide(targetid); // the question about a theft can not be answered with tied hands
+
+	if(g_inventory_open[targetid] == 1) // with tied hands the things can not be hidden
+		HidePlayerInventory(targetid);
+
+	else if(g_shop_open[targetid] == 1)
+		HidePlayerBuy(targetid);
 
 
 	SetPlayerSpecialActionEx(targetid, SPECIAL_ACTION_CUFFED);
@@ -680,7 +791,11 @@ static stock BindRemove(playerid, targetid, const text[])
 static stock UseHandcuffs(playerid, targetid)
 {
 	if(!IsLawFaction(playerid))
+	{
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Этот предмет могут использовать только полиция и ФБР");
+
 		return;
+	}
 
 
 	if(!BindIsPossible(playerid, targetid))
@@ -709,15 +824,27 @@ static stock UseRope(playerid, targetid)
 static stock UseHandcuffsKey(playerid, targetid)
 {
 	if(!IsLawFaction(playerid))
+	{
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Этот предмет могут использовать только полиция и ФБР");
+
 		return;
+	}
 
 
 	if(g_player_info[targetid][pi_cuffed] != 1)
+	{
+		SendClientMessage(playerid, COLOR_WARNING, "[!] На игроке нет наручников");
+
 		return;
+	}
 
 
 	if(!GiveHandsEx(playerid, 1, ITEM_HANDCUFFS))
+	{
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Инвентарь переполнен");
+
 		return;
+	}
 
 
 	BindRemove(playerid, targetid, "снял(a) наручники");
@@ -729,11 +856,19 @@ static stock UseHandcuffsKey(playerid, targetid)
 static stock UseKnife(playerid, targetid)
 {
 	if(g_player_info[targetid][pi_rope] != 1)
+	{
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не связан");
+
 		return;
+	}
 
 
 	if(!GiveHandsEx(playerid, 1, ITEM_ROPE))
+	{
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Инвентарь переполнен");
+
 		return;
+	}
 
 
 	BindRemove(playerid, targetid, "развязал(a) верёвку");
@@ -761,7 +896,7 @@ static stock UseMedicBag(playerid, targetid)
 
 	if(g_player_info[targetid][pi_health_use] > 0)
 	{
-		SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок недавно использовал аптчеку");
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок недавно использовал аптечку");
 
 		return;
 	}
@@ -789,7 +924,7 @@ static stock UseMedicBag(playerid, targetid)
 stock UseItemOnPlayer(playerid, targetid)
 {
 	if(GetPlayerDistanceFromPoint(targetid, g_old_pos[playerid][0], g_old_pos[playerid][1], g_old_pos[playerid][2]) >= 5.0)
-		return 1;
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок слишком далеко");
 
 
 	if(g_tazer[playerid] > 0)

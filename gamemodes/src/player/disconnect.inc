@@ -165,6 +165,8 @@ static stock LeaveSaveAccount(playerid)
 	}
 
 
+	CraftReturnItems(playerid);
+	InventoryStoreSave(playerid); // the window could be open
 	AccountSave(playerid);
 }
 

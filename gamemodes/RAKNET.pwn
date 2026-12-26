@@ -145,8 +145,8 @@ const BOX_COLOR_GLOBAL_2 = 0x616161FF; // Цвет фона внутри инвентаря
 const BOX_COLOR_ON_OVER_GLOBAL = 0xae433dAA; // Цвет кнопок
 const SLOT_HIGHLIGHT = 0xcfcfcfAA; // Наведении на слот
 const BOX_BACKGROUND_COLOR = 0xcfcfcfAA; // Не выбрал солот
-const PRESS_BUTTON = 0x616161AA; // Нажал на кнопку
-const PRESS_SLOT = 0x3f3f3fAA; // Выбрал слот
+const PRESS_BUTTON = 0x2E7D32FF; // Нажал на кнопку
+const PRESS_SLOT = 0xDBB727FF; // Выбрал слот
 
 const COLOR_WARNING = 0xAAC5E3AA;
 const COLOR_PURPLE = 0xC2A2DAAA;
@@ -515,6 +515,10 @@ enum E_PLAYER_TEMP
 	pt_shop_colour,
 	pt_deliver_id,
 	pt_deliver_model,
+	pt_offer_item, // what the player has been offered, see Dialog:ItemOffer
+	pt_offer_amount,
+	bool:pt_store_changed, // the player has changed a store since it was saved, see InventoryStoreSave
+	bool:pt_items_changed, // the same about the cells and the hands of the player
 	bool:pt_wounded, // lies and waits for the medics
 	bool:pt_preloaded, // the animations
 	bool:pt_has_inventory, // the textdraws are created

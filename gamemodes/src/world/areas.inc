@@ -13,6 +13,43 @@ const AREA_TYPE_CARGO = 4; // зоны заводов места погрузок и разгрузок
 static const HINT_KEY_YES[] = "~w~press key ~y~~k~~CONVERSATION_YES~";
 static const HINT_KEY_H[] = "~w~press key ~y~~k~~GROUP_CONTROL_BWD~";
 
+// The area where the player stands, -1 - none. A thing on the ground or a plant does not hide the shop or the house around it.
+stock AreaFindPlace(playerid)
+{
+	new const area = g_player_area_id[playerid];
+
+	if(area == -1)
+		return -1;
+
+
+	if(g_area_type[area] != AREA_TYPE_ITEM && g_area_type[area] != AREA_TYPE_PLANT)
+		return area;
+
+
+	new
+		areas[32],
+		count = min(GetPlayerDynamicAreas(playerid, areas), sizeof areas);
+
+	for(new i = 0; i < count; i++)
+	{
+		if(areas[i] >= MAX_AREAS)
+			continue;
+
+
+		switch(g_area_type[areas[i]])
+		{
+			case 0, AREA_TYPE_ITEM, AREA_TYPE_PLANT:
+				continue;
+		}
+
+
+		return areas[i];
+	}
+
+	return -1;
+}
+
+
 static stock AreaOnItem(playerid, id)
 {
 	if(g_ground_item_type[id] != 0)
@@ -317,6 +354,8 @@ static stock bool:PlantTakeByCombine(playerid, vehicleid, areaid, id)
 	if(!HasVehicleSpace(vehicleid))
 		return false;
 
+
+	VehicleCloseBootWindows(vehicleid); // an open window does not see the new harvest
 
 	if(!VehicleLoadItem(vehicleid, ITEM_INFO[item][ii_gun_id], 1))
 		return false;

@@ -5,6 +5,90 @@
 
 // Clicks on the 48 slots of the inventory window: choosing, moving and joining items.
 
+// The boot of the transport of a faction or a business is only for its people, the lock is not asked in a business.
+stock bool:BootIsOpenFor(playerid, vehicleid)
+{
+	new owner = g_vehicle_info[vehicleid][vi_faction];
+
+	if(VEHICLE_FACTIONS[owner] != 0 && VEHICLE_FACTIONS[owner] != g_player_info[playerid][pi_member])
+		return false;
+
+
+	if(5 <= owner <= 10)
+	{
+		new business = g_player_info[playerid][pi_business];
+
+		if(business == -1)
+		{
+			business = g_player_info[playerid][pi_job];
+
+			if(business == 0)
+				return false;
+		}
+
+		return owner == g_business_info[business][bi_class];
+	}
+
+
+	return g_vehicle_info[vehicleid][vi_locked] != 1;
+}
+
+
+// The page is open or the item that is chosen now lies there
+static stock bool:InventoryUsesList(playerid, list)
+{
+	return g_id_list[playerid] == list || (g_id_slot[playerid] != -1 && g_old_list[playerid] == list);
+}
+
+
+static stock bool:BootIsUsedBy(playerid, vehicleid)
+{
+	if(g_shop_open[playerid] == 1) // the window of a cargo
+		return true;
+
+
+	if(!VehicleIsWithinReach(playerid, vehicleid))
+		return false;
+
+
+	return BootIsOpenFor(playerid, vehicleid) && InventoryUsesList(playerid, INV_LIST_VEHICLE);
+}
+
+
+// One player works with a boot at a time. The one who does not use it any more, or cannot open it, loses it.
+stock bool:BootTakeOver(playerid, vehicleid)
+{
+	foreach(new i: Player)
+	{
+		if(i == playerid)
+			continue;
+
+
+		if(g_id_vehicle_inventory[i] != vehicleid)
+			continue;
+
+
+		if(BootIsUsedBy(i, vehicleid))
+		{
+			SendClientMessage(playerid, COLOR_WARNING, "[!] Один из игроков уже использует багажник транспорта");
+
+			return false;
+		}
+
+
+		if(g_id_list[i] == INV_LIST_VEHICLE)
+		{
+			HidePlayerInventory(i);
+			SendClientMessage(i, COLOR_WARNING, "[!] Багажник открыл другой игрок");
+		}
+		else
+			InventoryForgetStorage(i, INV_LIST_VEHICLE);
+	}
+
+	return true;
+}
+
+
 static stock VehicleOpenBoot(vehicleid)
 {
 	SetVehicleParamsEx(vehicleid, g_vehicle_info[vehicleid][vi_engine], g_vehicle_info[vehicleid][vi_lights], 0, g_vehicle_info[vehicleid][vi_locked], 0, 1, 0);
@@ -13,46 +97,93 @@ static stock VehicleOpenBoot(vehicleid)
 }
 
 
-// The boot and the store of the house are used only while the player stands there and they are open.
-static stock bool:SlotCheckAccess(playerid)
+static stock bool:BootCheckAccess(playerid)
 {
-	if(g_old_list[playerid] == INV_LIST_VEHICLE || g_id_list[playerid] == INV_LIST_VEHICLE)
-	{
-		new vehicleid = g_id_vehicle_inventory[playerid];
+	new const vehicleid = g_id_vehicle_inventory[playerid];
 
-		if(vehicleid != -1 && VehicleIsWithinReach(playerid, vehicleid))
-		{
-			if(CAR_DATA[g_vehicle_info[vehicleid][vi_model]][vm_trunk_slots] == 0)
-				SendClientMessage(playerid, COLOR_WARNING, "[!] Транспорт не имеет багажника");
+	if(vehicleid == -1 || !VehicleIsWithinReach(playerid, vehicleid))
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Багажник недоступен, подойдите к транспорту");
 
-			else if(g_vehicle_info[vehicleid][vi_locked] == 1)
-				SendClientMessage(playerid, COLOR_WARNING, "[!] Багажник закрыт");
+	else if(CAR_DATA[g_vehicle_info[vehicleid][vi_model]][vm_trunk_slots] == 0)
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Транспорт не имеет багажника");
 
-			else
-				return true;
-		}
-	}
-
-	else if(g_old_list[playerid] == INV_LIST_HOUSE || g_id_list[playerid] == INV_LIST_HOUSE)
-	{
-		if(g_id_house[playerid] != -1)
-		{
-			if(g_house_info[g_id_house[playerid]][hi_lock] != 1)
-				return true;
-
-
-			SendClientMessage(playerid, COLOR_WARNING, "[!] Склад дома закрыт");
-		}
-	}
+	else if(!BootIsOpenFor(playerid, vehicleid))
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Багажник закрыт");
 
 	else
 		return true;
 
+	return false;
+}
 
-	HidePlayerInventory(playerid);
+
+// Every house has its own virtual world, the garage is in the same one
+static stock bool:HouseCheckAccess(playerid)
+{
+	new const houseid = g_id_house[playerid];
+
+	if(houseid == -1 || g_player_info[playerid][pi_virtual_world] != houseid)
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Склад дома недоступен");
+
+	else if(g_house_info[houseid][hi_lock] == 1)
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Склад дома закрыт");
+
+	else
+		return true;
+
+	return false;
+}
+
+
+static stock bool:WarehouseCheckAccess(playerid)
+{
+	if(g_id_faction[playerid] != -1 && g_id_faction[playerid] == g_player_info[playerid][pi_member] && IsDeputy(playerid) && FactionIsAtBase(playerid))
+		return true;
+
+
+	SendClientMessage(playerid, COLOR_WARNING, "[!] Склад фракции недоступен");
 
 
 	return false;
+}
+
+
+// A store is used only while the player stands there and it is open. Otherwise the window is closed.
+static stock bool:StoreCheckAccess(playerid, list)
+{
+	new bool:allowed = true;
+
+	switch(list)
+	{
+		case INV_LIST_VEHICLE:
+			allowed = BootCheckAccess(playerid);
+
+		case INV_LIST_HOUSE:
+			allowed = HouseCheckAccess(playerid);
+
+		case INV_LIST_FACTION:
+			allowed = WarehouseCheckAccess(playerid);
+	}
+
+
+	if(!allowed)
+		HidePlayerInventory(playerid);
+
+
+	return allowed;
+}
+
+
+// The chosen item can lie in a store that the player has already left
+stock bool:StoreCheckChosen(playerid)
+{
+	return g_id_slot[playerid] == -1 || StoreCheckAccess(playerid, g_old_list[playerid]);
+}
+
+
+static stock bool:SlotCheckAccess(playerid)
+{
+	return StoreCheckAccess(playerid, g_id_list[playerid]) && StoreCheckChosen(playerid);
 }
 
 
@@ -123,12 +254,15 @@ static stock SlotOnItem(playerid, id)
 
 	if(g_id_slot_left[playerid] != -1)
 	{
-		if(same)
-			InventoryUnselectLeft(playerid);
-		else
+		if(!same)
+		{
 			SendClientMessage(playerid, COLOR_WARNING, "[!] Вы не можете объединить предмет");
 
-		return;
+			return;
+		}
+
+
+		InventoryUnselectLeft(playerid);
 	}
 
 
@@ -153,6 +287,22 @@ static stock SlotOnItem(playerid, id)
 }
 
 
+// How many cells the open page has: the boot of a vehicle and the storage of a house may be small
+stock InventoryCountCells(playerid, list)
+{
+	switch(list)
+	{
+		case INV_LIST_VEHICLE:
+			return CAR_DATA[g_vehicle_info[g_id_vehicle_inventory[playerid]][vi_model]][vm_trunk_slots];
+
+		case INV_LIST_HOUSE:
+			return g_house_info[g_id_house[playerid]][hi_inv_slots];
+	}
+
+	return INV_CELLS;
+}
+
+
 stock SlotOnClick(playerid, id)
 {
 	if(!SlotCheckAccess(playerid))
@@ -167,38 +317,40 @@ stock SlotOnClick(playerid, id)
 		return;
 
 
+	if(cell >= InventoryCountCells(playerid, list)) // what is put there would not be seen any more
+		return;
+
+
 	new
 		bool:same = (list == g_old_list[playerid]),
 		bool:empty = (g_inventory_slot_object[playerid][list][isl_item][cell] == 0);
 
-	if(!same)
+	if(!same && empty && g_id_slot[playerid] == -1 && g_old_list_over[playerid] != INV_LIST_PARKING)
+		return;
+
+
+	// always, whatever was chosen before: goods must not be chosen as things of the player
+	switch(g_old_list_over[playerid])
 	{
-		if(empty && g_id_slot[playerid] == -1 && g_old_list_over[playerid] != INV_LIST_PARKING)
-			return;
-
-
-		switch(g_old_list_over[playerid])
+		case INV_LIST_SHOP:
 		{
-			case INV_LIST_SHOP:
-			{
-				ShopOnShopSlot(playerid, cell);
+			ShopOnShopSlot(playerid, cell);
 
-				return;
-			}
+			return;
+		}
 
-			case INV_LIST_GOODS:
-			{
-				ShopOnGoodsSlot(playerid, cell);
+		case INV_LIST_GOODS:
+		{
+			ShopOnGoodsSlot(playerid, cell);
 
-				return;
-			}
+			return;
+		}
 
-			case INV_LIST_PARKING:
-			{
-				ShopOnParkingSlot(playerid, cell);
+		case INV_LIST_PARKING:
+		{
+			ShopOnParkingSlot(playerid, cell);
 
-				return;
-			}
+			return;
 		}
 	}
 

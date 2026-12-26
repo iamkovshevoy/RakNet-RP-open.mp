@@ -5,7 +5,20 @@
 
 // Farm stock: selling crates, loading and unloading vehicles.
 
-const ITEM_TYPE_HARVEST = 6;
+
+// Loading, unloading and selling have a common pause
+static stock bool:TradeIsPaused(playerid)
+{
+	if(g_unix >= g_flood_unload_items[playerid])
+		return false;
+
+
+	SendClientMessage(playerid, COLOR_WARNING, "[!] Подождите %i сек", g_flood_unload_items[playerid] - g_unix);
+
+
+	return true;
+}
+
 
 static stock FarmSaveStock(bizid)
 {
@@ -31,7 +44,7 @@ stock SellItems(playerid, amount, bizid)
 		list = g_old_list[playerid],
 		cell = id - INV_TD_FIRST_SLOT;
 
-	if(g_unix < g_flood_unload_items[playerid])
+	if(TradeIsPaused(playerid))
 		return 1;
 
 
@@ -74,7 +87,7 @@ const ITEM_FARM_CRATE = 701;
 // From the stock of the farm to the empty cells of the truck, as much as there is room for.
 stock DbLoadItems(playerid, bizid, vehicleid)
 {
-	if(g_unix < g_flood_unload_items[playerid])
+	if(TradeIsPaused(playerid))
 		return 0;
 
 
@@ -85,6 +98,9 @@ stock DbLoadItems(playerid, bizid, vehicleid)
 		return 0;
 	}
 
+
+	HidePlayerInventory(playerid, .sound = false);
+	VehicleCloseBootWindows(vehicleid); // an open window does not see the new crates
 
 	new loaded;
 
@@ -114,7 +130,6 @@ stock DbLoadItems(playerid, bizid, vehicleid)
 	g_flood_unload_items[playerid] = g_unix + 130;
 	SendClientMessage(playerid, -1, "Загружено: {55AAFF}%i ящиков", loaded);
 	FarmSaveStock(bizid);
-	HidePlayerInventory(playerid, .sound = false);
 
 
 	return 1;
@@ -124,7 +139,7 @@ stock DbLoadItems(playerid, bizid, vehicleid)
 // Sells all the cargo of this kind from the vehicle: 5% to the driver, the rest to the farm. Returns the amount.
 stock DbUnloadItems(playerid, vehicleid, price, item)
 {
-	if(g_unix < g_flood_unload_items[playerid])
+	if(TradeIsPaused(playerid))
 		return 0;
 
 
@@ -144,6 +159,7 @@ stock DbUnloadItems(playerid, vehicleid, price, item)
 
 
 	HidePlayerBuy(playerid);
+	VehicleCloseBootWindows(vehicleid);
 
 	if(amount <= 0)
 		return amount;
@@ -157,6 +173,7 @@ stock DbUnloadItems(playerid, vehicleid, price, item)
 		bizid = g_player_info[playerid][pi_business] != -1 ? g_player_info[playerid][pi_business] : g_player_info[playerid][pi_job];
 
 	MoneyGiveCash(playerid, wage);
+	InventorySaveBoot(vehicleid); // the money is saved at once too
 
 	if(5 <= class <= 10 && bizid != 0 && g_business_info[bizid][bi_class] == class)
 	{
@@ -177,6 +194,10 @@ static stock HarvestCount(vehicleid, bool:remove = false)
 {
 	new value;
 
+	if(remove)
+		VehicleCloseBootWindows(vehicleid);
+
+
 	for(new i = 0; i < CAR_DATA[g_vehicle_info[vehicleid][vi_model]][vm_trunk_slots]; i++)
 	{
 		if(ITEM_INFO[g_vehicle_info[vehicleid][vi_items][i]][ii_type_used] != ITEM_TYPE_HARVEST)
@@ -196,7 +217,7 @@ static stock HarvestCount(vehicleid, bool:remove = false)
 // From the harvester to the stock of the farm. A worker is paid for it from the money of the business.
 stock DbUnloadHarvesterItems(playerid, bizid, vehicleid)
 {
-	if(g_unix < g_flood_unload_items[playerid])
+	if(TradeIsPaused(playerid))
 		return 1;
 
 

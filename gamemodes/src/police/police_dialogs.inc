@@ -297,8 +297,8 @@ static stock TakeReport(playerid, targetid, const what[])
 }
 
 
-// All the drugs or all the weapons from the pockets and from the hands
-static stock TakeItems(targetid, bool:drugs)
+// All the drugs or all the weapons from the pockets, the craft slots and the hands. Returns false if there were none.
+static stock bool:TakeItems(targetid, bool:drugs)
 {
 	new
 		bool:found,
@@ -318,6 +318,19 @@ static stock TakeItems(targetid, bool:drugs)
 	}
 
 
+	for(new cell = CRAFT_LEFT; cell <= CRAFT_RESULT; cell++)
+	{
+		item = g_left_inventory[targetid][li_item][cell];
+
+		if(drugs ? !ItemIsDrug(item) : !ItemIsWeapon(item))
+			continue;
+
+
+		g_left_inventory[targetid][li_item][cell] = g_left_inventory[targetid][li_amount][cell] = 0;
+		found = true;
+	}
+
+
 	if(found)
 		HidePlayerInventory(targetid, .cancel_select = false);
 
@@ -325,7 +338,13 @@ static stock TakeItems(targetid, bool:drugs)
 	item = g_left_inventory[targetid][li_item][1];
 
 	if(drugs ? ItemIsDrug(item) : ItemIsWeapon(item))
+	{
 		ResetPlayerGun(targetid);
+		found = true;
+	}
+
+
+	return found;
 }
 
 
@@ -379,7 +398,10 @@ DialogResponse:TakeDrugs(playerid, response, listitem, inputtext[])
 		return 1;
 
 
-	TakeItems(targetid, true);
+	if(!TakeItems(targetid, true))
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] У игрока нет наркотиков");
+
+
 	TakeReport(playerid, targetid, "наркотики");
 
 
@@ -395,7 +417,10 @@ DialogResponse:TakeWeapons(playerid, response, listitem, inputtext[])
 		return 1;
 
 
-	TakeItems(targetid, false);
+	if(!TakeItems(targetid, false))
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] У игрока нет оружия");
+
+
 	TakeReport(playerid, targetid, "оружие");
 
 

@@ -6,6 +6,7 @@
 // The inventory window: its textdraws, tabs, opening and closing.
 
 const LEN_ITEM_STATE = 80;
+const LEN_ITEM_TITLE = LEN_ITEM_NAME + LEN_ITEM_STATE + 12;
 
 const LEN_LAYOUT_TEXT = 12;
 
@@ -271,7 +272,7 @@ stock InventoryUnselectLeft(playerid)
 		return;
 
 
-	InventoryShowColour(playerid, g_id_slot_left[playerid], BOX_BACKGROUND_COLOR);
+	InventoryShowColour(playerid, g_id_slot_left[playerid], g_id_slot_left[playerid] == INV_TD_AMMO ? BOX_COLOR_ON_OVER_GLOBAL : BOX_BACKGROUND_COLOR);
 	g_id_slot_left[playerid] = -1;
 }
 
@@ -281,6 +282,12 @@ stock InventorySetCell(playerid, list, cell, item, value)
 {
 	g_inventory_slot_object[playerid][list][isl_item][cell] = item;
 	g_inventory_slot_object[playerid][list][isl_amount][cell] = value;
+
+	if(list != INV_LIST_PLAYER)
+		g_player_temp[playerid][pt_store_changed] = true;
+	else
+		g_player_temp[playerid][pt_items_changed] = true;
+
 
 	switch(list)
 	{
@@ -331,6 +338,33 @@ stock InventoryGetAmount(playerid, list, cell)
 }
 
 
+// The item that is chosen in one of the 48 slots or in the hands, 0 - none
+stock InventoryGetChosen(playerid, &amount = 0)
+{
+	if(g_id_slot[playerid] != -1)
+	{
+		new const
+			list = g_old_list[playerid],
+			cell = g_id_slot[playerid] - INV_TD_FIRST_SLOT;
+
+		amount = g_inventory_slot_object[playerid][list][isl_amount][cell];
+
+		return g_inventory_slot_object[playerid][list][isl_item][cell];
+	}
+
+
+	if(g_id_slot_left[playerid] == INV_TD_HANDS)
+	{
+		amount = g_left_inventory[playerid][li_amount][1];
+
+		return g_left_inventory[playerid][li_item][1];
+	}
+
+
+	return 0;
+}
+
+
 // Takes the amount from the cell, the last one leaves it empty. Returns the item that is left there.
 stock InventoryTakeFromCell(playerid, list, cell, amount)
 {
@@ -357,6 +391,7 @@ stock InventorySetBigSlot(playerid, object_model)
 }
 
 
+// A button without a name is hidden and stays so, see ShopNameTabs
 stock SetDefaultTd(playerid)
 {
 	new const BUTTONS[] = {INV_TD_BUY, INV_TD_INFO, INV_TD_PLAYER, INV_TD_PARK, INV_TD_SELL, INV_TD_FACTION, INV_TD_VEHICLE, INV_TD_HOUSE, INV_TD_USE, INV_TD_GIVE, INV_TD_DROP, INV_TD_DELETE};
@@ -364,7 +399,9 @@ stock SetDefaultTd(playerid)
 	for(new i = 0; i < sizeof BUTTONS; i++)
 	{
 		PlayerTextDrawBoxColour(playerid, g_gui_inventory[playerid][BUTTONS[i]], BOX_COLOR_ON_OVER_GLOBAL);
-		PlayerTextDrawShow(playerid, g_gui_inventory[playerid][BUTTONS[i]]);
+
+		if(IsPlayerTextDrawVisible(playerid, g_gui_inventory[playerid][BUTTONS[i]]))
+			PlayerTextDrawShow(playerid, g_gui_inventory[playerid][BUTTONS[i]]);
 	}
 }
 
@@ -372,6 +409,8 @@ stock SetDefaultTd(playerid)
 // The storage is not available any more: the item chosen in it cannot be used
 stock InventoryForgetStorage(playerid, list)
 {
+	InventoryStoreSave(playerid);
+
 	switch(list)
 	{
 		case INV_LIST_VEHICLE:
@@ -390,7 +429,7 @@ stock InventoryForgetStorage(playerid, list)
 
 
 	g_id_slot[playerid] = -1;
-	g_old_list[playerid] = g_id_list[playerid];
+	g_old_list[playerid] = (g_id_list[playerid] < INV_LIST_SHOP) ? g_id_list[playerid] : INV_LIST_PLAYER; // goods are bought, not chosen
 }
 
 
@@ -401,7 +440,15 @@ stock InventoryOpenPage(playerid, list, button)
 	InventoryUnselectLeft(playerid);
 	SetDefaultTd(playerid);
 
+	g_dealership_page[playerid] = 0;
 	g_id_list[playerid] = g_old_list_over[playerid] = list;
+
+	if(list < INV_LIST_SHOP)
+		PlayerTextDrawShow(playerid, g_gui_inventory[playerid][INV_TD_MENU]);
+	else
+		PlayerTextDrawHide(playerid, g_gui_inventory[playerid][INV_TD_MENU]); // shops have no menu
+
+
 	PlayerTextDrawBoxColour(playerid, g_gui_inventory[playerid][button], PRESS_BUTTON);
 	PlayerTextDrawShow(playerid, g_gui_inventory[playerid][button]);
 }
@@ -489,7 +536,7 @@ static stock ItemFormatState(item, value, text[], size)
 			return;
 		}
 
-		case 502, 503, 567..569:
+		case 502..504, 567..569, 701:
 		{
 			format(text, size, "\nКоличество: %i", value);
 
@@ -523,14 +570,24 @@ static stock ItemFormatState(item, value, text[], size)
 }
 
 
+// The name of the item and its amount or condition, for the dialogs
+stock ItemFormatTitle(item, value, text[], size)
+{
+	new item_state[LEN_ITEM_STATE];
+
+	ItemFormatState(item, value, item_state, sizeof item_state);
+	format(text, size, "Предмет: %s%s", ITEM_NAMES[item][in_name], item_state);
+}
+
+
 stock ShowPlayerInventoryDialog(playerid, item, value, bool:can_split)
 {
 	new
-		item_state[LEN_ITEM_STATE],
+		title[LEN_ITEM_TITLE],
 		text[660];
 
-	ItemFormatState(item, value, item_state, sizeof item_state);
-	format(text, sizeof text, "Предмет: %s%s\n\n%s", ITEM_NAMES[item][in_name], item_state, ITEM_NAMES[item][in_description]);
+	ItemFormatTitle(item, value, title, sizeof title);
+	format(text, sizeof text, "%s\n\n%s", title, ITEM_NAMES[item][in_description]);
 	Dialog_Open(playerid, Dialog:ItemInfo, DIALOG_STYLE_MSGBOX, "Информация", text, can_split ? "Разделить" : "Отмена", can_split ? "Отмена" : "");
 
 	return 1;
@@ -559,6 +616,9 @@ static stock InventoryResetLook(playerid)
 		if(id == INV_TD_HANDS || id > INV_TD_AMMO)
 			PlayerTextDrawBackgroundColour(playerid, textdraw, BOX_BACKGROUND_COLOR);
 
+		else if(id == INV_TD_AMMO)
+			PlayerTextDrawBackgroundColour(playerid, textdraw, BOX_COLOR_ON_OVER_GLOBAL);
+
 
 		new
 			row = InventoryGetLayoutRow(id),
@@ -584,6 +644,7 @@ stock HidePlayerInventory(playerid, bool:sound = true, bool:cancel_select = true
 
 
 	Dialog_Hide(playerid);
+	InventoryStoreSave(playerid);
 	InventoryResetLook(playerid);
 
 	for(new cell = 0; cell < INV_CELLS; cell++)
@@ -723,6 +784,10 @@ stock ToggleInventory(playerid)
 	g_ticks_flood[playerid][3] = g_unix;
 
 	if(g_player_info[playerid][pi_registered] == 0)
+		return 1;
+
+
+	if(g_tazer[playerid] > 0)
 		return 1;
 
 

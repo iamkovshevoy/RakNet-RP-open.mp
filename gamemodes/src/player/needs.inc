@@ -37,7 +37,9 @@ static stock BarShow(playerid, list, bar, Float:value, Float:good, Float:low)
 		return;
 
 
-	if(g_id_list[playerid] != list)
+	new const page = g_id_list[playerid];
+
+	if((page >= INV_LIST_SHOP ? INV_LIST_PLAYER : page) != list) // a shop shows the needs of the player
 		return;
 
 
@@ -106,16 +108,40 @@ stock NeedHurt(playerid)
 }
 
 
+// The skin has changed by itself: the big picture of the open inventory too
+static stock SkinShow(playerid)
+{
+	SetPlayerSkin(playerid, g_player_info[playerid][pi_skin]);
+
+	if(g_inventory_open[playerid] == 1 && g_id_list[playerid] == INV_LIST_PLAYER)
+		InventorySetBigSlot(playerid, g_player_info[playerid][pi_skin]);
+}
+
+
+// Clothes put on by a dirty player would be lost. Administrators do not get dirty.
+stock bool:NeedIsDirty(playerid)
+{
+	return g_player_info[playerid][pi_admin_level] == 0 && g_player_info[playerid][pi_hygiene] <= 0;
+}
+
+
 // Puts the skin of the player on, for a dirty one it becomes the skin of a homeless
 stock NeedUpdateSkin(playerid)
 {
 	new const race = g_player_info[playerid][pi_race] - 1;
 
-	if(g_player_info[playerid][pi_admin_level] == 0 && g_player_info[playerid][pi_hygiene] <= 0 && 0 <= race < sizeof HOMELESS_SKINS_MAN)
+	if(NeedIsDirty(playerid) && 0 <= race < sizeof HOMELESS_SKINS_MAN)
+	{
+		if(SKIN_DATA[g_player_info[playerid][pi_skin]][sk_wear] == 0)
+			SendClientMessage(playerid, COLOR_WARNING, "[!] Ваша одежда пришла в негодность от грязи. Примите ванну в своём или открытом доме: /hm");
+
+
 		g_player_info[playerid][pi_skin] = g_player_info[playerid][pi_sex] == 1 ? HOMELESS_SKINS_MAN[race] : HOMELESS_SKIN_WOMAN;
+		g_player_info[playerid][pi_skin_wear] = 0;
+	}
 
 
-	SetPlayerSkin(playerid, g_player_info[playerid][pi_skin]);
+	SkinShow(playerid);
 	PlayerPlaySound(playerid, 20802, 0.0, 0.0, 0.0);
 }
 
@@ -151,7 +177,7 @@ stock SkinTear(playerid, const text[])
 		g_player_info[playerid][pi_skin_wear] = 0;
 
 
-	SetPlayerSkin(playerid, g_player_info[playerid][pi_skin]);
+	SkinShow(playerid);
 	PlayerPlaySound(playerid, 17807, 0.0, 0.0, 0.0);
 	SetPlayerChatBubble(playerid, "%s", COLOR_PURPLE, RADIUS_TAG, 10000, text);
 }

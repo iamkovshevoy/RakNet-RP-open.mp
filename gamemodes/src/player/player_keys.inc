@@ -147,10 +147,12 @@ static stock KeysOnUse(playerid, area)
 		{
 			if(g_left_inventory[playerid][li_amount][1] > 0 && PlantSeed(playerid, g_left_inventory[playerid][li_item][1]))
 				HandsUseOne(playerid);
+			else
+				UseHandsOnTarget(playerid);
 		}
 
 		default:
-			UseItemOnVehicle(g_target_vehicle[playerid], playerid);
+			UseHandsOnTarget(playerid);
 	}
 }
 
@@ -325,6 +327,8 @@ static stock bool:KeysOnChange(playerid, KEY:newkeys, KEY:oldkeys)
 	{
 		if(g_player_area_id[playerid] != -1)
 			KeysOnUse(playerid, g_player_area_id[playerid]);
+		else
+			UseHandsOnTarget(playerid);
 
 		return true;
 	}
@@ -394,6 +398,7 @@ stock InterruptActions(playerid)
 
 	ActionStop(playerid, g_car_repair_timer[playerid]);
 	ActionStop(playerid, g_evidence_study_timer[playerid]);
+	ActionStop(playerid, g_evidence_clean_timer[playerid]);
 	ActionStop(playerid, g_car_respray_timer[playerid]);
 
 	if(g_car_refill_timer[playerid] != -1)

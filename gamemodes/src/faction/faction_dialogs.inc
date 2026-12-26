@@ -64,6 +64,10 @@ DialogResponse:FactionStoreItem(playerid, response, listitem, inputtext[])
 	}
 
 
+	InventorySaveFaction(faction);
+	InventorySaveCarried(playerid);
+
+
 	return 1;
 }
 

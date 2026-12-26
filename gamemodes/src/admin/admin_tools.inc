@@ -314,12 +314,18 @@ CMD:give(playerid, params[])
 		return SendClientMessage(playerid, COLOR_WARNING, "[!] от 1 до %i", sizeof ITEM_INFO - 1);
 
 
+	if(amount < 1)
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Количество должно быть не меньше 1");
+
+
 	if(ITEM_INFO[item][ii_type] != 0)
 		amount = 1;
 
 
 	if(GiveInventory(playerid, amount, item))
 		ShowMessageTd(playerid, "+", 1, item, amount);
+	else
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Инвентарь переполнен");
 
 
 	return 1;
@@ -351,6 +357,19 @@ CMD:clearinventory(playerid, params[])
 	for(new i = 0; i < INV_CELLS; i++)
 		g_inventory_slot_object[targetid][0][isl_item][i] = g_inventory_slot_object[targetid][0][isl_amount][i] = 0;
 
+
+	for(new i = CRAFT_LEFT; i <= CRAFT_RESULT; i++)
+		g_left_inventory[targetid][li_item][i] = g_left_inventory[targetid][li_amount][i] = 0;
+
+
+	if(g_carry_anim[targetid] != 0)
+	{
+		g_carry_anim[targetid] = 0;
+		SetPlayerSpecialActionEx(targetid, SPECIAL_ACTION_NONE);
+	}
+
+
+	ResetPlayerGun(targetid); // the hands
 
 	SendClientMessage(targetid, COLOR_SUCCESS, "Администратор %s очистил ваш инвентарь", g_player_info[playerid][pi_name]);
 	SendClientMessage(playerid, COLOR_SUCCESS, "Вы очистили инвентарь игрока %s", g_player_info[targetid][pi_name]);

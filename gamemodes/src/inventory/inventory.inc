@@ -5,22 +5,30 @@
 
 // Giving items, taking them in hand, crafting and clearing.
 
-// The first cell that takes the item: an empty one or, with stack, the same item that lies in piles. -1 - there is no room.
+// The cell that takes the item: with stack a pile of the same items, otherwise the first empty one. -1 - there is no room.
 static stock InventoryFindCell(playerid, item, bool:stack = true)
 {
+	new empty = -1;
+
 	for(new cell = 0; cell < INV_CELLS; cell++)
 	{
 		new inside = g_inventory_slot_object[playerid][INV_LIST_PLAYER][isl_item][cell];
 
 		if(inside == 0)
-			return cell;
+		{
+			if(empty == -1)
+				empty = cell;
+
+
+			continue;
+		}
 
 
 		if(stack && inside == item && ITEM_INFO[item][ii_type] == 0)
 			return cell;
 	}
 
-	return -1;
+	return empty;
 }
 
 
@@ -52,12 +60,12 @@ stock GiveInventory(playerid, value, itemid) return InventoryPut(playerid, value
 // The same, but adds it to a pile of such items if there is one
 stock InventoryGiveToPile(playerid, value, item) return InventoryPut(playerid, value, item, true);
 
-// Both parts of a guide, they lie next to each other in the table of items. Shows only what has got into the inventory.
-stock InventoryGiveGuide(playerid, first_part)
+// A guide of one or two parts, they lie next to each other in the table of items. Shows only what has got into the inventory.
+stock InventoryGiveGuide(playerid, first_part, parts = 2)
 {
 	new given = GiveInventory(playerid, 1, first_part) ? 1 : 0;
 
-	if(GiveInventory(playerid, 1, first_part + 1))
+	if(parts > 1 && GiveInventory(playerid, 1, first_part + 1))
 		given++;
 
 
@@ -65,7 +73,7 @@ stock InventoryGiveGuide(playerid, first_part)
 		ShowMessageTd(playerid, "+", 1, first_part + given - 1, given);
 
 
-	if(given < 2)
+	if(given < parts)
 		SendClientMessage(playerid, COLOR_WARNING, "[!] Инвентарь переполнен. Справочник можно купить в магазине 24/7");
 }
 
@@ -100,6 +108,23 @@ stock HandsGiveWeapon(playerid, item, ammo)
 }
 
 
+const ITEM_CAMERA = 538;
+
+// The camera is a weapon of the game, but not of the mod. Returns false for any other item.
+stock bool:HandsGiveCamera(playerid, item)
+{
+	if(item != ITEM_CAMERA)
+		return false;
+
+
+	ResetPlayerWeapons(playerid); // the film would add up
+	GivePlayerWeapon(playerid, WEAPON_CAMERA, 10);
+
+
+	return true;
+}
+
+
 // Puts the item in the empty hands and shows it in the window.
 static stock HandsTake(playerid, value, item)
 {
@@ -107,11 +132,14 @@ static stock HandsTake(playerid, value, item)
 	SetPlayerSpecialActionEx(playerid, SPECIAL_ACTION_NONE);
 	g_left_inventory[playerid][li_amount][1] = value;
 	g_left_inventory[playerid][li_item][1] = item;
+	g_player_temp[playerid][pt_items_changed] = true;
 
 	new kind = ITEM_INFO[item][ii_hands_gun];
 
 	if(kind == 1 || kind == 2)
 		HandsGiveWeapon(playerid, item, value);
+	else
+		HandsGiveCamera(playerid, item);
 
 
 	HandsPlayTake(playerid, item);
@@ -223,9 +251,13 @@ stock ResetPlayerGunEx(playerid)
 {
 	RemovePlayerAttachedObjectEx(playerid, HANDS_COORDS[g_left_inventory[playerid][li_item][1]][hn_slot]);
 	g_left_inventory[playerid][li_item][1] = g_left_inventory[playerid][li_amount][1] = 0;
+	g_player_temp[playerid][pt_items_changed] = true;
 	g_rubber_ammo[playerid] = 0;
 	HandsDisarm(playerid);
 	PlayerTextDrawHide(playerid, g_gui_inventory[playerid][INV_TD_AMMO]);
+
+	if(g_inventory_open[playerid] == 1)
+		InventoryFreeSlot(playerid, INV_TD_HANDS);
 
 	return 1;
 }

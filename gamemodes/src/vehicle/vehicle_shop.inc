@@ -51,7 +51,7 @@ stock const DEALERS[][E_DEALER] =
 // Row of DEALERS for the area where the player stands, -1 when nothing is sold there.
 stock DealerGet(playerid)
 {
-	new area = g_player_area_id[playerid];
+	new area = AreaFindPlace(playerid);
 
 	if(area == -1)
 		return -1;
@@ -153,18 +153,13 @@ stock DealerShowGoods(playerid, dealer)
 	g_player_temp[playerid][pt_shop_model] = 0;
 	g_player_temp[playerid][pt_shop_colour] = 0;
 	InventoryOpenPage(playerid, INV_LIST_GOODS, INV_TD_BUY);
+	InventoryShowPlayerLook(playerid);
 	DealerShowCells(playerid, dealer);
 
 	if(DEALERS[dealer][dl_kind] == DEALER_CARS)
 		ShopNameTabs(playerid, "BUMPER", "SPOILER", "ROOF", "WHEEL", "SKIRT", "COLOR");
 	else
 		ShopNameTabs(playerid);
-
-
-	InventorySetBigSlot(playerid, g_player_info[playerid][pi_skin]);
-	PlayerTextDrawSetString(playerid, g_gui_inventory[playerid][INV_TD_TITLE], "%s", g_player_info[playerid][pi_name]);
-	PlayerTextDrawSetString(playerid, g_gui_inventory[playerid][INV_TD_MENU], "_");
-	NeedShowPage(playerid);
 }
 
 
@@ -240,6 +235,10 @@ public OnOwnedVehiclesLoaded(player_account_id, playerid, type, SessionToken:ses
 		return 1;
 
 
+	if(g_id_list[playerid] != INV_LIST_PARKING) // another page is open by now, or the window is closed
+		return 1;
+
+
 	new
 		rows = cache_num_rows(),
 		count,
@@ -292,30 +291,30 @@ stock LoadParkingMenu(playerid)
 
 
 	new
-		areaid = g_player_area_id[playerid],
+		areaid = AreaFindPlace(playerid),
 		type = PARKING_GARAGE;
 
 	if(areaid == -1)
 	{
 		if(g_player_info[playerid][pi_house] == -1)
-			return 1;
+			return SendClientMessage(playerid, COLOR_WARNING, "[!] Чтобы вызвать личный транспорт, нужен свой дом или ангар");
 	}
 	else
 	{
 		type = ParkingGetType(g_area_type[areaid]);
 
 		if(type == -1)
-			return 1;
+			return SendClientMessage(playerid, COLOR_WARNING, "[!] Здесь нельзя вызвать личный транспорт");
 
 
 		if(type == PARKING_GARAGE)
 		{
 			if(g_house_info[g_area_id[areaid]][hi_owned] != g_player_info[playerid][pi_id])
-				return 1;
+				return SendClientMessage(playerid, COLOR_WARNING, "[!] Этот гараж не принадлежит вам");
 		}
 
 		else if(g_player_info[playerid][pi_hangar] <= 0)
-			return SendClientMessage(playerid, COLOR_WARNING, "[!] [Аэропорт] Этот ангар не пренадлежит вам, вы можете приобрести его на въезде в Аэропорт");
+			return SendClientMessage(playerid, COLOR_WARNING, "[!] [Аэропорт] Этот ангар не принадлежит вам, вы можете приобрести его на въезде в Аэропорт");
 	}
 
 
@@ -328,11 +327,8 @@ stock LoadParkingMenu(playerid)
 	PlayerPlaySound(playerid, 17803, 0.0, 0.0, 0.0);
 	InventoryUnselectLeft(playerid);
 	SetDefaultTd(playerid);
-	PlayerTextDrawSetString(playerid, g_gui_inventory[playerid][INV_TD_USE], "_");
-	PlayerTextDrawSetString(playerid, g_gui_inventory[playerid][INV_TD_GIVE], "_");
-	PlayerTextDrawSetString(playerid, g_gui_inventory[playerid][INV_TD_DROP], "_");
-	PlayerTextDrawSetString(playerid, g_gui_inventory[playerid][INV_TD_INFO], "_");
-	PlayerTextDrawSetString(playerid, g_gui_inventory[playerid][INV_TD_DELETE], "_");
+	ShopNameTabs(playerid, .park = "PARK");
+	PlayerTextDrawHide(playerid, g_gui_inventory[playerid][INV_TD_MENU]);
 	PlayerTextDrawBoxColour(playerid, g_gui_inventory[playerid][INV_TD_PARK], PRESS_BUTTON);
 	PlayerTextDrawShow(playerid, g_gui_inventory[playerid][INV_TD_PARK]);
 	g_id_list[playerid] = g_old_list_over[playerid] = INV_LIST_PARKING;

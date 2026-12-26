@@ -270,16 +270,27 @@ static stock PlantCreateSprout(kind, Float:x, Float:y, Float:z, Float:angle, wor
 }
 
 
+stock PlantIsSeed(item)
+{
+	new const kind = ITEM_INFO[item][ii_type_used];
+
+	return kind == PLANT_BUSH || kind == PLANT_TREE || kind == PLANT_WHEAT;
+}
+
+
 // A plant grows out of a seed: a bush, a tree or wheat. Returns 1 if the seed was used.
 stock PlantSeed(playerid, item)
 {
-	new kind = ITEM_INFO[item][ii_type_used];
+	if(!PlantIsSeed(item))
+		return 0;
 
-	if(kind != PLANT_BUSH && kind != PLANT_TREE && kind != PLANT_WHEAT || !PlantCanSow(playerid, item))
+
+	if(!PlantCanSow(playerid, item))
 		return 0;
 
 
 	new
+		kind = ITEM_INFO[item][ii_type_used],
 		Float:x,
 		Float:y,
 		Float:z,

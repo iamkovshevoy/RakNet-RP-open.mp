@@ -67,7 +67,7 @@ stock SellItems(playerid, amount, bizid)
 		SendClientMessage(playerid, -1, "Вы заработали {55AAFF}%i$", money);
 	}
 	else
-		SendClientMessage(playerid, -1, "Вы положили на склад {55AAFF}%i ящиков", amount);
+		SendClientMessage(playerid, -1, "Вы положили на склад {55AAFF}%i ящ.", amount);
 
 
 	UpdateInventorySlot(playerid, InventoryTakeFromCell(playerid, list, cell, amount), id, list);
@@ -93,7 +93,7 @@ stock DbLoadItems(playerid, bizid, vehicleid)
 
 	if(g_business_info[bizid][bi_farm_stock] < CRATES_IN_CELL)
 	{
-		SendClientMessage(playerid, -1, "Для загрузки в транспорт нужно иметь минимум %i ящиков плодов на складе", CRATES_IN_CELL);
+		SendClientMessage(playerid, -1, "Для загрузки в транспорт нужно иметь минимум %i ящ. плодов на складе", CRATES_IN_CELL);
 
 		return 0;
 	}
@@ -128,7 +128,7 @@ stock DbLoadItems(playerid, bizid, vehicleid)
 
 
 	g_flood_unload_items[playerid] = g_unix + 130;
-	SendClientMessage(playerid, -1, "Загружено: {55AAFF}%i ящиков", loaded);
+	SendClientMessage(playerid, -1, "Загружено: {55AAFF}%i ящ.", loaded);
 	FarmSaveStock(bizid);
 
 
@@ -182,7 +182,7 @@ stock DbUnloadItems(playerid, vehicleid, price, item)
 	}
 
 
-	SendClientMessage(playerid, -1, "Выгружено: {55AAFF}%i | Вы получили: %i$ | Прибыль в Бизнес: %i$", amount, wage, profit);
+	SendClientMessage(playerid, -1, "Выгружено: {55AAFF}%i | Вы получили: %i$ | Прибыль бизнеса: %i$", amount, wage, profit);
 
 
 	return amount;
@@ -234,13 +234,19 @@ stock DbUnloadHarvesterItems(playerid, bizid, vehicleid)
 		return SendClientMessage(playerid, COLOR_WARNING, "[!] Недостаточно места на складе бизнеса");
 
 
+	new const
+		bool:worker = (g_player_info[playerid][pi_job] == bizid),
+		payment = g_business_info[bizid][bi_entrance_cost] * value;
+
+	if(worker && g_business_info[bizid][bi_cash] < payment)
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Недостаточно средств на счету бизнеса");
+
+
 	HarvestCount(vehicleid, .remove = true);
 	g_business_info[bizid][bi_farm_stock] += value;
 
-	if(g_player_info[playerid][pi_job] == bizid)
+	if(worker)
 	{
-		new const payment = g_business_info[bizid][bi_entrance_cost] * value;
-
 		g_business_info[bizid][bi_cash] -= payment;
 		MoneyGiveCash(playerid, payment);
 		SendClientMessage(playerid, -1, "Выгружено: {55AAFF}%i | Вы получили: %i$", value, payment);

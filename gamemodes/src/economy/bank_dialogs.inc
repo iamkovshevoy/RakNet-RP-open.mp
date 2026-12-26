@@ -176,7 +176,7 @@ static stock BankOnCommonRow(playerid, row)
 				Dialog:BankDonateCity,
 				DIALOG_STYLE_LIST,
 				"Банковские услуги",
-				"город Лос Сантос\nгород Сан Фиерро\nгород Лас Вентурас",
+				"город Лос-Сантос\nгород Сан-Фиерро\nгород Лас-Вентурас",
 				"Выбрать",
 				"Отмена"
 			);
@@ -308,7 +308,7 @@ DialogResponse:PayPhone(playerid, response, listitem, inputtext[])
 
 
 	if(g_player_info[playerid][pi_mobile] > 5000)
-		return SendClientMessage(playerid, COLOR_DANGER, "Баланс более 5000$ платёж не возможен");
+		return SendClientMessage(playerid, COLOR_DANGER, "Баланс более 5000$, платёж невозможен");
 
 
 	MoneyGiveCash(playerid, -amount);
@@ -316,7 +316,6 @@ DialogResponse:PayPhone(playerid, response, listitem, inputtext[])
 	SendClientMessage(playerid, COLOR_WHITE, "- Сумма к оплате %i$", amount);
 	SendClientMessage(playerid, COLOR_WHITE, "- Запрос принят, ожидайте поступления денежных средств");
 	SendClientMessage(playerid, COLOR_NOTICE, "SMS: Баланс пополнен на сумму %i$. Отправитель: RakNet Telecom", amount);
-	AccountUpdateInt(playerid, "Mobile", g_player_info[playerid][pi_mobile]);
 	SetPlayerChatBubble(playerid, "кладёт на счёт телефона", COLOR_PURPLE, RADIUS_TAG, 10000);
 
 
@@ -328,6 +327,10 @@ DialogResponse:BankDonateCity(playerid, response, listitem, inputtext[])
 {
 	if(!response)
 		return BankOpenMenu(playerid);
+
+
+	if(!(0 <= listitem < MAX_CITIES))
+		return 1;
 
 
 	g_player_temp[playerid][pt_bank_city] = listitem;
@@ -353,7 +356,7 @@ DialogResponse:BankDonate(playerid, response, listitem, inputtext[])
 
 	new amount = strval(inputtext);
 
-	if(!(0 <= amount <= 9999999))
+	if(!(1 <= amount <= 9999999))
 	{
 		SendClientMessage(playerid, COLOR_DANGER, "Неверная сумма");
 
@@ -399,7 +402,7 @@ DialogResponse:BankPut(playerid, response, listitem, inputtext[])
 
 
 	if(!(1 <= amount <= 1000000))
-		return SendClientMessage(playerid, COLOR_WARNING, "Нельзя положить больше 1 000 000$");
+		return SendClientMessage(playerid, COLOR_WARNING, "Введите сумму от 1$ до 1 000 000$");
 
 
 	MoneyGiveCash(playerid, -amount);
@@ -438,13 +441,13 @@ DialogResponse:BankTake(playerid, response, listitem, inputtext[])
 
 
 	if(!(1 <= amount <= 1000000))
-		return SendClientMessage(playerid, COLOR_WARNING, "Нельзя снять более 1 000 000");
+		return SendClientMessage(playerid, COLOR_WARNING, "Введите сумму от 1$ до 1 000 000$");
 
 
 	MoneyGiveCash(playerid, amount);
 	MoneyGiveBank(playerid, -amount);
 	BankShowReceipt(playerid, "Снято со счёта", amount);
-	SetPlayerChatBubble(playerid, "снял деньги с банка", COLOR_PURPLE, RADIUS_TAG, 10000);
+	SetPlayerChatBubble(playerid, "снял деньги из банка", COLOR_PURPLE, RADIUS_TAG, 10000);
 
 
 	return 1;

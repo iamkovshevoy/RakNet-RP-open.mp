@@ -73,7 +73,7 @@ stock bool:JobIsStockEmpty(playerid)
 
 	if(g_player_unofficial_job[playerid][FOOT_JOB_ARMS] && g_loading_stock[STOCK_WEAPON_PARTS] < 1)
 	{
-		SendClientMessage(playerid, COLOR_WARNING, "[!] Склад пуст, ждите пока дальнобойщик завезёт детали");
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Склад пуст, ждите, пока дальнобойщик завезёт детали");
 
 		return true;
 	}

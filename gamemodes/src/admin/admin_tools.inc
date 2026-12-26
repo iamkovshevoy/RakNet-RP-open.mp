@@ -129,7 +129,7 @@ CMD:cp(playerid, params[])
 		return 1;
 
 
-	new targetid = AdminReadTarget(playerid, params, "/cp [id игрока]");
+	new targetid = AdminReadJunior(playerid, params, "/cp [id игрока]");
 
 	if(targetid == INVALID_PLAYER_ID)
 		return 1;
@@ -216,6 +216,10 @@ CMD:sethp(playerid, params[])
 
 
 	if(targetid == INVALID_PLAYER_ID)
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не подключён к серверу");
+
+
+	if(!AdminIsJunior(playerid, targetid))
 		return 1;
 
 
@@ -311,7 +315,7 @@ CMD:give(playerid, params[])
 
 
 	if(!(1 <= item < sizeof ITEM_INFO))
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] от 1 до %i", sizeof ITEM_INFO - 1);
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] ID предмета должен быть от 1 до %i", sizeof ITEM_INFO - 1);
 
 
 	if(amount < 1)
@@ -345,7 +349,7 @@ CMD:clearinventory(playerid, params[])
 
 
 	if(targetid == INVALID_PLAYER_ID)
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не подключен к серверу");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не подключён к серверу");
 
 
 	if(!AdminIsJunior(playerid, targetid))
@@ -394,7 +398,7 @@ CMD:test8(playerid, params[])
 		Float:zoom;
 
 	if(sscanf(params, "iffff", model, x, y, z, zoom))
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Использование: /test8 [ид обекта] [xyzr]");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Использование: /test8 [ид объекта] [xyzr]");
 
 
 	PlayerTextDrawSetPreviewModel(playerid, g_gui_infobox[playerid][1], model);
@@ -419,7 +423,7 @@ CMD:weather(playerid, params[])
 	new weather;
 
 	if(sscanf(params, "i", weather) || !(1 <= weather <= 50))
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Использование: /weather [Погоды: 1 - 50]");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Использование: /weather [погода: 1-50]");
 
 
 	SetWeather(weather);
@@ -463,12 +467,12 @@ CMD:scars(playerid, params[])
 		return SendClientMessage(playerid, COLOR_WARNING, "[!] Использование: /scars [id авто]");
 
 
-	if(vehicleid == INVALID_VEHICLE_ID)
-		return SendClientMessage(playerid, COLOR_DANGER, "Ошибка транспорт не существует");
+	if(!IsValidVehicle(vehicleid))
+		return SendClientMessage(playerid, COLOR_DANGER, "Ошибка: транспорт не существует");
 
 
 	SetVehicleToRespawnEx(vehicleid);
-	SendClientMessage(playerid, COLOR_DANGER, "Заспавнен транспорт: id %i", vehicleid);
+	SendClientMessage(playerid, COLOR_DANGER, "Транспорт возвращён на место: ID %i", vehicleid);
 
 
 	return 1;

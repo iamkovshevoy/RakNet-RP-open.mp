@@ -55,7 +55,7 @@ CMD:hm(playerid)
 	format(
 		list,
 		sizeof list,
-		"- Дверь | %s\n%s- Принять ванну\n- Продать квартиру",
+		"- Дверь | %s\n%s- Принять ванну\n- Продать дом",
 		g_house_info[house][hi_lock] ? "Закрыто" : "Открыто",
 		garage ? "- Гараж\n" : ""
 	);
@@ -112,11 +112,11 @@ CMD:sellhouse(playerid, params[])
 		price;
 
 	if(sscanf(params, "ui", targetid, price))
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Использование: /sellhouse [id] [Цена]");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Использование: /sellhouse [id] [цена]");
 
 
 	if(targetid == INVALID_PLAYER_ID)
-		return 1;
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не подключён к серверу");
 
 
 	if(!IsPlayerNearPlayer(8.0, playerid, targetid))
@@ -177,7 +177,12 @@ CMD:house(playerid, params[])
 		return SendClientMessage(playerid, COLOR_WARNING, "[!] В базе нет такого дома");
 
 	else
+	{
+		SetPlayerInteriorEx(playerid, 0);
+		SetPlayerVirtualWorldEx(playerid, 0);
 		SetPlayerPosEx(playerid, g_house_info[params[0]][hi_entrancex], g_house_info[params[0]][hi_entrancey], g_house_info[params[0]][hi_entrancez]);
+	}
+
 
 	return 1;
 }

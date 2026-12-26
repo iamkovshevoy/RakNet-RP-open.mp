@@ -57,8 +57,8 @@ static enum E_CARGO_PLACE
 static const CARGO_PLACES[][E_CARGO_PLACE] =
 {
 	// fuel station: what it sells and the prices are in CargoGetLoadItem, CargoGetLoadPrice, CargoGetUnloadPrice
-	{AREA_TYPE_GAS_STATION, 0, 0, -1, "", 502, 0, "Бочек с Бензином"},
-	{AREA_TYPE_BUSINESS_UNLOAD, 0, 0, -1, "", 567, 35, "Коробок с Продуктами"}, // business
+	{AREA_TYPE_GAS_STATION, 0, 0, -1, "", 502, 0, "Бочек с бензином"},
+	{AREA_TYPE_BUSINESS_UNLOAD, 0, 0, -1, "", 567, 35, "Коробок с продуктами"}, // business
 	{AREA_TYPE_OIL_REFINERY, 502, 2, -1, "", 0, 0, ""}, // oil refinery
 	{AREA_TYPE_FOOD_FACTORY, 567, 2, STOCK_FOOD, "продуктов", 0, 0, ""}, // food factory
 	{AREA_TYPE_WOOD_STOCK, 0, 0, -1, "", 568, 22, "Древесины"}, // timber warehouse
@@ -86,7 +86,7 @@ stock StockChange(stock_index, amount)
 	{
 		case STOCK_ORE:
 		{
-			format(text, sizeof text, "{92000a}Переработанная руда:\nНа складе:\n %i кг\nЦена за 1кг: %i$", left, ORE_LOAD_PRICE);
+			format(text, sizeof text, "{92000a}Переработанная руда:\nНа складе:\n %i кг\nЦена за 1 кг: %i$", left, ORE_LOAD_PRICE);
 			UpdateDynamic3DTextLabelText(g_metal_label, COLOR_NOTICE, text);
 
 			return;
@@ -98,7 +98,7 @@ stock StockChange(stock_index, amount)
 			format(
 				text,
 				sizeof text,
-				"ПОКУПКА/ПРОДАЖА ДРЕВЕСИНЫ\nДров на складе: %i кг\nВывоз: цена 1кг: %i$\nЦена за 10 древесины: %i$",
+				"ПОКУПКА/ПРОДАЖА ДРЕВЕСИНЫ\nДров на складе: %i кг\nВывоз: цена за 1 кг: %i$\nЦена за 10 кг древесины: %i$",
 				left,
 				WOOD_LOAD_PRICE,
 				10 * ORE_PRICE
@@ -143,9 +143,9 @@ static stock StockCreateSigns()
 
 	new text[150];
 
-	format(text, sizeof text, "ПОКУПКА\nТравка лёгкая: %i$\nТравка тяжёлая %i$", 5, 10);
+	format(text, sizeof text, "ПОКУПКА\nТравка лёгкая: %i$\nТравка тяжёлая: %i$", 5, 10);
 	SetDynamicObjectMaterialText(g_objects_text[1], 0, text, OBJECT_MATERIAL_SIZE_512x256, "Tahoma", 24, 1, COLOR_WHITE, 0, OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
-	format(text, sizeof text, "ПОКУПКА РУДЫ\n\nЦена за 10 руды: %i$", 10 * ORE_PRICE);
+	format(text, sizeof text, "ПОКУПКА РУДЫ\n\nЦена за 10 кг руды: %i$", 10 * ORE_PRICE);
 	SetDynamicObjectMaterialText(g_objects_text[2], 0, text, OBJECT_MATERIAL_SIZE_512x256, "Tahoma", 20, 1, COLOR_WHITE, 0, OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
 	format(text, sizeof text, "ПОКУПКА ПРОДУКТОВ\n\nЦена за 10 упаковок: %i$", 10 * ORE_PRICE);
 	SetDynamicObjectMaterialText(g_objects_text[3], 0, text, OBJECT_MATERIAL_SIZE_512x256, "Tahoma", 20, 1, COLOR_WHITE, 0, OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
@@ -713,7 +713,7 @@ static stock CargoLoad(playerid, place)
 
 
 	if(g_player_info[playerid][pi_cash] < cost)
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] У вас не достаточно денег");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] У вас недостаточно денег");
 
 
 	new vehicleid = GetPlayerVehicleID(playerid);
@@ -736,6 +736,7 @@ static stock CargoLoad(playerid, place)
 
 	ShowMessageTd(playerid, "+", 1, item, value);
 	MoneyGiveCash(playerid, -cost);
+	InventorySaveBoot(vehicleid); // the money is saved at once too
 
 	if(stock_index != -1)
 		StockChange(stock_index, -value);
@@ -763,11 +764,11 @@ static stock CargoBuyAtGasStation(playerid, place)
 
 
 	if(g_player_info[playerid][pi_cash] < cost)
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] У вас не достаточно денег");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] У вас недостаточно денег");
 
 
 	if(uses_fuel && g_gas_station_info[id][gs_fuel_amount] < value)
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] На этой азс нет столько бензина");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] На этой АЗС нет столько бензина");
 
 
 	if(item == 502) // straight into the tank
@@ -856,7 +857,7 @@ static stock CargoUnload(playerid, place)
 		case AREA_TYPE_GAS_STATION:
 		{
 			if(g_gas_station_info[id][gs_fuel_amount] + value > g_gas_station_info[id][gs_max_fuel])
-				return SendClientMessage(playerid, COLOR_WARNING, "[!] Столько не поместится в АЗС");
+				return SendClientMessage(playerid, COLOR_WARNING, "[!] Столько не поместится на АЗС");
 
 
 			if(g_gas_station_info[id][gs_cash] - cost < 2000)
@@ -871,7 +872,7 @@ static stock CargoUnload(playerid, place)
 		case AREA_TYPE_BUSINESS_UNLOAD:
 		{
 			if(g_business_info[id][bi_products] + value > g_business_info[id][bi_max_products])
-				return SendClientMessage(playerid, COLOR_WARNING, "[!] Столько не поместится в Бизнес");
+				return SendClientMessage(playerid, COLOR_WARNING, "[!] Столько не поместится на складе бизнеса");
 
 
 			if(g_business_info[id][bi_cash] - cost < 2000)

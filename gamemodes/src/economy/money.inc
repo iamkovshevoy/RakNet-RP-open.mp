@@ -21,6 +21,7 @@ stock MoneyGivePhone(playerid, money)
 {
 	MoneyShow(playerid, MONEY_ITEM_PHONE, money);
 	g_player_info[playerid][pi_mobile] += money;
+	AccountUpdateInt(playerid, "Mobile", g_player_info[playerid][pi_mobile]);
 
 	return 1;
 }
@@ -30,6 +31,7 @@ stock MoneyGiveBank(playerid, money)
 {
 	MoneyShow(playerid, MONEY_ITEM_BANK, money);
 	g_player_info[playerid][pi_bank] += money;
+	AccountUpdateInt(playerid, "Bank", g_player_info[playerid][pi_bank]); // at once, as the cash: a crash must not double the money
 
 	return 1;
 }
@@ -53,11 +55,11 @@ static stock MoneyCheckQuest(playerid)
 			Dialog_Message(playerid, "Старый друг",
 				"Джимми:\n\n\
 				Привет\n\
-				У меня возникли проблемы в Либерти Сити\n\n\
-				Давай я по быстрому тебе объясню что делать дальше\n\
-				Как я понимаю у тебя уже есть деньги?\n\
-				Теперь отправляйся в Автошколу чтобы как все ездить на авто\n\
-				Автошкола находится в Сан Фиерро\n\n\
+				У меня возникли проблемы в Либерти-Сити\n\n\
+				Давай я по-быстрому тебе объясню, что делать дальше\n\
+				Как я понимаю, у тебя уже есть деньги?\n\
+				Теперь отправляйся в автошколу, чтобы, как все, ездить на авто\n\
+				Автошкола находится в Сан-Фиерро\n\n\
 				Удачи, мне нужно бежать, я перезвоню",
 				"Хорошо");
 			JimmySaveStage(playerid, 4);

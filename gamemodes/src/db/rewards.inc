@@ -37,7 +37,7 @@ public OnCashBackLoaded(player_account_id, playerid, SessionToken:session)
 
 	if(cash <= 0)
 	{
-		SendClientMessage(playerid, COLOR_WARNING, "[!] Вам нечего забирать из аукциона");
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Вам нечего забирать с аукциона");
 
 		return 1;
 	}
@@ -95,7 +95,7 @@ public OnReferLoaded(name[], player_account_id, playerid, SessionToken:session)
 
 
 	g_player_info[playerid][pi_refer_id] = CacheGetInt(0, "member_id");
-	strmid(g_player_info[playerid][pi_refer], name, 0, strlen(name), MAX_PLAYER_NAME);
+	strmid(g_player_info[playerid][pi_refer], name, 0, strlen(name), LEN_PLAYER_NAME);
 
 	new query[139];
 
@@ -160,7 +160,7 @@ public OnReferRewardLoaded(player_account_id, playerid, member_id, gifts_for_me,
 	if(id != INVALID_PLAYER_ID)
 	{
 		MoneyGiveBank(id, gifts_for_friends);
-		SendClientMessage(id, COLOR_NOTICE, "- Поздравляем, вы получили %i за приглашение игрока %s", gifts_for_friends, g_player_info[playerid][pi_name]);
+		SendClientMessage(id, COLOR_NOTICE, "- Поздравляем, вы получили %i$ за приглашение игрока %s", gifts_for_friends, g_player_info[playerid][pi_name]);
 	}
 	else
 	{

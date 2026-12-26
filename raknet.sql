@@ -266,6 +266,7 @@ CREATE TABLE `members` (
   `profile_setup` int(1) NOT NULL,
   `Refer` varchar(24) CHARACTER SET cp1251 COLLATE cp1251_general_cs NOT NULL,
   `ReferID` int(11) NOT NULL,
+  `WaitingGift` int(11) NOT NULL DEFAULT 0,
   `last_login_on_server` int(11) NOT NULL DEFAULT 0,
   `login_lvl` int(1) NOT NULL DEFAULT 0,
   `Char_Valve` int(4) NOT NULL DEFAULT 100,

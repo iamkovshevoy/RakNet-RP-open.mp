@@ -78,7 +78,7 @@ DialogResponse:ItemGive(playerid, response, listitem, inputtext[])
 				give_text[70 + LEN_ITEM_TITLE];
 
 			ItemFormatTitle(item, amount, title, sizeof title);
-			format(give_text, sizeof give_text, "- %s\nХочет передать вам предмет\n\n%s", g_player_info[playerid][pi_name], title);
+			format(give_text, sizeof give_text, "- %s\nхочет передать вам предмет\n\n%s", g_player_info[playerid][pi_name], title);
 
 			if(!DialogOpenPartner(target, playerid, Dialog:ItemOffer, DIALOG_STYLE_MSGBOX, "Передача", give_text, "Принять", "Отмена"))
 				return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок занят, повторите позже");
@@ -124,7 +124,7 @@ DialogResponse:ItemOffer(playerid, response, listitem, inputtext[])
 {
 	if(!response)
 	{
-		SetPlayerChatBubble(playerid, "Отказался от предложения", COLOR_PURPLE, RADIUS_TAG, 10000);
+		SetPlayerChatBubble(playerid, "отказался(-ась) от предложения", COLOR_PURPLE, RADIUS_TAG, 10000);
 
 		return 1;
 	}
@@ -208,7 +208,7 @@ static stock MoneyWriteLog(playerid, targetid, amount)
 	format(
 		text,
 		sizeof text,
-		"<ID:%i> Игрок: %s Передал - %i | <ID:%i> Игрок: %s Получил - %i",
+		"<ID:%i> Игрок: %s передал: %i | <ID:%i> Игрок: %s получил: %i",
 		playerid,
 		g_player_info[playerid][pi_name],
 		amount,
@@ -235,7 +235,7 @@ DialogResponse:GiveMoney(playerid, response, listitem, inputtext[])
 {
 	if(!response)
 	{
-		SetPlayerChatBubble(playerid, "Убрал бумажник в карман", COLOR_PURPLE, RADIUS_TAG, 10000);
+		SetPlayerChatBubble(playerid, "убрал(а) бумажник в карман", COLOR_PURPLE, RADIUS_TAG, 10000);
 
 		return 1;
 	}
@@ -250,11 +250,11 @@ DialogResponse:GiveMoney(playerid, response, listitem, inputtext[])
 
 
 	if(!(1 <= amount <= 100000))
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Неверная сумма, не более 100000 и не менее 1");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Неверная сумма, введите от 1$ до 100 000$");
 
 
 	if(g_player_info[playerid][pi_cash] < amount)
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] У Вас нет столько денег");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] У вас нет столько денег");
 
 
 	if(!IsPlayerNearPlayer(5.0, playerid, targetid))
@@ -265,7 +265,7 @@ DialogResponse:GiveMoney(playerid, response, listitem, inputtext[])
 	MoneyGiveCash(targetid, amount);
 	MoneyWriteLog(playerid, targetid, amount);
 
-	SetPlayerChatBubble(playerid, "Достал бумажник и передал(а) деньги %s", COLOR_PURPLE, RADIUS_TAG, 10000, g_player_info[targetid][pi_name]);
+	SetPlayerChatBubble(playerid, "достал(а) бумажник и передал(а) деньги %s", COLOR_PURPLE, RADIUS_TAG, 10000, g_player_info[targetid][pi_name]);
 	MoneyStopAnimation(playerid);
 	MoneyStopAnimation(targetid);
 	TimerStop(g_giver_timers[targetid]);
@@ -288,7 +288,7 @@ static stock SellReadAmount(playerid, const inputtext[], bool:farm)
 	if(!sscanf(inputtext, "i", amount))
 	{
 		if(amount < 1 || amount > 1000)
-			SendClientMessage(playerid, COLOR_WARNING, "[Продажа] Нельзя более 1000 и менее 1");
+			SendClientMessage(playerid, COLOR_WARNING, "[Продажа] Введите количество от 1 до 1000");
 
 		else
 		{
@@ -362,11 +362,11 @@ static stock SellShowEarned(playerid, item, amount, money)
 		return;
 
 
-	SendClientMessage(playerid, COLOR_SUCCESS, "Вы можете зарабатывать больше если у вас VIP аккаунт");
+	SendClientMessage(playerid, COLOR_SUCCESS, "Вы можете зарабатывать больше, если у вас VIP-аккаунт");
 	SendClientMessage(playerid, COLOR_SUCCESS, "Для этого в панели игрока выберите раздел 'Пополнить счёт'");
-	SendClientMessage(playerid, -1, "- Заработок с Bronze VIP: {FF8080}$%i", amount * ORE_PRICE_BRONZE);
-	SendClientMessage(playerid, -1, "- Заработок с Silver VIP: {FF8080}$%i", amount * ORE_PRICE_SILVER);
-	SendClientMessage(playerid, -1, "- Заработок с Gold VIP:  {FF8080}$%i", amount * ORE_PRICE_GOLD);
+	SendClientMessage(playerid, -1, "- Заработок с Bronze VIP: {FF8080}%i$", amount * ORE_PRICE_BRONZE);
+	SendClientMessage(playerid, -1, "- Заработок с Silver VIP: {FF8080}%i$", amount * ORE_PRICE_SILVER);
+	SendClientMessage(playerid, -1, "- Заработок с Gold VIP:  {FF8080}%i$", amount * ORE_PRICE_GOLD);
 }
 
 
@@ -510,7 +510,7 @@ DialogResponse:ItemUseCount(playerid, response, listitem, inputtext[])
 		if(!wrong)
 			SendClientMessage(playerid, BOX_COLOR_ON_OVER_GLOBAL, "[Инвентарь] У вас всего: %i", count);
 
-		return Dialog_Open(playerid, Dialog:ItemUseCount, DIALOG_STYLE_INPUT, "Количество", "Введите количество которое хотите использовать", "Да", "Отмена");
+		return Dialog_Open(playerid, Dialog:ItemUseCount, DIALOG_STYLE_INPUT, "Количество", "Введите количество, которое хотите использовать", "Да", "Отмена");
 	}
 
 
@@ -628,7 +628,7 @@ static stock ItemAskAmount(playerid)
 		Dialog:ItemTake,
 		DIALOG_STYLE_INPUT,
 		"Введите количество",
-		"Введите количество которое хотите взять\nПредмет будет помещён в свободный слот в инвентаре",
+		"Введите количество, которое хотите взять\nПредмет будет помещён в свободный слот в инвентаре",
 		"Да",
 		"Отмена"
 	);

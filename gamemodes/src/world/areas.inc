@@ -85,17 +85,17 @@ static stock AreaOnFactionDepot(playerid)
 		);
 	}
 	else
-		SendClientMessage(playerid, COLOR_WARNING, "[!] Возьмите предмет в руки чтобы положить его на склад фракции");
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Возьмите предмет в руки, чтобы положить его на склад фракции");
 }
 
 
 static stock AreaOnMineInfo(playerid)
 {
 	Dialog_Message(playerid, "Шахта",
-	"Тут Вы можете устроиться на работу шахтёром\n\
-	Для этого спуститесь в глубь Каррера и найдите примерочную,\n\
-	там Вам выдадут спецодежду и необходимый инструмент, а также\n\
-	расскажут что делать дальше\n\n\n\
+	"Тут вы можете устроиться на работу шахтёром\n\
+	Для этого спуститесь вглубь карьера и найдите примерочную,\n\
+	там вам выдадут спецодежду и необходимый инструмент, а также\n\
+	расскажут, что делать дальше\n\n\n\
 	Шахта специализируется на добыче железной руды, из которой\n\
 	потом на заводе получают металл. Он широко применяется на\n\
 	других предприятиях, поэтому регулярная добыча руды очень важна\n\
@@ -115,9 +115,9 @@ static stock AreaOnLumberJob(playerid)
 static stock AreaOnMineJob(playerid)
 {
 	if(g_player_unofficial_job[playerid][FOOT_JOB_MINE])
-		Dialog_Open(playerid, Dialog:MineEnd, DIALOG_STYLE_MSGBOX, "Работа шахтера", "Вы действительно желаете закончить рабочий день?", "Да", "Нет");
+		Dialog_Open(playerid, Dialog:MineEnd, DIALOG_STYLE_MSGBOX, "Работа шахтёра", "Вы действительно желаете закончить рабочий день?", "Да", "Нет");
 	else
-		Dialog_Open(playerid, Dialog:MineStart, DIALOG_STYLE_MSGBOX, "Работа шахтера", "Вы желаете начать добычу руды?", "Да", "Нет");
+		Dialog_Open(playerid, Dialog:MineStart, DIALOG_STYLE_MSGBOX, "Работа шахтёра", "Вы желаете начать добычу руды?", "Да", "Нет");
 }
 
 
@@ -166,7 +166,7 @@ static stock AreaOnArmsFactoryJob(playerid)
 	}
 
 	else if(g_player_info[playerid][pi_member] != 10 || g_player_info[playerid][pi_rank] < 10)
-		SendClientMessage(playerid, COLOR_WARNING, "[!] Только для армии 51 (10+ ранг)");
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Только для военных Зоны 51 с 10 ранга");
 
 	else
 	{
@@ -243,7 +243,7 @@ static stock AreaOnHangar(playerid)
 			Dialog:HangarBuy,
 			DIALOG_STYLE_MSGBOX,
 			"Аэропорт",
-			"Хотите купить ангар?\nАнгар открывает вам доступ к воздушному транспорту.\nцена: 100 000$",
+			"Хотите купить ангар?\nАнгар открывает вам доступ к воздушному транспорту.\nЦена: 100 000$",
 			"Да",
 			"Нет"
 		);
@@ -255,7 +255,7 @@ static stock AreaOnHangar(playerid)
 			Dialog:HangarBuy,
 			DIALOG_STYLE_MSGBOX,
 			"Аэропорт",
-			"Хотите увеличить вместимость ангара?\nВы сможете хранить больше воздушного транспорта.\nцена улучшения: 100 000$",
+			"Хотите увеличить вместимость ангара?\nВы сможете хранить больше воздушного транспорта.\nЦена улучшения: 100 000$",
 			"Да",
 			"Нет"
 		);
@@ -303,7 +303,7 @@ static stock AreaOnBusiness(playerid, businessid)
 {
 	new text[60];
 
-	format(text, sizeof text, "BIZNES %i - ~w~press key ~y~~k~~GROUP_CONTROL_BWD~", businessid);
+	format(text, sizeof text, "BUSINESS %i - ~w~press key ~y~~k~~GROUP_CONTROL_BWD~", businessid);
 	ShowMessageTd(playerid, text, 0);
 }
 

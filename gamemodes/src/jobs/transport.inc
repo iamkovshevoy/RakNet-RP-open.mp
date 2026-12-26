@@ -198,14 +198,15 @@ stock BusPay(playerid, vehicleid)
 		fine = 100;
 
 
-	format(text, sizeof text, "Штраф за порчу общественного транспорта: -%i$", fine);
-	SendClientMessage(playerid, COLOR_SUCCESS, "%s", text);
+	if(fine > 0)
+		SendClientMessage(playerid, COLOR_SUCCESS, "Штраф за порчу общественного транспорта: -%i$", fine);
+
 
 	if(route < 1 || route >= sizeof BUS_ROUTE_PAY)
 		return;
 
 
-	new pay = g_payday_value[playerid] * BUS_ROUTE_PAY[route] - fine;
+	new pay = max(g_payday_value[playerid] * BUS_ROUTE_PAY[route] - fine, 0);
 
 	MoneyGiveCash(playerid, pay);
 	format(text, sizeof text, "Вами заработано: %i$", pay);
@@ -290,13 +291,15 @@ stock TaxiEndRide(playerid)
 
 	new fare = TaxiGetFare(playerid);
 
-	g_player_info[playerid][pi_cash] -= fare;
-	g_player_info[driverid][pi_cash] += fare;
-	GivePlayerMoney(playerid, -fare);
-	GivePlayerMoney(driverid, fare);
-
 	g_taxi_cash[playerid] = 0;
 	g_transport_driver[playerid] = -1;
+
+	if(fare <= 0)
+		return;
+
+
+	MoneyGiveCash(playerid, -fare);
+	MoneyGiveCash(driverid, fare);
 }
 
 
@@ -359,7 +362,7 @@ static stock BusCreatePlates(vehicleid, route, fare)
 stock BusStartRoute(playerid, vehicleid, route)
 {
 	new
-		text[82],
+		text[90],
 		Float:point[BUS_POINT_SIZE];
 
 	GpsStop(playerid);
@@ -369,13 +372,13 @@ stock BusStartRoute(playerid, vehicleid, route)
 	g_at_bus_stop[playerid] = false;
 	g_bus_route_number[playerid] = route;
 	SendClientMessage(playerid, COLOR_INFO, "Вы выбрали маршрут № %i", route + 31);
-	SendClientMessage(playerid, COLOR_INFO, "Задание: Езжайте по красным маркерам, по пути подбирая пассажиров");
+	SendClientMessage(playerid, COLOR_INFO, "Задание: езжайте по красным маркерам, по пути подбирая пассажиров");
 
 	BusGetPoint(route, 0, point);
 	SetPlayerRaceCheckpoint(playerid, CP_TYPE_GROUND_FINISH, point[0], point[1], point[2], 0.0, 0.0, 0.0, 5.0);
 	BusCreatePlates(vehicleid, route, g_transport_fare[playerid]);
 
-	format(text, sizeof text, "Водитель автобуса %s начал маршрут № %i. Проезд:$%i", g_player_info[playerid][pi_name], route + 31, g_transport_fare[playerid]);
+	format(text, sizeof text, "Водитель автобуса %s начал маршрут № %i. Проезд: %i$", g_player_info[playerid][pi_name], route + 31, g_transport_fare[playerid]);
 	SendNearbyMessage(30.0, playerid, text, COLOR_PURPLE);
 }
 
@@ -463,7 +466,7 @@ static stock JobOnBus(playerid)
 		SendClientMessage(playerid, COLOR_WARNING, "[!] Вы должны устроиться в бюро вакансий");
 
 	else if(g_transport_duty[playerid] == 2)
-		Dialog_Open(playerid, Dialog:BusStart, DIALOG_STYLE_MSGBOX, "Водитель Автобуса", "Вы уверены, что хотите закончить этот рейс?", "Да", "Отмена");
+		Dialog_Open(playerid, Dialog:BusStart, DIALOG_STYLE_MSGBOX, "Водитель автобуса", "Вы уверены, что хотите закончить этот рейс?", "Да", "Отмена");
 
 	else
 		Dialog_Open(playerid, Dialog:BusFare, DIALOG_STYLE_INPUT, "Плата за проезд", "Введите плату за проезд\nот 5$ до 15$", "Готово", "Отмена");
@@ -484,7 +487,7 @@ static stock JobToggleTaxi(playerid)
 	new text[96];
 
 	g_transport_duty[playerid] = 1;
-	format(text, sizeof text, "Таксист %s на дежурстве. Проезд:$%i", g_player_info[playerid][pi_name], g_taxi_fare);
+	format(text, sizeof text, "Таксист %s на дежурстве. Проезд: %i$", g_player_info[playerid][pi_name], g_taxi_fare);
 	SendNearbyMessage(30.0, playerid, text, COLOR_INFO);
 }
 
@@ -507,15 +510,15 @@ static stock JobToggleTrucker(playerid)
 	if(g_transport_duty[playerid] == 4)
 	{
 		g_transport_duty[playerid] = 0;
-		SendClientMessage(playerid, COLOR_INFO, "Команда не доступна: /dr - рация дальнобойщиков");
+		SendClientMessage(playerid, COLOR_INFO, "Команда недоступна: /dr - рация дальнобойщиков");
 
 		return;
 	}
 
 
 	g_transport_duty[playerid] = 4;
-	SendClientMessage(playerid, COLOR_INFO, "[Рация] Здравствуй %s если захочешь поделиться обстановкой на дороге..", g_player_info[playerid][pi_name]);
-	SendClientMessage(playerid, COLOR_INFO, "[Рация] Или спросить что нибудь у других дальнобойщиков, в транспорте есть рация");
+	SendClientMessage(playerid, COLOR_INFO, "[Рация] Здравствуй, %s, если захочешь поделиться обстановкой на дороге...", g_player_info[playerid][pi_name]);
+	SendClientMessage(playerid, COLOR_INFO, "[Рация] Или спросить что-нибудь у других дальнобойщиков, в транспорте есть рация");
 	SendClientMessage(playerid, COLOR_INFO, "Доступна новая команда: /dr - рация дальнобойщиков");
 }
 
@@ -570,7 +573,7 @@ CMD:dr(playerid, params[])
 
 
 	if(GetPlayerState(playerid) != PLAYER_STATE_DRIVER || g_vehicle_info[GetPlayerVehicleID(playerid)][vi_faction] != 38)
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы должны находиться за рулем транспорта");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы должны находиться за рулём транспорта");
 
 
 	if(!RadioRead(playerid, params, "/dr [текст]", text))

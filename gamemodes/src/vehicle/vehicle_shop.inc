@@ -163,12 +163,61 @@ stock DealerShowGoods(playerid, dealer)
 }
 
 
-// The money is taken in OnBoughtVehicleSaved, when the row is in the database.
+forward OnDealerPlacesCounted(player_account_id, playerid, dealer, modelid, colour, SessionToken:session);
+
+// The answer comes to OnDealerPlacesCounted: a vehicle without a place would never be seen in the garage
 stock DealerBuy(playerid, dealer, modelid, colour)
+{
+	new query[96];
+
+	format(query, sizeof query, "SELECT `Model` FROM `"TBL_VEHICLES_PLAYER"` WHERE `Owned` = '%i'", g_player_info[playerid][pi_id]);
+	mysql_tquery(g_sql, query, "OnDealerPlacesCounted", "iiiiii", g_player_info[playerid][pi_id], playerid, dealer, modelid, colour, _:SessionGet(playerid));
+}
+
+
+public OnDealerPlacesCounted(player_account_id, playerid, dealer, modelid, colour, SessionToken:session)
+{
+	if(!SessionIsValid(playerid, session))
+		return 1;
+
+
+	if(player_account_id != g_player_info[playerid][pi_id])
+		return 1;
+
+
+	new
+		type = DEALERS[dealer][dl_kind] == DEALER_CARS ? PARKING_GARAGE : DEALERS[dealer][dl_kind],
+		rows = cache_num_rows(),
+		count;
+
+	for(new row = 0; row < rows; row++)
+	{
+		if(ParkingIsFor(type, CacheGetInt(row, "Model")))
+			count++;
+	}
+
+
+	if(count >= ParkingGetSlots(playerid, type))
+	{
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Продавец: %s", type == PARKING_GARAGE ? "В вашем гараже нет места для ещё одного транспорта" : "В вашем ангаре нет места, увеличьте его на въезде в аэропорт");
+
+		return 1;
+	}
+
+
+	DealerOrder(playerid, dealer, modelid, colour);
+
+
+	return 1;
+}
+
+
+// The money is taken in OnBoughtVehicleSaved, when the row is in the database.
+static stock DealerOrder(playerid, dealer, modelid, colour)
 {
 	if(g_player_info[playerid][pi_cash] < CAR_DATA[modelid][vm_price])
 	{
-		SendClientMessage(playerid, COLOR_WARNING, "Продавец: У вас недостаточно денег для покупки");
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Продавец: У вас недостаточно денег для покупки");
 
 		return;
 	}
@@ -314,7 +363,7 @@ stock LoadParkingMenu(playerid)
 		}
 
 		else if(g_player_info[playerid][pi_hangar] <= 0)
-			return SendClientMessage(playerid, COLOR_WARNING, "[!] [Аэропорт] Этот ангар не принадлежит вам, вы можете приобрести его на въезде в Аэропорт");
+			return SendClientMessage(playerid, COLOR_WARNING, "[!] [Аэропорт] Этот ангар не принадлежит вам, вы можете приобрести его на въезде в аэропорт");
 	}
 
 

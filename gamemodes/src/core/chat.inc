@@ -193,7 +193,7 @@ stock IsMessageAdvert(playerid, string[])
 	{
 		new label_text[160];
 
-		format(label_text, sizeof label_text, "[Попытка рекламы] %s[%i] Администраторы проверьте", g_player_info[playerid][pi_name], playerid);
+		format(label_text, sizeof label_text, "[Попытка рекламы] %s[%i]. Администраторы, проверьте", g_player_info[playerid][pi_name], playerid);
 		AdminMessage(label_text, COLOR_INFO);
 
 		format(label_text, sizeof label_text, "[Рекламный текст] %s", string);

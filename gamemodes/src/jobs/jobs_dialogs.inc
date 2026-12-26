@@ -30,9 +30,9 @@ DialogResponse:BusFare(playerid, response, listitem, inputtext[])
 
 
 	if(BusIsCityRoute(route))
-		format(routes, sizeof routes, "Маршрут № %i Внутригородской", route + 31);
+		format(routes, sizeof routes, "Маршрут № %i внутригородской", route + 31);
 	else
-		format(routes, sizeof routes, "Маршрут № %i Междугородний\nМаршрут № %i Междугородний", route + 31, route + 32);
+		format(routes, sizeof routes, "Маршрут № %i междугородний\nМаршрут № %i междугородний", route + 31, route + 32);
 
 
 	return Dialog_Open(playerid, Dialog:BusRoute, DIALOG_STYLE_LIST, "Выберите маршрут:", routes, "Выбрать", "Выход");
@@ -50,7 +50,7 @@ DialogResponse:BusRoute(playerid, response, listitem, inputtext[])
 		route = BusGetFirstRoute(vehicleid);
 
 	if(GetPlayerState(playerid) != PLAYER_STATE_DRIVER || route == 0)
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы должны находиться за рулем автобуса");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы должны находиться за рулём автобуса");
 
 
 	if(0 <= listitem < (BusIsCityRoute(route) ? 1 : 2))
@@ -83,8 +83,8 @@ static stock JobQuitOnFoot(playerid)
 static stock JobTellHowToSell(playerid, const place[])
 {
 	SendClientMessage(playerid, COLOR_INFO, place);
-	SendClientMessage(playerid, COLOR_INFO, "Места продаж так же есть в /gps - по работе - [$]");
-	SendClientMessage(playerid, COLOR_INFO, "Чтобы продать что то из инвентаря, выделите объекты и нажмите кнопку SELL");
+	SendClientMessage(playerid, COLOR_INFO, "Места продаж также есть в /gps - по работе - [$]");
+	SendClientMessage(playerid, COLOR_INFO, "Чтобы продать что-то из инвентаря, выделите предмет и нажмите кнопку SELL");
 
 	return SendClientMessage(playerid, COLOR_INFO, "Вы должны находиться возле места продажи");
 }
@@ -111,13 +111,13 @@ DialogResponse:FactoryEnd(playerid, response, listitem, inputtext[])
 	JobQuitOnFoot(playerid);
 
 
-	return JobTellHowToSell(playerid, "Продукты можно продать возле завода, на склад");
+	return JobTellHowToSell(playerid, "Продукты можно продать на склад возле завода");
 }
 
 
 DialogResponse:FactoryStart(playerid, response, listitem, inputtext[])
 {
-	return response ? FactoryBegin(playerid, FOOT_JOB_FACTORY, "Вы начали работу в Производственном Цеху") : 1;
+	return response ? FactoryBegin(playerid, FOOT_JOB_FACTORY, "Вы начали работу в производственном цеху") : 1;
 }
 
 
@@ -131,13 +131,13 @@ DialogResponse:ArmsFactoryEnd(playerid, response, listitem, inputtext[])
 	SendClientMessage(playerid, COLOR_INFO, "Коробки с оружием можно отнести на фракционный склад");
 
 
-	return SendClientMessage(playerid, COLOR_INFO, "Открыть коробки могут только старшие ранги(15+)");
+	return SendClientMessage(playerid, COLOR_INFO, "Открыть коробки могут только лидер и заместители фракции");
 }
 
 
 DialogResponse:ArmsFactoryStart(playerid, response, listitem, inputtext[])
 {
-	return response ? FactoryBegin(playerid, FOOT_JOB_ARMS, "Вы начали работу на Военном заводе") : 1;
+	return response ? FactoryBegin(playerid, FOOT_JOB_ARMS, "Вы начали работу на военном заводе") : 1;
 }
 
 
@@ -180,7 +180,7 @@ static const JOB_HELP_TEXTS[sizeof JOB_HELP_NAMES][] =
 	/gps - По работе - Водитель автобуса\n\
 	В автопарке выберите понравившийся вам автобус\n\
 	\n\
-	Чтобы завести двигатель нажмите NUM 2, включить фары - NUM 8\n\
+	Чтобы завести двигатель, нажмите NUM 2, включить фары - NUM 8\n\
 	Для начала работы нажмите 2\n\
 	Введите плату за проезд от 5$ до 15$\n\
 	И выберите маршрут, по которому хотите ехать",
@@ -196,7 +196,7 @@ static const JOB_HELP_TEXTS[sizeof JOB_HELP_NAMES][] =
 	Чтобы завести двигатель нажмите NUM 2, включить фары - NUM 8\n\
 	Для начала работы нажмите 2\n\
 	Ждите звонков от жителей и выезжайте на вызовы\n\
-	Чтобы принять вызов введите /takecall [ID]",
+	Чтобы принять вызов, введите /takecall [ID]",
 	"Работа: Механик\n\
 	Доступна с 3 уровня, нужны водительские права\n\
 	Для устройства посетите бюро вакансий любого города\n\
@@ -207,8 +207,8 @@ static const JOB_HELP_TEXTS[sizeof JOB_HELP_NAMES][] =
 	На стоянке арендуйте понравившийся вам эвакуатор\n\
 	\n\
 	Перед работой купите на АЗС детали для ремонта или канистры\n\
-	Чтобы принимать звонки нажмите 2 в эвакуаторе\n\
-	Чтобы принять вызов введите /takecall [ID]",
+	Чтобы принимать звонки, нажмите 2 в эвакуаторе\n\
+	Чтобы принять вызов, введите /takecall [ID]",
 	"Работа: Дальнобойщик\n\
 	Доступна с 6 уровня, нужны водительские права\n\
 	Для устройства посетите бюро вакансий любого города\n\
@@ -219,27 +219,27 @@ static const JOB_HELP_TEXTS[sizeof JOB_HELP_NAMES][] =
 	/gps - По работе - Дальнобойщик\n\
 	Там нужно арендовать фуру: чем дороже аренда, тем фура быстрее\n\
 	\n\
-	Чтобы завести двигатель нажмите NUM 2, включить фары - NUM 8\n\
-	Чтобы начать дежурство нажмите 2, вам станет доступна рация /dr\n\
+	Чтобы завести двигатель, нажмите NUM 2, включить фары - NUM 8\n\
+	Чтобы начать дежурство, нажмите 2, вам станет доступна рация /dr\n\
 	\n\
 	Склады есть в том же разделе /gps\n\
 	Места загрузки: Лесопилка, Шахта, Продуктовый завод, Нефтезавод, Завод по переработке руды\n\
 	Места разгрузки: Склад древесины, Завод по переработке руды, Завод КАСС, Продуктовые бизнесы, АЗС",
 	"Прочие работы\n\
-	В Штате вы можете стать бизнесменом, простым рабочим,\n\
-	Преступником или же служить обществу и защищать Штат от терроризма\n\
+	В штате вы можете стать бизнесменом, простым рабочим,\n\
+	преступником или же служить обществу и защищать штат от терроризма\n\
 	\n\
 	Для начала карьеры с 1 уровня доступны работы:\n\
 	1) Лесоруб\n\
-	2) Шахтер\n\
+	2) Шахтёр\n\
 	3) Упаковщик продуктов\n\
 	4) Рабочий на ферме\n\
 	5) Фермер\n\
 	\n\
 	Найти их поможет /gps - Трудоустройство\n\
-	В /gps вы найдете самые важные места Штата SA\n\
+	В /gps вы найдёте самые важные места штата SA\n\
 	\n\
-	Мы желаем вам удачи в росте вашей карьеры"
+	Мы желаем вам удачи в развитии вашей карьеры"
 };
 
 // The list of jobs from /menu
@@ -305,12 +305,22 @@ static enum E_VACANCY
 static const VACANCIES[][E_VACANCY] =
 {
 	{"Таксист", "таксиста", 2, 2, {564, 0}, "Доступные команды: /takecall"},
-	{"Механик", "механика", 3, 3, {562, 563}, "Чтобы начать работу, купите в любом АЗС детали для ремонта или канистру"},
+	{"Механик", "механика", 3, 3, {562, 563}, "Чтобы начать работу, купите на любой АЗС детали для ремонта или канистру"},
 	{"Водитель автобуса", "водителя автобуса", 4, 1, {559, 0}, ""},
 	{"Дальнобойщик", "дальнобойщика", 6, 4, {560, 561}, "Доступные команды: /rm"}
 };
 
 const JOB_TRUCKER = 4;
+
+static stock JobEndDuty(playerid)
+{
+	if(g_transport_duty[playerid] == 2)
+		BusEndRoute(playerid);
+
+
+	g_transport_duty[playerid] = g_job_duty[playerid] = 0;
+}
+
 
 static stock JobHire(playerid, vacancy)
 {
@@ -319,20 +329,21 @@ static stock JobHire(playerid, vacancy)
 
 
 	if(FactionIsState(g_player_info[playerid][pi_member]))
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы состоите на гос службе");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы состоите на госслужбе");
 
 
 	if(VACANCIES[vacancy][vc_job] == JOB_TRUCKER && (g_player_info[playerid][pi_business] != -1 || g_player_info[playerid][pi_gas_station] != -1))
-		return SendClientMessage(playerid, COLOR_WARNING, "Вы бизнесмен вы не можете работать дальнобойщиком");
+		return SendClientMessage(playerid, COLOR_WARNING, "Вы бизнесмен, вы не можете работать дальнобойщиком");
 
 
 	SendClientMessage(playerid, COLOR_WHITE, "Вас успешно приняли на работу %s", VACANCIES[vacancy][vc_worker]);
-	SendClientMessage(playerid, COLOR_WHITE, "Чтобы найти место работы наберите /gps - По работе - %s", VACANCIES[vacancy][vc_name]);
+	SendClientMessage(playerid, COLOR_WHITE, "Чтобы найти место работы, наберите /gps - По работе - %s", VACANCIES[vacancy][vc_name]);
 
 	if(VACANCIES[vacancy][vc_tip][0])
 		SendClientMessage(playerid, COLOR_SUCCESS, "%s", VACANCIES[vacancy][vc_tip]);
 
 
+	JobEndDuty(playerid); // of the previous job
 	g_player_info[playerid][pi_job] = VACANCIES[vacancy][vc_job];
 
 	InventoryGiveGuide(playerid, VACANCIES[vacancy][vc_guides][0], VACANCIES[vacancy][vc_guides][1] != 0 ? 2 : 1);
@@ -348,11 +359,7 @@ static stock JobQuit(playerid)
 		return SendClientMessage(playerid, COLOR_WARNING, "Вы безработный");
 
 
-	if(g_transport_duty[playerid] == 2)
-		BusEndRoute(playerid);
-
-
-	g_transport_duty[playerid] = g_job_duty[playerid] = 0;
+	JobEndDuty(playerid);
 	g_player_info[playerid][pi_job] = 0;
 	SendClientMessage(playerid, COLOR_WHITE, "Вы уволились с работы");
 	SendClientMessage(playerid, COLOR_WHITE, "Вы будете получать пособие по безработице каждый час");
@@ -375,7 +382,7 @@ DialogResponse:JobApply(playerid, response, listitem, inputtext[])
 	new body[160];
 
 	for(new i = 0; i < sizeof VACANCIES; i++)
-		format(body, sizeof body, "%s- %s - %i лвл\n", body, VACANCIES[i][vc_name], VACANCIES[i][vc_level]);
+		format(body, sizeof body, "%s- %s - %i уровень\n", body, VACANCIES[i][vc_name], VACANCIES[i][vc_level]);
 
 
 	strcat(body, "- Уволиться с работы");
@@ -412,7 +419,7 @@ DialogResponse:MineStart(playerid, response, listitem, inputtext[])
 
 	JobStartOnFoot(playerid, FOOT_JOB_MINE, 1.5);
 	SetPlayerAttachedObjectEx(playerid, 7, 18634, 14, 0.333391, 0.000000, 0.042249, 358.219909, 268.014739, 170.032974, 2.003867, 1.764811, 1.579773); // the pick
-	SendClientMessage(playerid, COLOR_INFO, "Вы начали работу Шахтёра");
+	SendClientMessage(playerid, COLOR_INFO, "Вы начали работу шахтёра");
 	SendClientMessage(playerid, COLOR_INFO, "Место добычи руды помечено красным маркером на карте");
 	ClearAnimations(playerid, SYNC_ALL);
 	JimmyOnFirstJob(playerid);
@@ -431,7 +438,7 @@ DialogResponse:MineEnd(playerid, response, listitem, inputtext[])
 	JobQuitOnFoot(playerid);
 
 
-	return JobTellHowToSell(playerid, "Руду можно продать возле спуска на шахту");
+	return JobTellHowToSell(playerid, "Руду можно продать возле спуска в шахту");
 }
 
 
@@ -443,7 +450,7 @@ DialogResponse:LumberStart(playerid, response, listitem, inputtext[])
 
 	JobStartOnFoot(playerid, FOOT_JOB_SAWMILL, 1.5);
 	SetPlayerAttachedObjectEx(playerid, 7, 341, 6, -0.000000, 0.010000, 0.004000, 17.699996, -10.299964, -1.899997, 0.970999, 0.692999, 0.832999); // the chainsaw
-	SendClientMessage(playerid, COLOR_INFO, "Вы устроились на работу Лесоруба");
+	SendClientMessage(playerid, COLOR_INFO, "Вы устроились на работу лесоруба");
 	SendClientMessage(playerid, COLOR_INFO, "Место добычи древесины помечено красным маркером на карте");
 	JimmyOnFirstJob(playerid);
 
@@ -461,5 +468,5 @@ DialogResponse:LumberEnd(playerid, response, listitem, inputtext[])
 	JobQuitOnFoot(playerid);
 
 
-	return JobTellHowToSell(playerid, "Древесину можно продать спустившийся с горы, на склад");
+	return JobTellHowToSell(playerid, "Древесину можно продать на складе, спустившись с горы");
 }

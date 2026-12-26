@@ -37,7 +37,7 @@ stock StatsGetJob(playerid, name[19])
 			name = "Таксист";
 
 		case 3:
-			name = "Авто механик";
+			name = "Автомеханик";
 
 		case 4:
 			name = "Дальнобойщик";
@@ -132,7 +132,7 @@ static stock StatsAddWeapons(playerid, text[], size)
 {
 	new part[140];
 
-	format(part, sizeof part, "\n\tDeagle:   \t\t\t\t%i%%\n\tShotGun:\t\t\t\t%i%%\n\tMP5\t\t\t\t\t%i%%\n\tM4A1:\t\t\t\t\t%i%%\n\tAK47:\t\t\t\t\t%i%%\n\n",
+	format(part, sizeof part, "\n\tDeagle:   \t\t\t\t%i%%\n\tShotGun:\t\t\t\t%i%%\n\tMP5:\t\t\t\t\t%i%%\n\tM4A1:\t\t\t\t\t%i%%\n\tAK47:\t\t\t\t\t%i%%\n\n",
 		g_player_info[playerid][pi_gun_skill][1], g_player_info[playerid][pi_gun_skill][2], g_player_info[playerid][pi_gun_skill][3], g_player_info[playerid][pi_gun_skill][5], g_player_info[playerid][pi_gun_skill][4]);
 	strcat(text, part, size);
 }

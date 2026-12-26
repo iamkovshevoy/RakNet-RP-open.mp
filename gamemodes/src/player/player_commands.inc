@@ -28,7 +28,7 @@ CMD:menu(playerid)
 	format(
 		title,
 		sizeof title,
-		"[id:%i] Личное меню | Лвл: %i | WARN: %i - %i Часов",
+		"[id:%i] Личное меню | Уровень: %i | WARN: %i - %i ч",
 		playerid,
 		g_player_info[playerid][pi_level],
 		g_player_info[playerid][pi_warns],
@@ -39,7 +39,7 @@ CMD:menu(playerid)
 		Dialog:MainMenu,
 		DIALOG_STYLE_LIST,
 		title,
-		"1. » Моя статистика\n2. » Мои команды\n3. » Связь с Администрацией\n4. » Мои настройки\n5. » Пополнить счет\n6. » Подарки\n7. » Помощь по работам",
+		"1. » Моя статистика\n2. » Мои команды\n3. » Связь с Администрацией\n4. » Мои настройки\n5. » Пополнить счёт\n6. » Подарки\n7. » Помощь по работам",
 		"Выбрать",
 		"Отмена"
 	);
@@ -73,7 +73,7 @@ static stock PlayerShowId(playerid, targetid)
 CMD:id(playerid, params[])
 {
 	if(isnull(params))
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Использование: /id [Ник|id]");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Использование: /id [ник|id]");
 
 
 	if(IsNumberString(params) && IsPlayerConnected(strval(params)))
@@ -88,11 +88,21 @@ CMD:id(playerid, params[])
 		return SendClientMessage(playerid, COLOR_WARNING, "[!] Введите минимум 3 символа для поиска");
 
 
+	new bool:found;
+
 	foreach(new i: Player)
 	{
-		if(g_player_info[i][pi_online] != 0 && strfind(g_player_info[i][pi_name], params, true) != -1)
-			PlayerShowId(playerid, i);
+		if(g_player_info[i][pi_online] == 0 || strfind(g_player_info[i][pi_name], params, true) == -1)
+			continue;
+
+
+		PlayerShowId(playerid, i);
+		found = true;
 	}
+
+
+	if(!found)
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не найден");
 
 
 	return 1;
@@ -178,7 +188,7 @@ CMD:clist(playerid)
 	{FFC5A8}[20] [ Новости ]\n\
 	";
 
-	Dialog_Open(playerid, Dialog:NickColor, DIALOG_STYLE_LIST, "Цвет Ника", listitems, "Выбрать", "Отмена");
+	Dialog_Open(playerid, Dialog:NickColor, DIALOG_STYLE_LIST, "Цвет ника", listitems, "Выбрать", "Отмена");
 
 	return 1;
 }

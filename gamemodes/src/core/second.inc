@@ -29,7 +29,7 @@ static stock bool:SecondCountAfk(playerid)
 
 		if(seconds > 500 && g_player_info[playerid][pi_admin_level] == 0)
 		{
-			SendClientMessage(playerid, COLOR_DANGER, "Вы Были кикнуты с сервера! Причина: АFK. Введите '/q' что бы выйти");
+			SendClientMessage(playerid, COLOR_DANGER, "Вы были кикнуты с сервера! Причина: AFK. Введите '/q' чтобы выйти");
 			KickPlayer(playerid, KICK_SILENT);
 		}
 

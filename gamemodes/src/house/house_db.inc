@@ -250,8 +250,8 @@ public OnHousesLoaded()
 	print("===============================");
 	print("Результат загрузки ДОМОВ:");
 	printf("Найдено строк в БД:		[%i]", rows);
-	printf("ID началы массива:		[%i]", g_house_info[0][hi_id]);
-	printf("Загружены строк: [%i/%i]	[%s]", id, MAX_HOUSE, id == MAX_HOUSE ? "ГОТОВО" : "ОШИБКА");
+	printf("Начальный ID массива:		[%i]", g_house_info[0][hi_id]);
+	printf("Загружено строк: [%i/%i]	[%s]", id, MAX_HOUSE, id == MAX_HOUSE ? "ГОТОВО" : "ОШИБКА");
 
 
 	return 1;
@@ -298,7 +298,7 @@ stock UnloadHouseCash()
 			continue;
 
 
-		if(g_house_info[i][hi_cash] > g_house_info[i][hi_takings])
+		if(g_house_info[i][hi_cash] >= g_house_info[i][hi_takings])
 		{
 			OwnerFind(owner, "OnHouseOwnerChecked", i);
 			continue;

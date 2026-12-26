@@ -9,7 +9,7 @@ const BUSINESS_GUIDE = 565; // the second part is the next item
 // The guide and what to do with a new business
 static stock BusinessWelcome(playerid, bool:station)
 {
-	SendClientMessage(playerid, COLOR_SUCCESS, "Поздравляем с приобретением Бизнеса");
+	SendClientMessage(playerid, COLOR_SUCCESS, "Поздравляем с приобретением бизнеса");
 	SendClientMessage(playerid, COLOR_SUCCESS, "Доступна новая команда: %s", station ? "/am" : "/bm");
 	SendClientMessage(playerid, COLOR_SUCCESS, "Не забудьте пополнить счёт бизнеса в банке");
 	SendClientMessage(playerid, COLOR_SUCCESS, "Если на счету нечем будет платить, бизнес будет изъят");
@@ -48,7 +48,7 @@ static stock GasStationOpenMenu(playerid)
 		playerid,
 		Dialog:FuelMenu,
 		DIALOG_STYLE_LIST,
-		"Меню Автозаправки",
+		"Меню автозаправки",
 		"Статистика бизнеса\nУправление бизнесом\nУлучшения\nСнять наличку\nПродать бизнес",
 		"Выбрать",
 		"Отмена"
@@ -62,8 +62,8 @@ static stock GasStationAskLiterPrice(playerid)
 		playerid,
 		Dialog:FuelLiterPrice,
 		DIALOG_STYLE_INPUT,
-		"Цена Бензина",
-		"Введите сумму денег за 1 литр бензина\nСумма не должна быть дешевле 1$ и не более 15$",
+		"Цена бензина",
+		"Введите сумму денег за 1 литр бензина\nЦена должна быть от 1$ до 15$",
 		"Выбрать",
 		"Отмена"
 	);
@@ -81,7 +81,7 @@ static stock GasStationAskSupplyPrice(playerid, station)
 		Dialog:FuelSupplyPrice,
 		DIALOG_STYLE_INPUT,
 		title,
-		"Введите сумму денег,за которую\nвам будут поставлять безин на заправку\n\nЦена указывается за 1 литр\nПроизведите примерный расчёт",
+		"Введите сумму денег, за которую\nвам будут поставлять бензин на заправку\n\nЦена указывается за 1 литр\nПроизведите примерный расчёт",
 		"Выбрать",
 		"Отмена"
 	);
@@ -95,7 +95,7 @@ static stock GasStationAskName(playerid)
 		Dialog:FuelRename,
 		DIALOG_STYLE_INPUT,
 		"Введите название",
-		"Придумайте новое название для бизнеса\nДлинна строки от 5 до 20 символов",
+		"Придумайте новое название для бизнеса\nДлина названия от 5 до 20 символов",
 		"Выбрать",
 		"Отмена"
 	);
@@ -104,7 +104,7 @@ static stock GasStationAskName(playerid)
 
 static stock GasStationAskMoney(playerid)
 {
-	return Dialog_Open(playerid, Dialog:FuelTakeMoney, DIALOG_STYLE_INPUT, "Введите сумму", "Больше 1$ и меньше 10 000$", "Выбрать", "Отмена");
+	return Dialog_Open(playerid, Dialog:FuelTakeMoney, DIALOG_STYLE_INPUT, "Введите сумму", "От 1$ до 10 000$", "Выбрать", "Отмена");
 }
 
 
@@ -117,7 +117,7 @@ static stock BusinessOpenPrices(playerid, b)
 			playerid,
 			Dialog:BizPrices,
 			DIALOG_STYLE_LIST,
-			"Меню Бизнеса",
+			"Меню бизнеса",
 			"Наценка на семена\nЦена за ввоз семян\nЦена за 1 ящик/мешок урожая\nПереименовать бизнес\nНанять рабочего\nУволить рабочего",
 			"Выбрать",
 			"Отмена"
@@ -131,7 +131,7 @@ static stock BusinessOpenPrices(playerid, b)
 			playerid,
 			Dialog:BizPrices,
 			DIALOG_STYLE_LIST,
-			"Меню Бизнеса",
+			"Меню бизнеса",
 			"Цены на продукты\nЦена за покупку продуктов\nЦена за вход в заведение\nПереименовать бизнес",
 			"Выбрать",
 			"Отмена"
@@ -143,7 +143,7 @@ static stock BusinessOpenPrices(playerid, b)
 		playerid,
 		Dialog:BizPrices,
 		DIALOG_STYLE_LIST,
-		"Меню Бизнеса",
+		"Меню бизнеса",
 		"Цены на продукты\nЦена за покупку продуктов\nПереименовать бизнес",
 		"Выбрать",
 		"Отмена"
@@ -179,7 +179,7 @@ static stock BusinessAskName(playerid)
 		Dialog:BizRename,
 		DIALOG_STYLE_INPUT,
 		"Введите название",
-		"Придумайте новое название для бизнеса\nДлинна строки от 5 до 20 символов",
+		"Придумайте новое название для бизнеса\nДлина названия от 5 до 20 символов",
 		"Выбрать",
 		"Отмена"
 	);
@@ -188,7 +188,7 @@ static stock BusinessAskName(playerid)
 
 static stock BusinessAskMoney(playerid)
 {
-	return Dialog_Open(playerid, Dialog:BizTakeMoney, DIALOG_STYLE_INPUT, "Введите сумму", "Больше 1$ и меньше 10 000$", "Выбрать", "Отмена");
+	return Dialog_Open(playerid, Dialog:BizTakeMoney, DIALOG_STYLE_INPUT, "Введите сумму", "От 1$ до 10 000$", "Выбрать", "Отмена");
 }
 
 
@@ -221,7 +221,7 @@ static stock DepositRead(playerid, const input[], balance)
 
 	if(g_player_info[playerid][pi_cash] < money)
 	{
-		SendClientMessage(playerid, COLOR_WARNING, "[!] У вас недостаточно денег для покупки");
+		SendClientMessage(playerid, COLOR_WARNING, "[!] У вас недостаточно наличных");
 
 		return 0;
 	}
@@ -288,7 +288,7 @@ DialogResponse:BizBuy(playerid, response, listitem, inputtext[])
 
 
 	if(FactionIsState(g_player_info[playerid][pi_member]))
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы состоите на гос службе");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы состоите на госслужбе");
 
 
 	if(ownerid == INVALID_PLAYER_ID)
@@ -305,7 +305,7 @@ DialogResponse:BizBuy(playerid, response, listitem, inputtext[])
 
 	if(b == -1 || (station ? g_gas_station_info[b][gs_owned] : g_business_info[b][bi_owned]) != g_player_info[ownerid][pi_id])
 	{
-		SendClientMessage(ownerid, COLOR_WARNING, "[!] Это не ваш Бизнес");
+		SendClientMessage(ownerid, COLOR_WARNING, "[!] Это не ваш бизнес");
 		SendClientMessage(playerid, COLOR_WARNING, "[!] Бизнес уже не принадлежит ему");
 
 		return 1;
@@ -370,7 +370,7 @@ DialogResponse:BizSell(playerid, response, listitem, inputtext[])
 
 	BusinessToEntrance(playerid, b);
 	MoneyGiveCash(playerid, payout);
-	SendClientMessage(playerid, COLOR_DANGER, "Команда не доступна: /bm");
+	SendClientMessage(playerid, COLOR_DANGER, "Команда недоступна: /bm");
 
 
 	return 1;
@@ -400,15 +400,15 @@ DialogResponse:FuelMenu(playerid, response, listitem, inputtext[])
 				playerid,
 				Dialog:FuelPrices,
 				DIALOG_STYLE_LIST,
-				"Меню Автозаправки",
-				"Цена на бензин\nЦена за покупку бензина\nПереименовать бизнес",
+				"Меню автозаправки",
+				"Цена на бензин\nЦена закупки бензина\nПереименовать бизнес",
 				"Выбрать",
 				"Отмена"
 			);
 		}
 
 		case 2:
-			Dialog_Open(playerid, Dialog:FuelUpgrade, DIALOG_STYLE_MSGBOX, "Меню Автозаправки", "Хотите улучшить колонки АЗС?", "Да", "Отмена");
+			Dialog_Open(playerid, Dialog:FuelUpgrade, DIALOG_STYLE_MSGBOX, "Меню автозаправки", "Хотите улучшить колонки АЗС?", "Да", "Отмена");
 
 		case 3:
 			GasStationAskMoney(playerid);
@@ -417,9 +417,9 @@ DialogResponse:FuelMenu(playerid, response, listitem, inputtext[])
 		{
 			new text[256];
 
-			format(text, sizeof text, "Вы уверены, что хотите продать\n\nАвтозаправку %s\n\nСтоимостю на рынке %i\nГосударству за %i?\nОстаток счёта АЗС так же будет возвращён",
+			format(text, sizeof text, "Вы уверены, что хотите продать\n\nАвтозаправку %s\n\nРыночная стоимость: %i$\nПродать государству за %i$?\nОстаток счёта АЗС также будет возвращён",
 				g_gas_station_info[station][gs_message], g_gas_station_info[station][gs_price], g_gas_station_info[station][gs_price] / 2);
-			Dialog_Open(playerid, Dialog:FuelSell, DIALOG_STYLE_MSGBOX, "Продажа Имущества", text, "Принять", "Отмена");
+			Dialog_Open(playerid, Dialog:FuelSell, DIALOG_STYLE_MSGBOX, "Продажа имущества", text, "Принять", "Отмена");
 		}
 	}
 
@@ -463,13 +463,13 @@ static stock bool:NameAccept(playerid, const name[])
 	if(IsValidBusinessName(name))
 	{
 		g_flood_tick_business[playerid] = g_unix + 10;
-		SendClientMessage(playerid, COLOR_SUCCESS, "Название бизнес организации изменёна");
+		SendClientMessage(playerid, COLOR_SUCCESS, "Название бизнеса изменено");
 
 		return true;
 	}
 
 
-	SendClientMessage(playerid, COLOR_DANGER, "[!] Не корректно введено название организации | Пример: MyBizness");
+	SendClientMessage(playerid, COLOR_DANGER, "[!] Неверно введено название организации | Пример: MyBizness");
 
 
 	return false;
@@ -548,14 +548,14 @@ DialogResponse:BizMenu(playerid, response, listitem, inputtext[])
 					playerid,
 					Dialog:BizUpgrade,
 					DIALOG_STYLE_LIST,
-					"Меню Бизнеса",
+					"Меню бизнеса",
 					"Улучшить склад семян\nУлучшить склад с товаром для экспорта",
 					"Выбрать",
 					"Отмена"
 				);
 			}
 			else
-				Dialog_Open(playerid, Dialog:BizUpgrade, DIALOG_STYLE_LIST, "Меню Бизнеса", "Улучшить Склад", "Выбрать", "Отмена");
+				Dialog_Open(playerid, Dialog:BizUpgrade, DIALOG_STYLE_LIST, "Меню бизнеса", "Улучшить склад", "Выбрать", "Отмена");
 		}
 
 		case 3:
@@ -567,8 +567,8 @@ DialogResponse:BizMenu(playerid, response, listitem, inputtext[])
 				playerid,
 				Dialog:BizSell,
 				DIALOG_STYLE_MSGBOX,
-				"Продажа Бизнеса",
-				"Вы действительно хотите продать свой бизнес?\nВам вернётся половина стоимости бизнеса\nОстаток счёта бизнеса так же будет возвращён",
+				"Продажа бизнеса",
+				"Вы действительно хотите продать свой бизнес?\nВам вернётся половина стоимости бизнеса\nОстаток счёта бизнеса также будет возвращён",
 				"Выбрать",
 				"Отмена"
 			);
@@ -811,7 +811,7 @@ DialogResponse:BizEntryPrice(playerid, response, listitem, inputtext[])
 	UpdateBusinessText(b);
 
 
-	return SendClientMessage(playerid, COLOR_SUCCESS, "Цена установлено: %i$", money);
+	return SendClientMessage(playerid, COLOR_SUCCESS, "Цена установлена: %i$", money);
 }
 
 
@@ -939,7 +939,7 @@ DialogResponse:BizUpgrade(playerid, response, listitem, inputtext[])
 			Dialog:BizUpgradeFruit,
 			DIALOG_STYLE_MSGBOX,
 			"Улучшение",
-			"Построить новый склад?\n+1000 к максимальной вместимости плодов\nЦена: 100.000$",
+			"Построить новый склад?\n+1000 к максимальной вместимости плодов\nЦена: 100 000$",
 			"Выбрать",
 			"Отмена"
 		);
@@ -957,7 +957,7 @@ DialogResponse:BizUpgrade(playerid, response, listitem, inputtext[])
 			Dialog:BizUpgradeGrain,
 			DIALOG_STYLE_MSGBOX,
 			"Улучшение",
-			"Построить новый склад?\n+100 к максимальной вместимости зерна\nЦена: 10.000$",
+			"Построить новый склад?\n+100 к максимальной вместимости зерна\nЦена: 10 000$",
 			"Выбрать",
 			"Отмена"
 		);
@@ -969,7 +969,7 @@ DialogResponse:BizUpgrade(playerid, response, listitem, inputtext[])
 		Dialog:BizUpgradeGrain,
 		DIALOG_STYLE_MSGBOX,
 		"Улучшение",
-		"Построить новый склад?\n+100 к максимальной вместимости товара\nЦена: 10.000$",
+		"Построить новый склад?\n+100 к максимальной вместимости товара\nЦена: 10 000$",
 		"Выбрать",
 		"Отмена"
 	);
@@ -1035,7 +1035,7 @@ static stock PumpOpenClasses(playerid)
 		Dialog:FuelPumpType,
 		DIALOG_STYLE_INPUT,
 		"Выбор колонки",
-		"Введите номер класса колонки\n1 - Мини ( Стоимость : 5 000$ )\n2 - Стандарт ( Стоимость : 10 000$ )\n3 - Люкс ( Стоимость : 15 000$ )",
+		"Введите номер класса колонки\n1 - Мини (стоимость: 5 000$)\n2 - Стандарт (стоимость: 10 000$)\n3 - Люкс (стоимость: 15 000$)",
 		"Выбрать",
 		"Отмена"
 	);
@@ -1119,7 +1119,7 @@ DialogResponse:FuelPumpType(playerid, response, listitem, inputtext[])
 
 	if(!(1 <= class <= sizeof PUMP_CLASSES))
 	{
-		SendClientMessage(playerid, COLOR_WARNING, "Введите номер класса колонки правильно");
+		SendClientMessage(playerid, COLOR_WARNING, "Неверный номер класса колонки");
 
 		return PumpOpenClasses(playerid);
 	}
@@ -1164,7 +1164,7 @@ DialogResponse:FuelSupplyPrice(playerid, response, listitem, inputtext[])
 	mysql_tquery(g_sql, query, "", "");
 
 
-	return SendClientMessage(playerid, COLOR_SUCCESS, "Цена за ввоз бензина, на АЗС: %i$", money);
+	return SendClientMessage(playerid, COLOR_SUCCESS, "Цена за ввоз бензина на АЗС: %i$", money);
 }
 
 
@@ -1176,16 +1176,16 @@ stock BusinessOpenTax(playerid)
 		text[260];
 
 	if(business == -1)
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы не имеете недвижимость");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] У вас нет бизнеса");
 
 
 	new class = min(g_business_info[business][bi_class], sizeof OWNERS - 1);
 
-	format(text, sizeof text, "На счету %s: %i$\nНалог: %i$\nНалог взимается каждый день,\nесли счёт %s пуст, то бизнес конфискуется\nВведите сумму, которую вы хотите положить на счёт бизнеса",
+	format(text, sizeof text, "На счету %s: %i$\nНалог: %i$\nНалог взимается каждый день.\nЕсли счёт %s пуст, то бизнес конфискуется\nВведите сумму, которую вы хотите положить на счёт бизнеса",
 		OWNERS[class], g_business_info[business][bi_cash], g_business_info[business][bi_takings], OWNERS[class]);
 
 
-	return Dialog_Open(playerid, Dialog:BizTax, DIALOG_STYLE_INPUT, "Уплата Налогов", text, "Выбрать", "Отмена");
+	return Dialog_Open(playerid, Dialog:BizTax, DIALOG_STYLE_INPUT, "Уплата налогов", text, "Выбрать", "Отмена");
 }
 
 
@@ -1227,19 +1227,19 @@ stock FuelStationOpenTax(playerid)
 		text[232];
 
 	if(station == -1)
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы не имеете недвижимость");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] У вас нет бизнеса");
 
 
 	format(
 		text,
 		sizeof text,
-		"На счету АЗС: %i$\nНалог: %i$\nНалог взимается каждый день,\nесли счёт АЗС пуст, то бизнес конфискуется\nВведите сумму, которую вы хотите положить на счёт бизнеса",
+		"На счету АЗС: %i$\nНалог: %i$\nНалог взимается каждый день.\nЕсли счёт АЗС пуст, то бизнес конфискуется\nВведите сумму, которую вы хотите положить на счёт бизнеса",
 		g_gas_station_info[station][gs_cash],
 		g_gas_station_info[station][gs_takings]
 	);
 
 
-	return Dialog_Open(playerid, Dialog:FuelTax, DIALOG_STYLE_INPUT, "Уплата Налогов", text, "Выбрать", "Отмена");
+	return Dialog_Open(playerid, Dialog:FuelTax, DIALOG_STYLE_INPUT, "Уплата налогов", text, "Выбрать", "Отмена");
 }
 
 
@@ -1278,7 +1278,7 @@ static stock BusinessBuyFromState(playerid, b)
 {
 	// somebody could buy it while the dialog was open
 	if(g_business_info[b][bi_owned] != -1)
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Бизнес не продается");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Бизнес не продаётся");
 
 
 	if(g_player_info[playerid][pi_cash] < g_business_info[b][bi_buy_price])
@@ -1316,7 +1316,7 @@ static stock BusinessBuyFromState(playerid, b)
 static stock FuelStationBuyFromState(playerid, b)
 {
 	if(g_gas_station_info[b][gs_owned] > -1)
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Бизнес не продается");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Бизнес не продаётся");
 
 
 	if(g_player_info[playerid][pi_cash] < g_gas_station_info[b][gs_price])
@@ -1397,6 +1397,10 @@ DialogResponse:BizEnter(playerid, response, listitem, inputtext[])
 		b = g_area_id[area],
 		price = g_business_info[b][bi_entrance_cost];
 
+	if(price != g_player_temp[playerid][pt_enter_price])
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Цена входа изменилась, попробуйте ещё раз");
+
+
 	if(g_player_info[playerid][pi_cash] < price)
 		return SendClientMessage(playerid, COLOR_WARNING, "У вас нет столько денег");
 
@@ -1442,7 +1446,7 @@ DialogResponse:FuelLiterPrice(playerid, response, listitem, inputtext[])
 	GasStationUpdateLabel(station);
 
 
-	return SendClientMessage(playerid, COLOR_INFO, "Цена за 1 литр состовляет %i$", price);
+	return SendClientMessage(playerid, COLOR_INFO, "Цена за 1 литр составляет %i$", price);
 }
 
 
@@ -1467,8 +1471,8 @@ DialogResponse:FuelSell(playerid, response, listitem, inputtext[])
 	SaveGasStations(station);
 
 	MoneyGiveCash(playerid, payout);
-	SendClientMessage(playerid, COLOR_SUCCESS, "Вы успешно продали Бизнес за %i", payout);
+	SendClientMessage(playerid, COLOR_SUCCESS, "Вы успешно продали бизнес за %i$", payout);
 
 
-	return SendClientMessage(playerid, COLOR_SUCCESS, "Не доступные команды: /am");
+	return SendClientMessage(playerid, COLOR_SUCCESS, "Больше недоступны команды: /am");
 }

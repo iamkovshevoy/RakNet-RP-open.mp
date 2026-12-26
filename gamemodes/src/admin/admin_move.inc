@@ -264,6 +264,7 @@ CMD:mark(playerid)
 	g_player_temp[playerid][pt_mark_pos][0] = g_old_pos[playerid][0];
 	g_player_temp[playerid][pt_mark_pos][1] = g_old_pos[playerid][1];
 	g_player_temp[playerid][pt_mark_pos][2] = g_old_pos[playerid][2];
+	g_player_temp[playerid][pt_mark_set] = true;
 	SendClientMessage(playerid, -1, "Точка телепортирования установлена");
 
 
@@ -277,14 +278,14 @@ CMD:gotomark(playerid)
 		return 1;
 
 
+	if(!g_player_temp[playerid][pt_mark_set])
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Сначала поставьте метку: /mark");
+
+
 	new
 		Float:x = g_player_temp[playerid][pt_mark_pos][0],
 		Float:y = g_player_temp[playerid][pt_mark_pos][1],
 		Float:z = g_player_temp[playerid][pt_mark_pos][2];
-
-	if(z <= 0)
-		return 1;
-
 
 	if(GetPlayerState(playerid) == PLAYER_STATE_DRIVER)
 	{
@@ -360,7 +361,7 @@ CMD:gethere(playerid, params[])
 		return 1;
 
 
-	new targetid = AdminReadTarget(playerid, params, "/gethere [id]");
+	new targetid = AdminReadJunior(playerid, params, "/gethere [id]");
 
 	if(targetid == INVALID_PLAYER_ID)
 		return 1;
@@ -371,11 +372,11 @@ CMD:gethere(playerid, params[])
 
 
 	if(g_player_info[targetid][pi_afk] > 2)
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок в афк");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок в АФК");
 
 
 	if(g_player_info[targetid][pi_jailed_time] > 0)
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок за решеткой");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок за решёткой");
 
 
 	AdminMoveTo(targetid, playerid);
@@ -399,7 +400,7 @@ CMD:look(playerid, params[])
 
 
 	if(g_player_unofficial_job[playerid][FOOT_JOB_SAWMILL] || g_player_unofficial_job[playerid][FOOT_JOB_MINE] || g_player_unofficial_job[playerid][FOOT_JOB_FACTORY])
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Должен уволиться с работы");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок должен сначала уволиться с работы");
 
 
 	if(g_is_cam_moving[playerid])
@@ -444,16 +445,16 @@ CMD:recon(playerid, params[])
 
 		default:
 		{
-			if(g_spectate_id[targetid] != INVALID_PLAYER_ID && GetPlayerState(targetid) == PLAYER_STATE_SPECTATING)
+			if(g_spectate_id[targetid] != -1 && GetPlayerState(targetid) == PLAYER_STATE_SPECTATING)
 				return 1;
 
-			return SendClientMessage(playerid, COLOR_DANGER, "Игрок не вступил в игру ");
+			return SendClientMessage(playerid, COLOR_DANGER, "Игрок не вступил в игру");
 		}
 	}
 
 
 	if(g_washroom_timer[targetid] != -1)
-		return SendClientMessage(playerid, COLOR_DANGER, "Игрок моется слежение не возможно");
+		return SendClientMessage(playerid, COLOR_DANGER, "Игрок моется, слежение невозможно");
 
 
 	g_airbreak_wait[playerid] = g_unix + 10;

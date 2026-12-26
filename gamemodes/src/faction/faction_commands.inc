@@ -13,10 +13,10 @@ CMD:members(playerid)
 	new const faction = g_player_info[playerid][pi_leader] != 0 ? g_player_info[playerid][pi_leader] : g_player_info[playerid][pi_member];
 
 	if(faction == 0)
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы ни где не состоите");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы нигде не состоите");
 
 
-	SendClientMessage(playerid, COLOR_SUCCESS, "Члены организации Он-лайн:");
+	SendClientMessage(playerid, COLOR_SUCCESS, "Члены организации онлайн:");
 
 	foreach(new i: Player)
 	{
@@ -40,7 +40,7 @@ CMD:dir(playerid) return callcmd::leaders(playerid);
 
 CMD:leaders(playerid)
 {
-	SendClientMessage(playerid, COLOR_SUCCESS, "Лидеры Он-лайн:");
+	SendClientMessage(playerid, COLOR_SUCCESS, "Лидеры онлайн:");
 
 	foreach(new i: Player)
 	{
@@ -62,8 +62,8 @@ stock TreasuryPut(playerid, money)
 	MoneyGiveCash(playerid, -money);
 	g_faction_info[faction][fi_treasury] += money;
 	FactionSaveTreasury(faction);
-	SendClientMessage(playerid, COLOR_INFO, "Вы положили на счёта фракции %i$", money);
-	SetPlayerChatBubble(playerid, "положил деньги на счёта фракции", COLOR_PURPLE, RADIUS_TAG, 10000);
+	SendClientMessage(playerid, COLOR_INFO, "Вы положили на счёт фракции %i$", money);
+	SetPlayerChatBubble(playerid, "положил деньги на счёт фракции", COLOR_PURPLE, RADIUS_TAG, 10000);
 }
 
 
@@ -76,7 +76,7 @@ CMD:fbankput(playerid, params[])
 
 
 	if(sscanf(params, "i", money))
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Положить деньги в банк фракци: /fbankput [1 - 10 000$]");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Положить деньги в банк фракции: /fbankput [1 - 10 000$]");
 
 
 	if(!FactionIsAtBase(playerid))
@@ -84,7 +84,7 @@ CMD:fbankput(playerid, params[])
 
 
 	if(!(1 <= money <= TREASURY_MAX_SUM))
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Положить деньги в банк фракци: /fbankput [1 - 10 000$]");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Положить деньги в банк фракции: /fbankput [1 - 10 000$]");
 
 
 	if(g_player_info[playerid][pi_cash] < money)
@@ -165,7 +165,7 @@ CMD:d(playerid, params[])
 		return 1;
 
 
-	if(!RadioRead(playerid, params, "/d(Департамент) [текст]", text))
+	if(!RadioRead(playerid, params, "/d [текст]", text))
 		return 1;
 
 
@@ -303,7 +303,7 @@ stock FactionInvitePlayer(playerid, targetid)
 	new const faction = g_player_info[playerid][pi_member];
 	new text[112];
 
-	format(text, sizeof text, "%s приглашает Вас присоединиться к %s\n- Вы согласны?", g_player_info[playerid][pi_name], FACTION_NAMES[faction]);
+	format(text, sizeof text, "%s приглашает вас присоединиться к %s\n- Вы согласны?", g_player_info[playerid][pi_name], FACTION_NAMES[faction]);
 
 	if(!DialogOpenPartner(targetid, playerid, Dialog:FactionInvite, DIALOG_STYLE_MSGBOX, "Приглашение", text, "Да", "Нет"))
 		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок занят, повторите позже");
@@ -312,7 +312,7 @@ stock FactionInvitePlayer(playerid, targetid)
 	g_leader_target[targetid] = faction;
 
 
-	return SendClientMessage(playerid, COLOR_INFO, "Вы пригласили %s присоединится к %s", g_player_info[targetid][pi_name], FACTION_NAMES[faction]);
+	return SendClientMessage(playerid, COLOR_INFO, "Вы пригласили %s присоединиться к %s", g_player_info[targetid][pi_name], FACTION_NAMES[faction]);
 }
 
 
@@ -349,10 +349,11 @@ stock FactionFire(playerid, targetid)
 
 
 	FactionLeave(targetid);
-	SendClientMessage(targetid, COLOR_SUCCESS, "Лидер %s выгнал вас,теперь вы обычный гражданин", g_player_info[playerid][pi_name]);
+	HidePlayerInventory(targetid); // the warehouse of the faction could be open
+	SendClientMessage(targetid, COLOR_SUCCESS, "Лидер %s выгнал вас, теперь вы обычный гражданин", g_player_info[playerid][pi_name]);
 
 
-	return SendClientMessage(playerid, COLOR_SUCCESS, "Вы сняли с фракции %s", g_player_info[targetid][pi_name]);
+	return SendClientMessage(playerid, COLOR_SUCCESS, "Вы уволили из фракции %s", g_player_info[targetid][pi_name]);
 }
 
 
@@ -420,7 +421,7 @@ stock FactionGiveRank(playerid, targetid, rank)
 
 
 	if(!(1 <= rank < FACTION_RANK_QUANTITY[faction])) // the last one is of the leader
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Ошибка, ранг не доступен");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Ошибка, ранг недоступен");
 
 
 	HidePlayerInventory(targetid);
@@ -443,7 +444,7 @@ CMD:giverank(playerid, params[])
 
 
 	if(sscanf(params, "ui", targetid, rank))
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Используй /giverank [playerid] [ранг]");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Использование: /giverank [playerid] [ранг]");
 
 
 	return FactionGiveRank(playerid, targetid, rank);
@@ -469,11 +470,11 @@ static const GOV_TITLES[][E_GOV_TITLE] =
 	{"Полковник LSPD", "Генерал LSPD"},
 	{"Полковник SFPD", "Генерал SFPD"},
 	{"Полковник LVPD", "Генерал LVPD"},
-	{"Терапевт LS", "Глав. Врач LS"},
-	{"Терапевт SF", "Глав. Врач SF"},
+	{"Терапевт LS", "Глав. врач LS"},
+	{"Терапевт SF", "Глав. врач SF"},
 	{"Вице-Адмирал", "Адмирал"},
 	{"Генерал", "Маршал"},
-	{"Зам.Директора FBI", "Директор FBI"}
+	{"Зам. директора FBI", "Директор FBI"}
 };
 
 stock GovFormatTitle(playerid, title[], size = sizeof title)
@@ -508,7 +509,7 @@ CMD:gov(playerid, params[])
 
 
 	if(g_unix < g_flood_tick3[playerid])
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] В гос новости можно писать раз в 1 минуту");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] В госновости можно писать раз в минуту");
 
 
 	if(strlen(params) >= 80)
@@ -564,10 +565,14 @@ CMD:free(playerid, params[])
 
 
 	if(!(1000 <= price <= 2000))
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Нельзя вводить более 2000 и меньше 1000$");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Цена должна быть от 1000$ до 2000$");
 
 
-	if(targetid == INVALID_PLAYER_ID || targetid == playerid)
+	if(targetid == INVALID_PLAYER_ID)
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не подключён к серверу");
+
+
+	if(targetid == playerid)
 		return 1;
 
 
@@ -580,7 +585,7 @@ CMD:free(playerid, params[])
 
 
 	if(!IsPlayerNearPlayer(8.0, playerid, targetid))
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Не рядом с вами");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не рядом с вами");
 
 
 	if(g_player_info[targetid][pi_jailed_time] == 0)
@@ -595,7 +600,7 @@ CMD:free(playerid, params[])
 	SendClientMessage(targetid, COLOR_SUCCESS, "Адвокат %s предлагает вам выйти на свободу за %i$", g_player_info[playerid][pi_name], price);
 
 
-	return SendClientMessage(targetid, COLOR_SUCCESS, "Желаете выйдти за %i$? Введите /accept для подтверждения", price);
+	return SendClientMessage(targetid, COLOR_SUCCESS, "Желаете выйти за %i$? Введите /accept для подтверждения", price);
 }
 
 
@@ -653,7 +658,7 @@ static stock AcceptZone(playerid)
 
 
 	if(!IsPlayerNearPlayer(8.0, playerid, seller))
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы должны быть рядом с продавцом ");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы должны быть рядом с продавцом");
 
 
 	if(g_player_info[playerid][pi_cash] < price)
@@ -694,7 +699,7 @@ CMD:accept(playerid)
 		return AcceptZone(playerid);
 
 
-	return SendClientMessage(playerid, COLOR_WARNING, "[!] Вам не предлагали услуги");
+	return SendClientMessage(playerid, COLOR_WARNING, "[!] У вас нет предложений");
 }
 
 
@@ -706,15 +711,15 @@ CMD:skip(playerid, params[])
 		give;
 
 	if(sscanf(params, "ui", targetid, give))
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Используй /skip [playerid] [ 1-выдать | 0-забрать ]");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Использование: /skip [playerid] [ 1-выдать | 0-забрать ]");
 
 
 	if(targetid == INVALID_PLAYER_ID)
-		return 1;
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не подключён к серверу");
 
 
 	if(!IsPlayerNearPlayer(8.0, playerid, targetid))
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Не рядом с вами");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не рядом с вами");
 
 
 	new const faction = g_player_info[playerid][pi_member];
@@ -728,7 +733,7 @@ CMD:skip(playerid, params[])
 
 
 	if(give != 0 && give != 1)
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Используй /skip [playerid] [ 1-выдать | 0-забрать ]");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Использование: /skip [playerid] [ 1-выдать | 0-забрать ]");
 
 
 	new const base = faction - 9;
@@ -764,7 +769,7 @@ CMD:yes(playerid, params[])
 
 
 	if(targetid == INVALID_PLAYER_ID)
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не подключен к серверу");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не подключён к серверу");
 
 
 	if(g_called_studio[targetid] == 0)
@@ -783,7 +788,7 @@ CMD:yes(playerid, params[])
 	SendClientMessage(playerid, COLOR_SUCCESS, "Вы подключили %s к прямому эфиру", g_player_info[targetid][pi_name]);
 
 
-	return SendClientMessage(targetid, COLOR_NOTICE, "Вы попали в студию, говорите..");
+	return SendClientMessage(targetid, COLOR_NOTICE, "Вы попали в студию, говорите...");
 }
 
 
@@ -800,7 +805,7 @@ CMD:off(playerid, params[])
 
 
 	if(targetid == INVALID_PLAYER_ID)
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не подключен к серверу");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не подключён к серверу");
 
 
 	if(g_player_info[targetid][pi_online] == 0)
@@ -829,8 +834,8 @@ CMD:off(playerid, params[])
 // Tells both that the player is not in a faction any more
 static stock LeaderReportRemoval(playerid, targetid)
 {
-	SendClientMessage(targetid, COLOR_DANGER, "Администратор %s снял с фракции,теперь вы обычный гражданин", g_player_info[playerid][pi_name]);
-	SendClientMessage(playerid, COLOR_DANGER, "Вы сняли с фракции %s", g_player_info[targetid][pi_name]);
+	SendClientMessage(targetid, COLOR_DANGER, "Администратор %s снял вас с фракции, теперь вы обычный гражданин", g_player_info[playerid][pi_name]);
+	SendClientMessage(playerid, COLOR_DANGER, "Вы уволили из фракции %s", g_player_info[targetid][pi_name]);
 }
 
 
@@ -845,14 +850,18 @@ CMD:makeleader(playerid, params[])
 
 
 	if(sscanf(params, "ui", targetid, faction))
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Используй /makeleader [playerid] [FracID]");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Использование: /makeleader [playerid] [FracID]");
 
 
 	if(targetid == INVALID_PLAYER_ID)
-		return 1;
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не подключён к серверу");
 
 
 	if(g_player_info[targetid][pi_online] != 1)
+		return 1;
+
+
+	if(!AdminIsJunior(playerid, targetid))
 		return 1;
 
 
@@ -889,12 +898,12 @@ CMD:makeleader(playerid, params[])
 	SendClientMessage(
 		targetid,
 		COLOR_SUCCESS,
-		"Администратор %s назначил Вас контролировать фракцию %s",
+		"Администратор %s назначил вас контролировать фракцию %s",
 		g_player_info[playerid][pi_name],
 		FACTION_NAMES[faction]
 	);
 	SendClientMessage(playerid, COLOR_SUCCESS, "Вы назначили %s контролировать фракцию %s", g_player_info[targetid][pi_name], FACTION_NAMES[faction]);
-	SendClientMessage(targetid, COLOR_SUCCESS, "Доступна новая команда: /invite | /uninvite | /r");
+	SendClientMessage(targetid, COLOR_SUCCESS, "Доступны новые команды: /invite | /uninvite | /r");
 
 
 	return 1;
@@ -910,10 +919,14 @@ CMD:uval(playerid, params[])
 
 
 	if(sscanf(params, "u", targetid))
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Используй /uval [playerid]");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Использование: /uval [playerid]");
 
 
 	if(targetid == INVALID_PLAYER_ID)
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не подключён к серверу");
+
+
+	if(!AdminIsJunior(playerid, targetid))
 		return 1;
 
 

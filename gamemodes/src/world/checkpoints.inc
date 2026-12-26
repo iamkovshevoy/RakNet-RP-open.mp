@@ -51,7 +51,7 @@ static stock CheckpointOfferTheory(playerid)
 			Dialog:TheoryStart,
 			DIALOG_STYLE_MSGBOX,
 			"Теория",
-			"Цена сдачи, на права 50$\n\nТеория состоит из 7 вопросов\nПравильный вариант ответа только один\nВы можете допустить ошибку один раз",
+			"Цена сдачи на права: 50$\n\nТеория состоит из 7 вопросов\nПравильный вариант ответа только один\nВы можете допустить ошибку один раз",
 			"Выбрать",
 			"Отмена"
 		);
@@ -64,9 +64,9 @@ static stock CheckpointFinishQuest(playerid)
 	Dialog_Message(playerid, "Старый друг",
 	"Джимми:\n\n\
 	Привет\n\
-	Мне сообщили что ты уже добрался\n\
-	Только не вламывайся в охраняемую территорию, иначе схватишь пулю\n\n\
-	Найди кого нибудь и сообщи что ты пришёл от меня думаю они поймут",
+	Мне сообщили, что ты уже добрался\n\
+	Только не вламывайся на охраняемую территорию, иначе схватишь пулю\n\n\
+	Найди кого-нибудь и сообщи, что ты пришёл от меня, думаю, они поймут",
 	"Хорошо");
 	JimmySaveStage(playerid, 8);
 }
@@ -78,7 +78,7 @@ static stock CheckpointReachMarker(playerid)
 	{
 		GpsStop(playerid);
 		g_wanted_mission[playerid] = -1;
-		SendClientMessage(playerid, COLOR_WARNING, "[!] Он где то рядом, найдите его");
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Он где-то рядом, найдите его");
 
 		return;
 	}
@@ -108,7 +108,7 @@ hook OnPlayerEnterCheckpoint(playerid)
 			Dialog:LicenseBuy,
 			DIALOG_STYLE_MSGBOX,
 			"Покупка лицензии",
-			"Хотите купить лицензию\nНа ношение оружия?\nЦена: 10000$",
+			"Хотите купить лицензию\nна ношение оружия?\nЦена: 10 000$",
 			"ОК",
 			"Отмена"
 		);

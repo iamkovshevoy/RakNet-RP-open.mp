@@ -42,7 +42,7 @@ static stock AdminAppoint(playerid, targetid, level)
 	format(
 		text,
 		sizeof text,
-		"Должность: Администратора %i уровня\n\n[Важно]Чтобы сделать скриншот нажмите F8\n[Важно]Без доступа вас не впустят на сервер!\n",
+		"Должность: администратор %i уровня\n\n[Важно] Чтобы сделать скриншот, нажмите F8\n[Важно] Без доступа вас не впустят на сервер!\n",
 		level
 	);
 	Dialog_Open(targetid, Dialog:AdminRules, DIALOG_STYLE_MSGBOX, title, text, "Принять", "");
@@ -52,7 +52,7 @@ static stock AdminAppoint(playerid, targetid, level)
 static stock AdminDismiss(playerid, targetid)
 {
 	SendClientMessage(playerid, COLOR_DANGER, "Вы сняли с должности игрока %s", g_player_info[targetid][pi_name]);
-	SendClientMessage(targetid, COLOR_DANGER, "%s снял с вас должность теперь вы Игрок", g_player_info[playerid][pi_name]);
+	SendClientMessage(targetid, COLOR_DANGER, "%s снял с вас должность, теперь вы игрок", g_player_info[playerid][pi_name]);
 	g_has_access[targetid] = false;
 	g_player_info[targetid][pi_panel_code] = g_player_info[targetid][pi_admin_level] = 0;
 	AdminSaveRank(targetid, FORUM_GROUP_PLAYER);
@@ -105,11 +105,11 @@ CMD:setadmin(playerid, params[])
 		level;
 
 	if(sscanf(params, "ui", targetid, level))
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Использование: /setadmin [игрок] [уровень |Увольнение = 0]");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Использование: /setadmin [игрок] [уровень | увольнение = 0]");
 
 
 	if(targetid == INVALID_PLAYER_ID)
-		return 1;
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не подключён к серверу");
 
 
 	if(!AdminIsTargetOnline(playerid, targetid))
@@ -143,23 +143,23 @@ CMD:agiverank(playerid, params[])
 		level;
 
 	if(sscanf(params, "ui", targetid, level))
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Использование: /agiverank [игрок] [уровень | Увольнение = 0]");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Использование: /agiverank [игрок] [уровень], снять администратора: /uvaladmin");
 
 
 	if(targetid == INVALID_PLAYER_ID)
-		return 1;
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не подключён к серверу");
 
 
 	if(g_player_info[targetid][pi_admin_level] >= 1)
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы не можете повысить игрока до администратора");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок уже администратор, для снятия используйте /uvaladmin");
 
 
 	if(!AdminIsTargetOnline(playerid, targetid))
 		return 1;
 
 
-	if(!(0 <= level < ADMIN_APPOINT_MAX_LEVEL))
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Неверное значение, введите от 0 до %i", ADMIN_APPOINT_MAX_LEVEL - 1);
+	if(!(1 <= level < ADMIN_APPOINT_MAX_LEVEL))
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Неверное значение, введите от 1 до %i", ADMIN_APPOINT_MAX_LEVEL - 1);
 
 
 	AdminSetLevel(playerid, targetid, level);
@@ -195,7 +195,7 @@ CMD:alead(playerid, params[])
 
 	new
 		name[LEN_PLAYER_NAME],
-		query[155];
+		query[230];
 
 	if(!OfflineReadName(playerid, params, "/alead [имя_игрока]", "/uval", name))
 		return 1;
@@ -206,12 +206,31 @@ CMD:alead(playerid, params[])
 		query,
 		sizeof query,
 		"UPDATE `"TBL_MEMBERS"` \
-			SET `member_group_id` = '3', `Leader` = '0', `Member` = '0', `Rank` = '0' \
-			WHERE `name` = '%e'",
-		name
+			SET `member_group_id` = IF(`Admin` > '0', `member_group_id`, '3'), `Leader` = '0', `Member` = '0', `Rank` = '0' \
+			WHERE `name` = '%e' \
+			AND `Member` > '0' \
+			AND `Admin` < '%i'",
+		name,
+		g_player_info[playerid][pi_admin_level]
 	);
-	mysql_tquery(g_sql, query, "", "");
-	SendClientMessage(playerid, COLOR_DANGER, "Вы сняли Лидера фракции %s", name);
+	mysql_tquery(g_sql, query, "OnOfflineLeaderDismissed", "isi", playerid, name, _:SessionGet(playerid));
+
+
+	return 1;
+}
+
+
+forward OnOfflineLeaderDismissed(playerid, name[], SessionToken:session);
+public OnOfflineLeaderDismissed(playerid, name[], SessionToken:session)
+{
+	if(!SessionIsValid(playerid, session))
+		return 1;
+
+
+	if(cache_affected_rows() > 0)
+		SendClientMessage(playerid, COLOR_DANGER, "Вы сняли лидера фракции %s", name);
+	else
+		SendClientMessage(playerid, COLOR_WARNING, "[!] %s не во фракции или его уровень администратора не ниже вашего", name);
 
 
 	return 1;
@@ -259,7 +278,7 @@ public OnOfflineAdminDismissed(playerid, name[], SessionToken:session)
 
 
 	if(cache_affected_rows() > 0)
-		SendClientMessage(playerid, COLOR_DANGER, "Вы сняли Администратора %s", name);
+		SendClientMessage(playerid, COLOR_DANGER, "Вы сняли администратора %s", name);
 	else
 		SendClientMessage(playerid, COLOR_WARNING, "[!] %s не администратор или его уровень не ниже вашего", name);
 

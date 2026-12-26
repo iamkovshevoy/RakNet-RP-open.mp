@@ -45,7 +45,7 @@ CMD:limiter(playerid)
 	SpeedometerToggle(playerid, 8, 11, g_speed_limiter[playerid]);
 
 
-	return SendClientMessage(playerid, COLOR_SUCCESS, "Ограничитель скорости %s", g_speed_limiter[playerid] ? "включен" : "отключен");
+	return SendClientMessage(playerid, COLOR_SUCCESS, "Ограничитель скорости %s", g_speed_limiter[playerid] ? "включён" : "отключён");
 }
 
 
@@ -58,7 +58,7 @@ CMD:en(playerid)
 
 
 	if(g_vehicle_info[vehicleid][vi_fuel] <= 0 || g_car_wrecked[vehicleid])
-		return SendClientMessage(playerid, COLOR_DANGER, "Вызовите механика у вас проблемы с транспортом");
+		return SendClientMessage(playerid, COLOR_DANGER, "Вызовите механика, у вас проблемы с транспортом");
 
 
 	if(!SPEEDOMETER_SHOWN[g_vehicle_info[vehicleid][vi_model]])
@@ -86,7 +86,7 @@ CMD:lock(playerid)
 
 
 	if(g_vehicle_info[vehicleid][vi_key] > g_unix)
-		return SendClientMessage(playerid, COLOR_DANGER, "Замок сломан, вызовите механика у вас проблемы с транспортом");
+		return SendClientMessage(playerid, COLOR_DANGER, "Замок сломан, вызовите механика, у вас проблемы с транспортом");
 
 
 	return CarSetLocked(playerid, vehicleid, g_vehicle_info[vehicleid][vi_locked] == 0);
@@ -102,23 +102,27 @@ CMD:eject(playerid, params[])
 
 
 	if(GetPlayerState(playerid) != PLAYER_STATE_DRIVER)
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы должны быть за рулем");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы должны быть за рулём");
 
 
 	if(sscanf(params, "u", targetid))
 		return SendClientMessage(playerid, COLOR_WARNING, "[!] Введите: /eject [id]");
 
 
-	if(targetid == INVALID_PLAYER_ID || targetid == playerid)
+	if(targetid == INVALID_PLAYER_ID)
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не подключён к серверу");
+
+
+	if(targetid == playerid)
 		return 1;
 
 
 	if(g_player_info[targetid][pi_afk] > 2)
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок в афк");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок в АФК");
 
 
 	if(!IsPlayerInVehicle(targetid, GetPlayerVehicleID(playerid)))
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок должны быть в транспорте");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок должен быть в транспорте");
 
 
 	SendClientMessage(playerid, COLOR_SUCCESS, "Вы выкинули из транспорта %s", g_player_info[targetid][pi_name]);
@@ -158,7 +162,7 @@ CMD:gocar(playerid, params[])
 	SetPlayerPosEx(playerid, x, y + 2, z);
 
 
-	return SendClientMessage(playerid, COLOR_DANGER, "Вы возле авто № %i Вирт.мир: %i", vehicleid, world);
+	return SendClientMessage(playerid, COLOR_DANGER, "Вы возле авто № %i, вирт. мир: %i", vehicleid, world);
 }
 
 
@@ -177,7 +181,7 @@ CMD:setfuel(playerid, params[])
 	g_vehicle_info[vehicleid][vi_fuel] = CAR_DATA[g_vehicle_info[vehicleid][vi_model]][vm_max_fuel];
 
 
-	return SendClientMessage(playerid, COLOR_WARNING, "[!] транспорт заправлен");
+	return SendClientMessage(playerid, COLOR_WARNING, "[!] Транспорт заправлен");
 }
 
 
@@ -196,7 +200,7 @@ CMD:setcarhp(playerid, params[])
 
 
 	if(targetid == INVALID_PLAYER_ID)
-		return 1;
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не подключён к серверу");
 
 
 	if(!IsPlayerInAnyVehicle(targetid))
@@ -234,7 +238,7 @@ CMD:veh(playerid, params[])
 
 
 	if(!(400 <= model <= 611))
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Номер транспорта не может быть меньше 400 и больше чем 611");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Номер транспорта не может быть меньше 400 и больше 611");
 
 
 	if(!(0 <= colour1 <= 255) || !(0 <= colour2 <= 255))
@@ -269,11 +273,11 @@ CMD:veh(playerid, params[])
 
 	new text[90];
 
-	format(text, sizeof text, "Администратор %s создал транспорт(/veh) транспорт ID: %i", g_player_info[playerid][pi_name], model);
+	format(text, sizeof text, "Администратор %s создал транспорт (/veh), ID: %i", g_player_info[playerid][pi_name], model);
 	AdminMessage(text, COLOR_DANGER);
 
 
-	return SendClientMessage(playerid, COLOR_DANGER, "транспорт ID: %i установлена", model);
+	return SendClientMessage(playerid, COLOR_DANGER, "Точка для транспорта ID %i установлена", model);
 }
 
 
@@ -289,16 +293,16 @@ CMD:dveh(playerid, params[])
 	{
 		HideVeh(GetPlayerVehicleID(playerid));
 
-		new message[60];
+		new message[80];
 
-		format(message, sizeof message, "Администратор %s удалил транспорт(/veh)", g_player_info[playerid][pi_name]);
+		format(message, sizeof message, "Администратор %s удалил транспорт (/veh)", g_player_info[playerid][pi_name]);
 		AdminMessage(message, COLOR_DANGER);
 
 		return 1;
 	}
 
 	else
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Эту транспорт нельзя удалить");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Этот транспорт нельзя удалить");
 }
 
 
@@ -322,9 +326,9 @@ CMD:daveh(playerid)
 	}
 
 
-	new message[60];
+	new message[80];
 
-	format(message, sizeof message, "Администратор %s очистил сервер от машин(/veh)", g_player_info[playerid][pi_name]);
+	format(message, sizeof message, "Администратор %s очистил сервер от машин (/veh)", g_player_info[playerid][pi_name]);
 	AdminMessage(message, COLOR_DANGER);
 
 

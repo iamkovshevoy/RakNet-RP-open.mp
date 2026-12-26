@@ -35,8 +35,8 @@ static stock BanKickWithInfo(playerid, const title[], const what[], const admin[
 		Дата снятия блокировки: %s\n\
 		Причина: %s\n\
 		\n\
-		После снятия блокировки, просим не нарушать правила сервера\n\
-		Вы можете подать апелляцию на снятие блокировки в спец.разделе на форуме",
+		После снятия блокировки просим не нарушать правила сервера\n\
+		Вы можете подать апелляцию на снятие блокировки в специальном разделе форума",
 		what, by, from_date, until_date, reason);
 	Dialog_Message(playerid, title, text, "Отмена");
 	KickPlayer(playerid, KICK_SILENT);
@@ -135,7 +135,7 @@ public OnBanIpLoaded(playerid, SessionToken:session)
 
 	new what[LEN_BAN_WHAT];
 
-	format(what, sizeof what, "IP адрес %s", g_player_info[playerid][pi_name]);
+	format(what, sizeof what, "IP адрес %s", g_player_info[playerid][pi_ip]);
 
 	if(BanCheckRow(playerid, "IP адрес заблокирован", what))
 		return 1;
@@ -261,7 +261,7 @@ public OnOfflineBanLoaded(player_account_id, playerid, day, nick[], reason[], Se
 	format(
 		message,
 		sizeof message,
-		"[R] Администратор %s заблокировал игрока %s(-) на %i дней. Причина: %s",
+		"[R] Администратор %s заблокировал игрока %s(-) (дней: %i). Причина: %s",
 		g_player_info[playerid][pi_name],
 		nick,
 		day,

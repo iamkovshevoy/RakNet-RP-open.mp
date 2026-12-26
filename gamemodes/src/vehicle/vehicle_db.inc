@@ -7,7 +7,7 @@
 
 forward OnVehiclesLoaded();
 forward OnFactionVehiclesLoaded();
-forward OnPlayerVehicleLoaded(player_account_id, playerid, Float:posX, Float:posY, Float:posZ, Float:pos_r, interior, vworld, SessionToken:session);
+forward OnPlayerVehicleLoaded(player_account_id, playerid, Float:posX, Float:posY, Float:posZ, Float:pos_r, interior, vworld, price, SessionToken:session);
 forward OnBoughtVehicleSaved(player_account_id, playerid, modelid, color1, color2, Float:posX, Float:posY, Float:posZ, Float:pos_r, Float:hp, Float:fuel, unix_date, SessionToken:session);
 
 // ------------------------------ public vehicles ------------------------------
@@ -277,7 +277,7 @@ static stock VehicleApply(vehicleid, const plate[])
 }
 
 
-public OnPlayerVehicleLoaded(player_account_id, playerid, Float:posX, Float:posY, Float:posZ, Float:pos_r, interior, vworld, SessionToken:session)
+public OnPlayerVehicleLoaded(player_account_id, playerid, Float:posX, Float:posY, Float:posZ, Float:pos_r, interior, vworld, price, SessionToken:session)
 {
 	if(!SessionIsValid(playerid, session))
 		return 1;
@@ -302,6 +302,10 @@ public OnPlayerVehicleLoaded(player_account_id, playerid, Float:posX, Float:posY
 
 	if(g_player_info[playerid][pi_vehicleid] != 0)
 		return 1;
+
+
+	if(g_player_info[playerid][pi_cash] < price) // spent during the query
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] У вас недостаточно денег");
 
 
 	new modelid = CacheGetInt(0, "Model");
@@ -332,6 +336,9 @@ public OnPlayerVehicleLoaded(player_account_id, playerid, Float:posX, Float:posY
 	g_rent_car_tf[vehicleid] = g_car_wrecked[vehicleid] = false;
 	VehicleApply(vehicleid, g_player_info[playerid][pi_name]);
 
+	if(price > 0)
+		MoneyGiveCash(playerid, -price);
+
 
 	return 1;
 }
@@ -359,7 +366,8 @@ stock VehiclePutAway(playerid)
 
 
 // Brings the player's vehicle chosen in the list (LoadID) instead of the present one.
-stock VehicleDeliver(playerid, Float:x, Float:y, Float:z, Float:angle, interior, world)
+// The price is taken in OnPlayerVehicleLoaded, when the vehicle stands there.
+stock VehicleDeliver(playerid, Float:x, Float:y, Float:z, Float:angle, interior, world, price = 0)
 {
 	VehiclePutAway(playerid);
 
@@ -376,7 +384,7 @@ stock VehicleDeliver(playerid, Float:x, Float:y, Float:z, Float:angle, interior,
 		g_sql,
 		query,
 		"OnPlayerVehicleLoaded",
-		"iiffffiii",
+		"iiffffiiii",
 		g_player_info[playerid][pi_id],
 		playerid,
 		x,
@@ -385,6 +393,7 @@ stock VehicleDeliver(playerid, Float:x, Float:y, Float:z, Float:angle, interior,
 		angle,
 		interior,
 		world,
+		price,
 		_:SessionGet(playerid)
 	);
 }

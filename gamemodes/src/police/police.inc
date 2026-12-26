@@ -156,9 +156,9 @@ static stock EvidenceExamine(playerid, id)
 
 	ShowMessageTd(playerid, "+", 1, g_ground_item_item_id[id], account);
 	PlayCrimeReportForPlayer(playerid, 0, 16);
-	SendClientMessage(playerid, COLOR_DANGER, "Отпечатки совпали, номер отпечаток в базе №%i", account);
+	SendClientMessage(playerid, COLOR_DANGER, "Отпечатки совпали, номер отпечатка в базе №%i", account);
 	SendClientMessage(playerid, COLOR_DANGER, " Преступник был добавлен в базу данных");
-	SetPlayerChatBubble(playerid, "Нашел улики", COLOR_DANGER, RADIUS_TAG, 10000);
+	SetPlayerChatBubble(playerid, "нашёл улики", COLOR_DANGER, RADIUS_TAG, 10000);
 }
 
 
@@ -190,7 +190,7 @@ static stock EvidenceDestroy(playerid, id)
 
 
 	SendClientMessage(playerid, COLOR_DANGER, "Вы уничтожили улики");
-	SetPlayerChatBubble(playerid, "Уничтожил улики", COLOR_DANGER, RADIUS_TAG, 10000);
+	SetPlayerChatBubble(playerid, "уничтожил(а) улики", COLOR_DANGER, RADIUS_TAG, 10000);
 }
 
 

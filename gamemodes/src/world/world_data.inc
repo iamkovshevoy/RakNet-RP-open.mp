@@ -22,9 +22,9 @@ enum E_LABELLED_AREA
 // Airports and their parking places.
 stock const LABELLED_AREAS[][E_LABELLED_AREA] =
 {
-	{"Аэропорт\nЛас Вентурас", 1716.9846, 1615.6184, 10.0914, 1.0, AREA_TYPE_AIRPORT_HANGAR}, // ЛВ
-	{"Аэропорт\nСан Фиерро", -1545.5764, -442.5393, 6.0000, 1.0, AREA_TYPE_AIRPORT_HANGAR}, // СФ
-	{"Аэропорт\nЛос Сантос", 1956.9938, -2181.4517, 13.5469, 1.0, AREA_TYPE_AIRPORT_HANGAR}, // ЛС
+	{"Аэропорт\nЛас-Вентурас", 1716.9846, 1615.6184, 10.0914, 1.0, AREA_TYPE_AIRPORT_HANGAR}, // ЛВ
+	{"Аэропорт\nСан-Фиерро", -1545.5764, -442.5393, 6.0000, 1.0, AREA_TYPE_AIRPORT_HANGAR}, // СФ
+	{"Аэропорт\nЛос-Сантос", 1956.9938, -2181.4517, 13.5469, 1.0, AREA_TYPE_AIRPORT_HANGAR}, // ЛС
 	{"Зона парковки", 2028.1556, -2260.8926, 14.2701, 30.0, AREA_TYPE_AIRPORT_LS_SMALL}, // LS
 	{"Зона парковки", 2029.7655, -2335.0176, 13.4632, 40.0, AREA_TYPE_AIRPORT_LS_BIG}, // LS
 	{"Зона парковки", -1364.6600, -490.1637, 14.8974, 30.0, AREA_TYPE_AIRPORT_SF_SMALL}, // SF

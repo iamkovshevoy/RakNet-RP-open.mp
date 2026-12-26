@@ -11,7 +11,7 @@ static const E_PLAYER_INFO:RESET_FIELDS[] =
 	pi_level, pi_exp, pi_sex, pi_race, pi_skin, pi_skin_wear, pi_hygiene, pi_eat, pi_drink,
 	pi_italian, pi_spanish, pi_japanese, pi_russian, pi_german,
 	pi_leader, pi_member, pi_rank, pi_faction_duty, pi_job, pi_job_cash, pi_car_lic, pi_weapon_wipe,
-	pi_cash, pi_bank, pi_donate_money, pi_donate_rank, pi_mobile, pi_phone_number,
+	pi_cash, pi_bank, pi_donate_money, pi_donate_rank, pi_mobile, pi_phone_number, pi_waiting_gift,
 	pi_mute_time, pi_warns, pi_warns_numeric, pi_wanted_points, pi_jailed_time, pi_jail_place, pi_cuffed, pi_rope,
 	pi_drug_use, pi_un_drug_use, pi_health_use, pi_withdrawal,
 	pi_news_chat, pi_faction_chat, pi_admin_chat, pi_ooc_chat, pi_online
@@ -154,6 +154,7 @@ static stock ResetWorld(playerid)
 static stock ResetPauses(playerid)
 {
 	g_flood_tick_pass[playerid] = g_flood_tick_mysql[playerid] = g_flood_tick_business[playerid] = g_flood_report[playerid] = 0;
+	g_flood_tick2[playerid] = g_flood_tick3[playerid] = g_flood_drop_pick[playerid] = g_flood_enter_exit[playerid] = 0;
 	CallsReset(playerid);
 	g_green_zone_warns[playerid] = 0;
 }

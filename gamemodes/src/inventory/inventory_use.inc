@@ -58,31 +58,31 @@ static enum E_FOOD
 
 static const FOOD[][E_FOOD] =
 {
-	{ITEM_PIZZA_BOX, -5, 30, 0, "съел(a) пиццу"},
-	{177, -5, 30, 0, "съел(a) Гамбургер"},
-	{178, -10, 50, 0, "съел(a) Чикенбургер"},
-	{179, -10, 60, 0, "съел(a) МакЧикен"},
-	{180, -10, 70, 0, "съел(a) двойной Чизбургер"},
-	{181, -20, 80, 0, "съел(a) Биг Тейсти"},
-	{182, -20, 90, 0, "съел(a) Биг Мак"},
-	{183, -5, 30, 0, "съел(a) пиццу 'Палермо'"},
-	{184, -10, 50, 0, "съел(a) пиццу 'Сицилия'"},
-	{185, -10, 60, 0, "съел(a) пиццу 'Джемини'"},
-	{186, -10, 70, 0, "съел(a) пиццу 'Сан-Даниэле'"},
-	{187, -20, 80, 0, "съел(a) пиццу 'Милана'"},
-	{188, -20, 90, 0, "съел(a) пиццу 'Монте Амиата'"},
-	{189, -5, 30, 0, "съел(a) салат 'Витаминный'"},
-	{190, -10, 50, 0, "съел(a) салат 'Крабик'"},
-	{191, -10, 60, 0, "съел(a) филе горбуши с грибами"},
-	{192, -10, 70, 0, "съел(a) макароны с сыром"},
-	{193, -20, 80, 0, "съел(a) куру в сметанном соусе"},
-	{194, -20, 90, 0, "съел(a) суп грибной со сметаной"},
-	{195, 30, -5, 0, "выпил(a) воды"},
-	{196, 20, 0, 60, "выпил(a) пиво"},
-	{197, 5, 0, 720, "выпил(a) водку"},
-	{198, 5, 0, 300, "выпил(a) Мартини"},
-	{199, 5, 0, 720, "выпил(a) Виски"},
-	{200, 5, 0, 600, "выпил(a) Текила"}
+	{ITEM_PIZZA_BOX, -5, 30, 0, "съел(а) пиццу"},
+	{177, -5, 30, 0, "съел(а) гамбургер"},
+	{178, -10, 50, 0, "съел(а) чикенбургер"},
+	{179, -10, 60, 0, "съел(а) МакЧикен"},
+	{180, -10, 70, 0, "съел(а) двойной чизбургер"},
+	{181, -20, 80, 0, "съел(а) Биг Тейсти"},
+	{182, -20, 90, 0, "съел(а) Биг Мак"},
+	{183, -5, 30, 0, "съел(а) пиццу 'Палермо'"},
+	{184, -10, 50, 0, "съел(а) пиццу 'Сицилия'"},
+	{185, -10, 60, 0, "съел(а) пиццу 'Джемини'"},
+	{186, -10, 70, 0, "съел(а) пиццу 'Сан-Даниэле'"},
+	{187, -20, 80, 0, "съел(а) пиццу 'Милана'"},
+	{188, -20, 90, 0, "съел(а) пиццу 'Монте Амиата'"},
+	{189, -5, 30, 0, "съел(а) салат 'Витаминный'"},
+	{190, -10, 50, 0, "съел(а) салат 'Крабик'"},
+	{191, -10, 60, 0, "съел(а) филе горбуши с грибами"},
+	{192, -10, 70, 0, "съел(а) макароны с сыром"},
+	{193, -20, 80, 0, "съел(а) курицу в сметанном соусе"},
+	{194, -20, 90, 0, "съел(а) суп грибной со сметаной"},
+	{195, 30, -5, 0, "выпил(а) воды"},
+	{196, 20, 0, 60, "выпил(а) пиво"},
+	{197, 5, 0, 720, "выпил(а) водку"},
+	{198, 5, 0, 300, "выпил(а) мартини"},
+	{199, 5, 0, 720, "выпил(а) виски"},
+	{200, 5, 0, 600, "выпил(а) текилу"}
 };
 
 static stock bool:UseDrug(playerid, drug)
@@ -108,7 +108,7 @@ static stock bool:UseDrug(playerid, drug)
 	NeedShowDrink(playerid);
 
 	ApplyAnimationEx(playerid, "SMOKING", "M_smk_drag", 4.1, 0, 0, 0, 0, 0, 1);
-	SetPlayerChatBubble(playerid, "употребил(a) %s", COLOR_PURPLE, RADIUS_TAG, 10000, DRUGS[drug][dr_name]);
+	SetPlayerChatBubble(playerid, "употребил(а) %s", COLOR_PURPLE, RADIUS_TAG, 10000, DRUGS[drug][dr_name]);
 
 
 	return true;
@@ -128,7 +128,7 @@ static stock bool:UseFirstAid(playerid, bool:hands)
 	g_player_info[playerid][pi_health_use] = 12; // minutes
 	SetPlayerHealthEx(playerid, g_player_info[playerid][pi_health] + (hands ? 100 : 60));
 	PlayerPlaySound(playerid, 20802, 0.0, 0.0, 0.0);
-	SetPlayerChatBubble(playerid, "использовал(a) аптечку", COLOR_PURPLE, RADIUS_TAG, 10000);
+	SetPlayerChatBubble(playerid, "использовал(а) аптечку", COLOR_PURPLE, RADIUS_TAG, 10000);
 	ApplyAnimationEx(playerid, "INT_HOUSE", "wash_up", 4.1, 0, 0, 0, 0, 0, 1);
 
 
@@ -155,7 +155,7 @@ static stock bool:UseAntidrug(playerid)
 	SetPlayerWeather(playerid, 10);
 	NeedShowWithdrawal(playerid);
 	NeedShowDrink(playerid);
-	SetPlayerChatBubble(playerid, "использовал(a) метадоксил", COLOR_PURPLE, RADIUS_TAG, 10000);
+	SetPlayerChatBubble(playerid, "использовал(а) метадоксил", COLOR_PURPLE, RADIUS_TAG, 10000);
 	ApplyAnimationEx(playerid, "INT_HOUSE", "wash_up", 4.1, 0, 0, 0, 0, 0, 1);
 
 
@@ -190,9 +190,7 @@ static stock UseFood(playerid, food)
 
 static stock UseSimCard(playerid)
 {
-	g_player_info[playerid][pi_phone_number] = 1000000000 + random(410065407);
-	AccountUpdateInt(playerid, "Pnumber", g_player_info[playerid][pi_phone_number]);
-	SendClientMessage(playerid, COLOR_INFO, "[Телефон] Вы сменили номер телефона на [%i]", g_player_info[playerid][pi_phone_number]);
+	PhoneChooseNumber(playerid, true);
 	ApplyAnimationEx(playerid, "INT_HOUSE", "wash_up", 4.1, 0, 0, 0, 0, 0, 1);
 }
 
@@ -231,7 +229,7 @@ static stock bool:UseGift(playerid, gift)
 	}
 
 
-	SetPlayerChatBubble(playerid, "%s", COLOR_PURPLE, RADIUS_TAG, 10000, pumpkin ? "заглянул(a) в тыкву" : "открыл(a) подарок");
+	SetPlayerChatBubble(playerid, "%s", COLOR_PURPLE, RADIUS_TAG, 10000, pumpkin ? "заглянул(а) в тыкву" : "открыл(а) подарок");
 	ApplyAnimationEx(playerid, "INT_HOUSE", "wash_up", 4.1, 0, 0, 0, 0, 0, 1);
 
 	if(GIFT_CLOTHES_FIRST <= gift <= GIFT_CLOTHES_LAST)
@@ -243,7 +241,7 @@ static stock bool:UseGift(playerid, gift)
 
 
 	new
-		item = UNBOXING[1 + random(sizeof UNBOXING - 1)][0],
+		item = UNBOXING[random(sizeof UNBOXING)][0],
 		value;
 
 	switch(item)
@@ -260,7 +258,7 @@ static stock bool:UseGift(playerid, gift)
 			value = 6 + random(30);
 			g_player_info[playerid][pi_donate_money] += value;
 			AccountUpdateInt(playerid, "DonateMREAL", g_player_info[playerid][pi_donate_money]);
-			SendClientMessage(playerid, COLOR_SUCCESS, "%s оказались рубли: %iруб", pumpkin ? "[Тыква] Внутри тыквы" : "[Подарок] Внутри подарка", value);
+			SendClientMessage(playerid, COLOR_SUCCESS, "%s оказались рубли: %i руб.", pumpkin ? "[Тыква] Внутри тыквы" : "[Подарок] Внутри подарка", value);
 		}
 
 		default:
@@ -551,7 +549,7 @@ stock UseItemOnMyself(playerid)
 
 		if(item <= 0)
 		{
-			SendClientMessage(playerid, COLOR_WARNING, "[!] Чтобы использовать предмет вам нужно выбрать его");
+			SendClientMessage(playerid, COLOR_WARNING, "[!] Чтобы использовать предмет, вам нужно выбрать его");
 
 			return;
 		}
@@ -560,7 +558,7 @@ stock UseItemOnMyself(playerid)
 	{
 		if(g_id_slot[playerid] == -1)
 		{
-			SendClientMessage(playerid, COLOR_WARNING, "[!] Чтобы использовать предмет вам нужно выбрать его");
+			SendClientMessage(playerid, COLOR_WARNING, "[!] Чтобы использовать предмет, вам нужно выбрать его");
 
 			return;
 		}
@@ -847,7 +845,7 @@ static stock UseHandcuffsKey(playerid, targetid)
 	}
 
 
-	BindRemove(playerid, targetid, "снял(a) наручники");
+	BindRemove(playerid, targetid, "снял(а) наручники");
 	g_player_info[targetid][pi_cuffed] = 0;
 	AccountUpdateInt(targetid, "Cuffed", 0);
 }
@@ -871,7 +869,7 @@ static stock UseKnife(playerid, targetid)
 	}
 
 
-	BindRemove(playerid, targetid, "развязал(a) верёвку");
+	BindRemove(playerid, targetid, "развязал(а) верёвку");
 	g_player_info[targetid][pi_rope] = 0;
 }
 
@@ -910,9 +908,9 @@ static stock UseMedicBag(playerid, targetid)
 
 	PlayerPlaySound(playerid, 20802, 0.0, 0.0, 0.0);
 	ApplyAnimationEx(playerid, "INT_HOUSE", "wash_up", 4.1, 0, 0, 0, 0, 0, 1);
-	SetPlayerChatBubble(playerid, "использовал(a) аптечку", COLOR_PURPLE, RADIUS_TAG, 10000);
-	SendClientMessage(playerid, COLOR_WARNING, "Вы вылечили игрока %s до %0.0f хп", g_player_info[targetid][pi_name], g_player_info[targetid][pi_health]);
-	SendClientMessage(targetid, COLOR_WARNING, "Вас вылечил игрок %s до %0.0f хп", g_player_info[playerid][pi_name], g_player_info[targetid][pi_health]);
+	SetPlayerChatBubble(playerid, "использовал(а) аптечку", COLOR_PURPLE, RADIUS_TAG, 10000);
+	SendClientMessage(playerid, COLOR_WARNING, "Вы вылечили игрока %s до %0.0f HP", g_player_info[targetid][pi_name], g_player_info[targetid][pi_health]);
+	SendClientMessage(targetid, COLOR_WARNING, "Вас вылечил игрок %s до %0.0f HP", g_player_info[playerid][pi_name], g_player_info[targetid][pi_health]);
 
 	if(g_left_inventory[playerid][li_amount][1] > 1)
 		g_left_inventory[playerid][li_amount][1]--;

@@ -27,7 +27,6 @@ DialogResponse:Tutorial(playerid, response, listitem, inputtext[])
 }
 
 
-// new listitems[] = "Цены на колонках\nЦена за покупку бензина";
 DialogResponse:PracticeStart(playerid, response, listitem, inputtext[])
 {
 	if(!response)
@@ -58,7 +57,7 @@ DialogResponse:LicenseBuy(playerid, response, listitem, inputtext[])
 		return 1;
 	else
 	{
-		if(g_player_info[playerid][pi_cash] > 10000)
+		if(g_player_info[playerid][pi_cash] >= 10000)
 		{
 			if(g_player_info[playerid][pi_weapon_wipe] == 1)
 				return SendClientMessage(playerid, COLOR_WARNING, "[!] У вас уже есть лицензия");
@@ -73,10 +72,10 @@ DialogResponse:LicenseBuy(playerid, response, listitem, inputtext[])
 				g_player_info[playerid][pi_weapon_wipe],
 				g_player_info[playerid][pi_id]);
 			mysql_tquery(g_sql, buffer_text, "", "");
-			SendClientMessage(playerid, COLOR_SUCCESS, "[!] Поздравляем теперь вам доступны оружейные магазины!");
+			SendClientMessage(playerid, COLOR_SUCCESS, "[!] Поздравляем, теперь вам доступны оружейные магазины!");
 		}
 		else
-			return SendClientMessage(playerid, COLOR_WARNING, "[!] На счету не достаточно денег");
+			return SendClientMessage(playerid, COLOR_WARNING, "[!] У вас недостаточно наличных");
 	}
 
 	return 1;
@@ -93,9 +92,9 @@ static enum E_THEORY_QUESTION
 
 static const THEORY_QUESTIONS[][E_THEORY_QUESTION] =
 {
-	{"Максимальная скорость в городе?", "60 Км/ч\n80 Км/ч\n70 Км/ч", 0},
-	{"Максимальная скорость вне города?", "90 Км/ч\n100 Км/ч\n110 Км/ч", 0},
-	{"Максимальная скорость на магистралях?", "100 Км/ч\n110 Км/ч\n150 Км/ч", 1},
+	{"Максимальная скорость в городе?", "60 км/ч\n80 км/ч\n70 км/ч", 0},
+	{"Максимальная скорость вне города?", "90 км/ч\n100 км/ч\n110 км/ч", 0},
+	{"Максимальная скорость на магистралях?", "100 км/ч\n110 км/ч\n150 км/ч", 1},
 	{"Как завести двигатель?", "Клавиша NUM 2\nКлавиша NUM 6\nКлавиша NUM 8", 0},
 	{"Как включить фары?", "Клавиша NUM 6\nКлавиша NUM 4\nКлавиша NUM 8", 2},
 	{"Как включить контроль скорости?", "Клавиша NUM 8\nКлавиша NUM 6\nКлавиша NUM 2", 1},
@@ -124,16 +123,16 @@ static stock TheoryShowResult(playerid, errors)
 	if(errors <= THEORY_MAX_ERRORS)
 	{
 		g_practice[playerid] = 1;
-		format(text, sizeof text, "Вы сдали теорию\n\nошибок: %i\n\nПродолжите тест на улице\nСадитесь в красный транспорт во дворе Автошколы", errors);
+		format(text, sizeof text, "Вы сдали теорию\n\nОшибок: %i\n\nПродолжите тест на улице\nСадитесь в красный транспорт во дворе автошколы", errors);
 		Dialog_Message(playerid, "Теория сдана", text, "Выбрать");
-		SendClientMessage(playerid, COLOR_SUCCESS, "Вы успешно сдали теорию, садитесь в красное авто на парковке {0AA8A0}( H - гудок поднять шлагбаум )");
+		SendClientMessage(playerid, COLOR_SUCCESS, "Вы успешно сдали теорию, садитесь в красное авто на парковке {0AA8A0}(H - гудок, поднять шлагбаум)");
 
 		return;
 	}
 
 
 	g_practice[playerid] = 0;
-	format(text, sizeof text, "Вы провалили тест\n\nошибок: %i, можно не больше %i\n\nВернитесь в автошколу и попробуйте ещё раз", errors, THEORY_MAX_ERRORS);
+	format(text, sizeof text, "Вы провалили тест\n\nОшибок: %i, можно не больше %i\n\nВернитесь в автошколу и попробуйте ещё раз", errors, THEORY_MAX_ERRORS);
 	Dialog_Message(playerid, "Тест провален", text, "Выбрать");
 }
 

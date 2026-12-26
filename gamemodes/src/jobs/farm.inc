@@ -398,7 +398,7 @@ stock GroundItemPlant(playerid)
 		Dialog:FarmSteal,
 		DIALOG_STYLE_MSGBOX,
 		"Воровство",
-		"Вы уверены что хотите украсть это?\nПолиция будет искать вас!",
+		"Вы уверены, что хотите украсть это?\nПолиция будет искать вас!",
 		"Выбрать",
 		"Отмена"
 	);
@@ -499,7 +499,7 @@ public StealHarvestTimer(playerid, time)
 
 
 		PlayerPlaySound(playerid, 0, 0.0, 0.0, 0.0);
-		SetPlayerChatBubble(playerid, "Что-то украл", COLOR_DANGER, RADIUS_TAG, 10000);
+		SetPlayerChatBubble(playerid, "что-то украл(а)", COLOR_DANGER, RADIUS_TAG, 10000);
 	}
 
 

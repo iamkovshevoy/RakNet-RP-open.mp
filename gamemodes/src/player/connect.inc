@@ -95,7 +95,7 @@ hook OnPlayerConnect(playerid)
 		return 0;
 
 
-	GetPlayerName(playerid, g_player_info[playerid][pi_name], MAX_PLAYER_NAME);
+	GetPlayerName(playerid, g_player_info[playerid][pi_name], LEN_PLAYER_NAME);
 
 	if(!IsValidName(g_player_info[playerid][pi_name]))
 		KickPlayer(playerid, KICK_NAME);

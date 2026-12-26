@@ -262,11 +262,17 @@ public WashTimer(playerid)
 
 	new const areaid = g_player_area_id[playerid];
 
-	if(g_player_info[playerid][pi_afk] < 1 && areaid != -1 && g_area_type[areaid] == AREA_TYPE_WASHROOM)
+	if(areaid == -1 || g_area_type[areaid] != AREA_TYPE_WASHROOM)
+	{
+		TimerStop(g_washroom_timer[playerid]);
+
+		return 1;
+	}
+
+
+	// it stops the timer itself; while it refuses, the timer goes on, or the player stays frozen in the shower
+	if(g_player_info[playerid][pi_afk] < 1)
 		WashCancel(playerid, g_area_id[areaid]);
-
-
-	TimerStop(g_washroom_timer[playerid]);
 
 
 	return 1;

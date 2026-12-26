@@ -47,6 +47,11 @@ stock AdminReadTarget(playerid, const params[], const usage[])
 		return INVALID_PLAYER_ID;
 	}
 
+
+	if(targetid == INVALID_PLAYER_ID)
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не подключён к серверу");
+
+
 	return targetid;
 }
 
@@ -70,7 +75,7 @@ stock bool:AdminIsTargetOnline(playerid, targetid)
 		return true;
 
 
-	SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок в данный момент не доступен,повторите команду через 30 секунд");
+	SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок сейчас недоступен, повторите команду через 30 секунд");
 
 
 	return false;

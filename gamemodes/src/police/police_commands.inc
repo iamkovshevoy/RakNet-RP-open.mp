@@ -29,12 +29,20 @@ CMD:su(playerid, params[])
 		return SendClientMessage(playerid, COLOR_WARNING, "[!] Сократите количество вводимых символов");
 
 
-	if(targetid == INVALID_PLAYER_ID || targetid == playerid)
+	if(targetid == INVALID_PLAYER_ID)
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не подключён к серверу");
+
+
+	if(targetid == playerid)
 		return 1;
 
 
+	if(g_player_info[targetid][pi_online] == 0) // the account is not loaded yet and would take the place of the new level
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок ещё не вошёл в игру");
+
+
 	if(g_player_info[targetid][pi_jailed_time] > 0)
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Этот Человек в тюрьме");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Этот человек в тюрьме");
 
 
 	if(g_player_info[targetid][pi_wanted_points] >= 6)
@@ -46,7 +54,7 @@ CMD:su(playerid, params[])
 
 
 	SendClientMessage(playerid, 0xFF8484C8, "Вы завели дело на игрока %s по подозрению: %s", g_player_info[targetid][pi_name], reason);
-	SendClientMessage(targetid, 0xFF8484C8, "Полицейский %s розыскивает вас, по подозрению: %s", g_player_info[playerid][pi_name], reason);
+	SendClientMessage(targetid, 0xFF8484C8, "Полицейский %s разыскивает вас по подозрению: %s", g_player_info[playerid][pi_name], reason);
 	PlayCrimeReportForPlayer(playerid, 0, 16);
 	SetPlayerWantedLevelEx(targetid, g_player_info[targetid][pi_wanted_points] + 1, playerid, reason);
 
@@ -68,14 +76,18 @@ CMD:clear(playerid, params[])
 
 
 	if(g_player_info[playerid][pi_rank] < 3)
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Эта команда пока вам не доступна");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Эта команда пока вам недоступна");
 
 
 	if(sscanf(params, "u", targetid))
 		return SendClientMessage(playerid, COLOR_WARNING, "[!] Введите: /clear [id]");
 
 
-	if(targetid == INVALID_PLAYER_ID || targetid == playerid)
+	if(targetid == INVALID_PLAYER_ID)
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не подключён к серверу");
+
+
+	if(targetid == playerid)
 		return 1;
 
 
@@ -87,7 +99,7 @@ CMD:clear(playerid, params[])
 
 	format(text, sizeof text, "%s стёр данные %s", g_player_info[playerid][pi_name], g_player_info[targetid][pi_name]);
 	SendFactionMessage(g_player_info[playerid][pi_member], COLOR_ORANGE, text);
-	SendClientMessage(targetid, COLOR_ORANGE, "%s стёр ваши данные с базы преступников", g_player_info[playerid][pi_name]);
+	SendClientMessage(targetid, COLOR_ORANGE, "%s стёр ваши данные из базы преступников", g_player_info[playerid][pi_name]);
 	SetPlayerChatBubble(playerid, "стёр данные %s", COLOR_PURPLE, RADIUS_TAG, 10000, g_player_info[targetid][pi_name]);
 	SetPlayerWantedLevelEx(targetid, 0, -1, "-1");
 
@@ -182,7 +194,7 @@ CMD:arrest(playerid, params[])
 
 
 	if(targetid == INVALID_PLAYER_ID)
-		return 1;
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не подключён к серверу");
 
 
 	if(g_player_info[targetid][pi_online] == 0)
@@ -201,7 +213,7 @@ CMD:arrest(playerid, params[])
 
 	if(place == -1)
 	{
-		SendClientMessage(playerid, COLOR_WARNING, "[!] Вы должны находиться возле входа в департаменте, на стоянке");
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Вы должны находиться возле входа в департамент на стоянке");
 		SendClientMessage(playerid, COLOR_WARNING, "[!] Вы должны находиться возле решёток в департаменте");
 
 		return 1;
@@ -239,7 +251,11 @@ CMD:cput(playerid, params[])
 		return SendClientMessage(playerid, COLOR_WARNING, "[!] Введите: /cput [id] [место (1-3)]");
 
 
-	if(targetid == INVALID_PLAYER_ID || targetid == playerid)
+	if(targetid == INVALID_PLAYER_ID)
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не подключён к серверу");
+
+
+	if(targetid == playerid)
 		return 1;
 
 
@@ -259,13 +275,32 @@ CMD:cput(playerid, params[])
 		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не рядом с вами");
 
 
+	if(g_player_info[targetid][pi_cuffed] != 1)
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Сначала наденьте на игрока наручники");
+
+
 	new const vehicleid = GetPlayerVehicleID(playerid);
+
+	if(!PoliceIsServiceVehicle(vehicleid))
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы должны быть в служебном транспорте");
+
+
+	if(seat > GetVehicleSeats(GetVehicleModel(vehicleid)))
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] В транспорте нет такого места");
+
+
+	foreach(new i: Player)
+	{
+		if(GetPlayerVehicleID(i) == vehicleid && GetPlayerVehicleSeat(i) == seat)
+			return SendClientMessage(playerid, COLOR_WARNING, "[!] Это место занято");
+	}
+
 
 	g_id_veh[targetid] = vehicleid;
 	g_use_enter[targetid] = true;
 	SetPlayerSpecialActionEx(targetid, SPECIAL_ACTION_NONE);
 	PutPlayerInVehicle(targetid, vehicleid, seat);
-	SetPlayerChatBubble(playerid, "Запихнул игрока %s в транспорт", COLOR_PURPLE, RADIUS_TAG, 10000, g_player_info[targetid][pi_name]);
+	SetPlayerChatBubble(playerid, "запихнул игрока %s в транспорт", COLOR_PURPLE, RADIUS_TAG, 10000, g_player_info[targetid][pi_name]);
 
 
 	return 1;
@@ -309,7 +344,7 @@ CMD:search(playerid, params[])
 
 
 	if(targetid == INVALID_PLAYER_ID)
-		return 1;
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не подключён к серверу");
 
 
 	if(!IsPlayerNearPlayer(8.0, playerid, targetid))
@@ -352,7 +387,7 @@ CMD:search(playerid, params[])
 	format(text, sizeof text, "Найдено у %s:\n\n\
 		- Лицензия на вождение транспорта: %s\n\
 		- Лицензия на ношение оружия: %s\n\
-		- Оружия/Патроны: %s\n\
+		- Оружие/Патроны: %s\n\
 		- Наркотики/Семена/Трава: %s\n",
 		g_player_info[targetid][pi_name], SearchFound(g_player_info[targetid][pi_car_lic] == 1), SearchFound(g_player_info[targetid][pi_weapon_wipe] == 1), SearchFound(weapons), SearchFound(drugs));
 	Dialog_Message(playerid, "Результат обыска", text, "Отмена");
@@ -405,7 +440,7 @@ static stock bool:GagIsAllowed(playerid)
 
 
 	if(g_player_info[playerid][pi_rank] < 4)
-		SendClientMessage(playerid, COLOR_WARNING, "[!] Эта команда пока вам не доступна");
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Эта команда пока вам недоступна");
 
 	else if(g_player_info[playerid][pi_cuffed] == 1 || g_player_info[playerid][pi_rope] == 1 || g_death_timer[playerid] != -1)
 		return false;
@@ -437,7 +472,7 @@ CMD:gag(playerid, params[])
 
 
 	if(targetid == INVALID_PLAYER_ID)
-		return 1;
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не подключён к серверу");
 
 
 	if(g_player_info[targetid][pi_online] == 0)
@@ -449,7 +484,7 @@ CMD:gag(playerid, params[])
 
 
 	if(!admin && !IsPlayerNearPlayer(8.0, playerid, targetid))
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Не рядом с вами");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не рядом с вами");
 
 
 	g_player_info[targetid][pi_faction_duty] = (!admin && g_player_info[targetid][pi_faction_duty] == 0) ? 1 : 0;
@@ -481,7 +516,7 @@ CMD:demote(playerid)
 			playerid,
 			Dialog:FbiMenu,
 			DIALOG_STYLE_LIST,
-			"Меню фбр",
+			"Меню ФБР",
 			"[PD|ARMY] Перевести игрока\n[PD|ARMY] Повысить игрока\n[PD|ARMY] Понизить игрока\n[PD|ARMY] Уволить игрока",
 			"Выбрать",
 			"Отмена"

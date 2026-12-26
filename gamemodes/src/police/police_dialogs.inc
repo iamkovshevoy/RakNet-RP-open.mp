@@ -196,7 +196,7 @@ DialogResponse:FbiMenu(playerid, response, listitem, inputtext[])
 				Dialog:TransferFaction,
 				DIALOG_STYLE_LIST,
 				"Перевести игрока",
-				"[FBI] в ФБР\n[ARMY] Зона 51\n[ARMY] Авианосец\n[LSPD] Полицейский департамент\n[SFPD] Полицейский департамент\n[LVPD] Полицейский департамент",
+				"[FBI] ФБР\n[ARMY] Зона 51\n[ARMY] Авианосец\n[LSPD] Полицейский департамент\n[SFPD] Полицейский департамент\n[LVPD] Полицейский департамент",
 				"Выбрать",
 				"Отмена"
 			);
@@ -275,13 +275,13 @@ static stock TakeFindTarget(playerid, const input[])
 		SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок с таким ID не найден");
 
 	else if(targetid == playerid)
-		SendClientMessage(playerid, COLOR_WARNING, "[!] Вы ввели свой ид");
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Вы ввели свой ID");
 
 	else if(g_player_info[targetid][pi_online] == 0 || g_player_info[targetid][pi_afk] > 2)
 		return INVALID_PLAYER_ID;
 
 	else if(!IsPlayerNearPlayer(8.0, playerid, targetid))
-		SendClientMessage(playerid, COLOR_WARNING, "[!] Не рядом с вами");
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не рядом с вами");
 
 	else
 		return targetid;

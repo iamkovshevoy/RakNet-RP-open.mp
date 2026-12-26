@@ -65,7 +65,6 @@ static stock WorldCreatePickups()
 static stock WorldCreateAreas()
 {
 	g_ammo_barge_area = WorldCreateArea(AREA_TYPE_MARKER, -1408.0854, 1490.1045, 2.3503, 30.0, 0);
-	WorldCreateArea(AREA_TYPE_CASH_MACHINE, -1408.0854, 1490.1045, 2.3503, 1.0, 0, 0);
 
 	for(new i = 0; i < sizeof CASH_MACHINES; i++)
 		WorldCreateArea(AREA_TYPE_CASH_MACHINE, CASH_MACHINES[i][0], CASH_MACHINES[i][1], CASH_MACHINES[i][2], 1.0, 0, 0);

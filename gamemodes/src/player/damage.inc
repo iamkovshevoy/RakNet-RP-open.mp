@@ -159,7 +159,7 @@ static stock bool:GreenZonePunish(playerid)
 {
 	if(g_green_zone_warns[playerid] <= 2)
 	{
-		Dialog_Message(playerid, "Зелёная зона", "В Зелёной зоне нельзя драться!\nесли вы продолжите будете кикнуты", "Выбрать");
+		Dialog_Message(playerid, "Зелёная зона", "В Зелёной зоне нельзя драться!\nЕсли вы продолжите, то будете кикнуты", "Выбрать");
 		g_green_zone_warns[playerid]++;
 
 		return true;

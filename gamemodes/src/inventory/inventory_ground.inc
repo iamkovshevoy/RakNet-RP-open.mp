@@ -235,7 +235,7 @@ static stock EvidenceOnFound(playerid)
 	if(IsLawFaction(playerid))
 	{
 		if(hands != ITEM_EVIDENCE_TABLET)
-			SendClientMessage(playerid, COLOR_WARNING, "[!] [Улики] Чтобы изучить улики вам нужен КПК");
+			SendClientMessage(playerid, COLOR_WARNING, "[!] [Улики] Чтобы изучить улики, вам нужен КПК");
 		else
 			Dialog_Open(playerid, Dialog:EvidenceStudy, DIALOG_STYLE_MSGBOX, "Улики", "Вы нашли улики!\nХотите изучить их?", "Ок", "Отмена");
 	}
@@ -243,7 +243,7 @@ static stock EvidenceOnFound(playerid)
 	else if(17 <= g_player_info[playerid][pi_member] <= 20)
 	{
 		if(hands != ITEM_EVIDENCE_CLEANER)
-			SendClientMessage(playerid, COLOR_WARNING, "[!] [Улики] Чтобы уничтожить улики вам нужен Кейс чистильщика");
+			SendClientMessage(playerid, COLOR_WARNING, "[!] [Улики] Чтобы уничтожить улики, вам нужен кейс чистильщика");
 		else
 			Dialog_Open(playerid, Dialog:EvidenceClean, DIALOG_STYLE_MSGBOX, "Улики", "Вы нашли улики!\nХотите уничтожить их?", "Ок", "Отмена");
 	}
@@ -295,7 +295,7 @@ stock GroundItemPick(playerid)
 				Dialog:ItemSteal,
 				DIALOG_STYLE_MSGBOX,
 				"Воровство",
-				"Вы уверены что хотите украсть это?\nПолиция будет искать вас!",
+				"Вы уверены, что хотите украсть это?\nПолиция будет искать вас!",
 				"Выбрать",
 				"Отмена"
 			);
@@ -360,7 +360,7 @@ static stock TheftTakeItem(playerid, areaid, id)
 	}
 
 
-	SetPlayerChatBubble(playerid, "Что-то украл", COLOR_DANGER, RADIUS_TAG, 10000);
+	SetPlayerChatBubble(playerid, "что-то украл(а)", COLOR_DANGER, RADIUS_TAG, 10000);
 }
 
 

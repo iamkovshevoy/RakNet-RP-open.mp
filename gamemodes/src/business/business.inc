@@ -57,6 +57,7 @@ stock BusinessEnter(playerid, id)
 		{
 			new text[50];
 
+			g_player_temp[playerid][pt_enter_price] = g_business_info[id][bi_entrance_cost];
 			format(text, sizeof text, "Желаете войти за %i$?", g_business_info[id][bi_entrance_cost]);
 
 			return Dialog_Open(playerid, Dialog:BizEnter, DIALOG_STYLE_MSGBOX, "Вход", text, "Да", "Нет");
@@ -183,7 +184,7 @@ stock BusinessFormatMafia(mafia, text[], size)
 	switch(mafia)
 	{
 		case 0:
-			format(text, size, "Крыша: Свободная");
+			format(text, size, "Крыша: нет");
 
 		case 17:
 			format(text, size, "Крыша: Русская мафия");
@@ -244,7 +245,7 @@ static stock ShowFarmStats(playerid, b, const locked[], const mafia[])
 	Наценка на семена: %i$\n\
 	Цена за ввоз семян на ферму: %i$\n\
 	Общее количество семян на складе: %i/%i упаковок\n\
-	Количество товара на экспорт: %i/%i упаковок \n\
+	Количество товара на экспорт: %i/%i упаковок\n\
 	\n\
 	%s\n\
 	Налог: %i$ (Каждый день)",
@@ -351,8 +352,8 @@ stock GasStationFormatInfo(b, text[], size)
 	GasStationFormatPumps(b, pumps, sizeof pumps);
 	BusinessFormatMafia(g_gas_station_info[b][gs_mafia], mafia, sizeof mafia);
 	format(text, size, "На счету бизнеса: %i$\n\
-	Цена за продажу бензина: %i\n\
-	Цена за покупку бензина: %i\n\
+	Цена продажи бензина: %i\n\
+	Цена закупки бензина: %i\n\
 	Общее количество бензина на заправке: %i/%i\n\
 	\n\
 	%s\n\

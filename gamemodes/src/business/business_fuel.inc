@@ -197,12 +197,12 @@ public OnGasStationsLoaded()
 	print("===============================");
 	print("Результат загрузки АЗС:");
 	printf("Найдено строк в БД:		[%i]", rows);
-	printf("ID началы массива:		[%i]", g_gas_station_info[0][gs_id]);
+	printf("Начальный ID массива:		[%i]", g_gas_station_info[0][gs_id]);
 
 	if(station == MAX_GAS_STATIONS)
-		printf("Загружены строк: [%i/%i]	[ГОТОВО]", station, MAX_GAS_STATIONS);
+		printf("Загружено строк: [%i/%i]	[ГОТОВО]", station, MAX_GAS_STATIONS);
 	else
-		printf("Загружены строк: [%i/%i]	[ОШИБКА]", station, MAX_GAS_STATIONS);
+		printf("Загружено строк: [%i/%i]	[ОШИБКА]", station, MAX_GAS_STATIONS);
 
 
 	return 1;
@@ -296,7 +296,7 @@ stock UnloadGasStationCash()
 			continue;
 
 
-		if(g_gas_station_info[i][gs_cash] > g_gas_station_info[i][gs_takings])
+		if(g_gas_station_info[i][gs_cash] >= g_gas_station_info[i][gs_takings])
 		{
 			OwnerFind(owner, "OnGasStationOwnerChecked", i);
 			continue;

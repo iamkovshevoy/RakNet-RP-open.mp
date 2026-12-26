@@ -21,7 +21,7 @@ CMD:bm(playerid)
 		playerid,
 		Dialog:BizMenu,
 		DIALOG_STYLE_LIST,
-		"Меню Бизнеса",
+		"Меню бизнеса",
 		"Статистика бизнеса\nУправление бизнесом\nУлучшения\nСнять наличку\nПродать бизнес",
 		"Выбрать",
 		"Отмена"
@@ -45,7 +45,7 @@ CMD:am(playerid)
 		playerid,
 		Dialog:FuelMenu,
 		DIALOG_STYLE_LIST,
-		"Меню Бизнеса",
+		"Меню бизнеса",
 		"Статистика бизнеса\nУправление бизнесом\nУлучшения\nСнять наличку\nПродать бизнес",
 		"Выбрать",
 		"Отмена"
@@ -138,11 +138,11 @@ CMD:sellbiz(playerid, params[])
 
 
 	if(sscanf(params, "ui", buyerid, price))
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Использование: /sellbiz [id] [Цена]");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Использование: /sellbiz [id] [цена]");
 
 
 	if(buyerid == INVALID_PLAYER_ID)
-		return 1;
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не подключён к серверу");
 
 
 	if(!IsPlayerNearPlayer(8.0, playerid, buyerid))
@@ -150,7 +150,7 @@ CMD:sellbiz(playerid, params[])
 
 
 	if(FactionIsState(g_player_info[buyerid][pi_member]))
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок состоит в гос службе");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок состоит на госслужбе");
 
 
 	if(g_player_info[buyerid][pi_gas_station] != -1 || g_player_info[buyerid][pi_business] != -1)
@@ -209,7 +209,7 @@ CMD:buybizf(playerid)
 		if(g_area_type[g_player_area_id[playerid]] == AREA_TYPE_GAS_STATION)
 		{
 			if(g_gas_station_info[g_area_id[g_player_area_id[playerid]]][gs_owned] > -1)
-				return SendClientMessage(playerid, COLOR_WARNING, "[!] Бизнес не продается");
+				return SendClientMessage(playerid, COLOR_WARNING, "[!] Бизнес не продаётся");
 
 			else if(g_player_info[playerid][pi_cash] < g_gas_station_info[g_area_id[g_player_area_id[playerid]]][gs_price])
 				return SendClientMessage(playerid, COLOR_WARNING, "[!] Недостаточно денег для покупки");

@@ -171,7 +171,7 @@ stock DialogReadPlayerName(playerid, const input[])
 {
 	if(!IsValidName(input))
 	{
-		SendClientMessage(playerid, COLOR_DANGER, "[!] Не корректно введен ник игрока | Пример: James_Braga");
+		SendClientMessage(playerid, COLOR_DANGER, "[!] Неверно введён ник игрока | Пример: James_Braga");
 
 		return INVALID_PLAYER_ID;
 	}
@@ -209,7 +209,7 @@ stock bool:OfflineReadName(playerid, const params[], const usage[], const online
 		SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок на сервере, используйте %s", online_command);
 
 	else if(!IsValidName(name))
-		SendClientMessage(playerid, COLOR_DANGER, "[!] Не корректно введен ник игрока | Пример: James_Braga");
+		SendClientMessage(playerid, COLOR_DANGER, "[!] Неверно введён ник игрока | Пример: James_Braga");
 
 	else
 	{

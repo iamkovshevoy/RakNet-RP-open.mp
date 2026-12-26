@@ -23,18 +23,18 @@ public OnGangZonesLoaded()
 			loaded_zones ++;
 		}
 		else
-			printf("Ошибка Зона %i", z);
+			printf("Ошибка: зона %i", z);
 	}
 
 
 	print("===============================");
-	print("Результат загрузки ТЕРРЕТОРИЙ:");
+	print("Результат загрузки ТЕРРИТОРИЙ:");
 	printf("Найдено строк в БД:		[%i]", rows);
 
 	if(loaded_zones == sizeof g_zone_info)
-		printf("Загружены строк: [%i/%i]	[ГОТОВО]", loaded_zones, sizeof g_zone_info);
+		printf("Загружено строк: [%i/%i]	[ГОТОВО]", loaded_zones, sizeof g_zone_info);
 	else
-		printf("Загружены строк: [%i/%i]	[ОШИБКА]", loaded_zones, sizeof g_zone_info);
+		printf("Загружено строк: [%i/%i]	[ОШИБКА]", loaded_zones, sizeof g_zone_info);
 
 
 	return 1;
@@ -87,7 +87,7 @@ static stock GangClearWar(gang, enemy)
 
 static stock GangLoseWar(loser, winner, const mark[])
 {
-	new text[91];
+	new text[100];
 
 	format(text, sizeof text, "%s%s проиграла войну за территорию банде %s", mark, FACTION_NAMES[loser], FACTION_NAMES[winner]);
 	SendFactionMessage(loser, BOX_COLOR_GLOBAL_2, text);
@@ -261,7 +261,7 @@ stock GangTakeArmyMaterial(playerid)
 			item = MAFIA_PARTS[random(sizeof MAFIA_PARTS)];
 
 		default:
-			return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы не бандит и не мафиози");
+			return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы не состоите в банде или мафии");
 	}
 
 

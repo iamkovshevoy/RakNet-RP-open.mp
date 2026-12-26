@@ -221,7 +221,7 @@ static stock AuthShowRegister(playerid)
 		Логин: %s\n\
 		Введите пароль и нажмите \"Далее\"\n\n\
 		Примечания:\n\
-		- Пароль чувствительный к регистру\n\
+		- Пароль чувствителен к регистру\n\
 		- Длина пароля от 6 до 24 символов\n\
 		- Нельзя использовать пробел и знаки & < > \" ' $ ! \\\n", g_player_info[playerid][pi_name]);
 	Dialog_Open(playerid, Dialog:Register, DIALOG_STYLE_INPUT, "Регистрация", text, "Далее", "Отмена");
@@ -231,14 +231,14 @@ static stock AuthShowRegister(playerid)
 static stock AuthShowEmail(playerid)
 {
 	Dialog_Open(playerid, Dialog:Email, DIALOG_STYLE_INPUT, "Электронная почта",
-		"Введите адрес вашей Электронной почты\nТаким образом вы подтверждайте владение аккаунтом\nЕсли вы потеряйте доступ мы сможем помочь вам\nНа Email адрес будет выслан код подтверждения", "Отправить", "");
+		"Введите адрес вашей электронной почты\nТак вы подтверждаете владение аккаунтом\nЕсли вы потеряете доступ, мы сможем помочь вам\nНа этот адрес будет выслан код подтверждения", "Отправить", "");
 }
 
 
 static stock AuthShowEmailCode(playerid)
 {
 	Dialog_Open(playerid, Dialog:EmailCode, DIALOG_STYLE_INPUT, "Подтверждение Email",
-		"На указанный Email отправлено письмо с коротким номером\nВведите его в поле ниже\n\nЧтобы свернуть игру используйте кнопки ALT + TAB\n\nЕсли сообщение не пришло подождите пару минут", "Далее", "");
+		"На указанный Email отправлено письмо с коротким номером\nВведите его в поле ниже\n\nЧтобы свернуть игру, используйте кнопки ALT + TAB\n\nЕсли сообщение не пришло, подождите пару минут", "Далее", "");
 }
 
 
@@ -262,7 +262,7 @@ static stock AuthFailLogin(playerid, const reason[])
 
 	AuthShowLogin(playerid);
 	SendClientMessage(playerid, COLOR_DANGER, reason);
-	SendClientMessage(playerid, COLOR_DANGER, "[!] Убедитесь что выключен 'Caps Lock' и повторите ввод заново");
+	SendClientMessage(playerid, COLOR_DANGER, "[!] Убедитесь, что выключен 'Caps Lock' и повторите ввод заново");
 }
 
 
@@ -296,7 +296,7 @@ DialogResponse:Login(playerid, response, listitem, inputtext[])
 
 	if(!AuthIsPasswordLengthValid(inputtext))
 	{
-		AuthFailLogin(playerid, "[!] Пароль не верный");
+		AuthFailLogin(playerid, "[!] Пароль неверный");
 
 		return 1;
 	}
@@ -324,7 +324,7 @@ DialogResponse:Login(playerid, response, listitem, inputtext[])
 
 	if(strlen(g_player_info[playerid][pi_pass_hash]) != 32 || strcmp(hash, g_player_info[playerid][pi_pass_hash], true) != 0)
 	{
-		AuthFailLogin(playerid, "[!] Пароль не верный");
+		AuthFailLogin(playerid, "[!] Пароль неверный");
 
 		return 1;
 	}
@@ -415,7 +415,7 @@ DialogResponse:Email(playerid, response, listitem, inputtext[])
 
 	if(!IsValidMail(inputtext))
 	{
-		AuthFailEmail(playerid, COLOR_DANGER, "[!] Не корректно введена почта | Пример: example@example.ru");
+		AuthFailEmail(playerid, COLOR_DANGER, "[!] Неверно введена почта | Пример: example@example.ru");
 
 		return 1;
 	}
@@ -486,7 +486,7 @@ public OnPasswordChecked(playerid, bool:success, SessionToken:session)
 	if(success)
 		AuthPasswordAccepted(playerid);
 	else
-		AuthFailLogin(playerid, "[!] Пароль не верный");
+		AuthFailLogin(playerid, "[!] Пароль неверный");
 
 
 	return 1;
@@ -709,11 +709,11 @@ static stock AuthSaveCode(playerid)
 	mysql_tquery(g_sql, query, "", "");
 	strmid(g_player_info[playerid][pi_code], g_player_info[playerid][pi_auth_code], 0, strlen(g_player_info[playerid][pi_auth_code]), 11);
 
-	SendClientMessage(playerid, COLOR_SUCCESS, "[-] Пароль безопастности: %s", g_player_info[playerid][pi_code]);
-	SendClientMessage(playerid, COLOR_SUCCESS, "[-] Пароль успешно установлен | Нажмите F8 чтобы сделать скриншот экрана");
-	SendClientMessage(playerid, COLOR_SUCCESS, "[-] Для доступа в настройки, на сайте, используйте этот пароль");
-	SendClientMessage(playerid, COLOR_SUCCESS, "[-] Для доступа на сервер, при смене IP, используйте этот пароль");
-	SendClientMessage(playerid, COLOR_SUCCESS, "[-] Забыли пароль, его можно восстановить на сайте raknet.ru");
+	SendClientMessage(playerid, COLOR_SUCCESS, "[-] Пароль безопасности: %s", g_player_info[playerid][pi_code]);
+	SendClientMessage(playerid, COLOR_SUCCESS, "[-] Пароль успешно установлен | Нажмите F8, чтобы сделать скриншот экрана");
+	SendClientMessage(playerid, COLOR_SUCCESS, "[-] Для доступа в настройки на сайте используйте этот пароль");
+	SendClientMessage(playerid, COLOR_SUCCESS, "[-] Для доступа на сервер при смене IP используйте этот пароль");
+	SendClientMessage(playerid, COLOR_SUCCESS, "[-] Забыли пароль? Его можно восстановить на сайте raknet.ru");
 }
 
 
@@ -766,6 +766,8 @@ stock bool:AuthOnKeypadClick(playerid, PlayerText:clicked)
 	{
 		if(IsValidCode(g_player_info[playerid][pi_auth_code]))
 			AuthSaveCode(playerid);
+		else
+			SendClientMessage(playerid, COLOR_WARNING, "[!] Код не изменён: введите не меньше 5 цифр");
 
 
 		AuthCloseKeypad(playerid);
@@ -785,7 +787,7 @@ public OnAccountFound(playername[], playerid, SessionToken:session)
 		return 1;
 
 
-	new name[MAX_PLAYER_NAME];
+	new name[LEN_PLAYER_NAME];
 
 	GetPlayerName(playerid, name, sizeof name);
 
@@ -795,6 +797,14 @@ public OnAccountFound(playername[], playerid, SessionToken:session)
 
 	if(cache_num_rows() == 0)
 	{
+		if(!IsNewNameAllowed(name))
+		{
+			KickPlayer(playerid, KICK_NAME);
+
+			return 1;
+		}
+
+
 		g_login_pending[playerid] = false;
 		AuthShowRegister(playerid);
 
@@ -802,7 +812,7 @@ public OnAccountFound(playername[], playerid, SessionToken:session)
 	}
 
 
-	new registered_name[MAX_PLAYER_NAME];
+	new registered_name[LEN_PLAYER_NAME];
 
 	cache_get_value_name(0, "name", registered_name, sizeof registered_name);
 
@@ -872,7 +882,7 @@ public OnEmailChecked(playerid, inputtext[], SessionToken:session)
 
 	if(cache_num_rows() > 0)
 	{
-		AuthFailEmail(playerid, COLOR_WARNING, "Введенный Email уже зарегистрирован");
+		AuthFailEmail(playerid, COLOR_WARNING, "Введённый Email уже зарегистрирован");
 
 		return 1;
 	}
@@ -894,7 +904,7 @@ public OnEmailChecked(playerid, inputtext[], SessionToken:session)
 
 	if(!HTTP(playerid, HTTP_HEAD, url, "", ""))
 	{
-		SendClientMessage(playerid, COLOR_WARNING, "Произошла ошибка при http запросе");
+		SendClientMessage(playerid, COLOR_WARNING, "Произошла ошибка при HTTP-запросе");
 		AuthShowEmail(playerid); // not the player's fault, so the attempt is not counted
 
 		return 1;

@@ -123,7 +123,7 @@ static stock AnticheatTellKick(playerid, code, code2)
 		code2
 	);
 	AdminMessage(message, COLOR_WARNING);
-	SendClientMessage(playerid, COLOR_WARNING, "[!] [RAC] Вы были кикнуты, в подозрении использовании чита {b9c7be}(Код:AC||%i/%i)", code, code2);
+	SendClientMessage(playerid, COLOR_WARNING, "[!] [RAC] Вы были кикнуты по подозрению в использовании чита {b9c7be}(Код:AC||%i/%i)", code, code2);
 }
 
 

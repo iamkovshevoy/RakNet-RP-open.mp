@@ -37,16 +37,6 @@ static const LEVEL_GIFTS[][E_LEVEL_GIFT] =
 	{40, 543}
 };
 
-static g_waiting_gift[MAX_PLAYERS]; // the item that did not fit into the inventory, 0 - none
-
-hook OnPlayerConnect(playerid)
-{
-	g_waiting_gift[playerid] = 0;
-
-	return 1;
-}
-
-
 stock LevelGetNeededExp(level)
 {
 	return (level + 1) * g_level_exp;
@@ -100,7 +90,7 @@ static stock PaydayPaySalary(playerid, const zones[MAX_GANGS])
 			new const count = zones[faction - TEAM_GROVE];
 
 			salary = count * GANG_ZONE_INCOME;
-			SendClientMessage(playerid, TEAM_ZONE_COLORS[faction], "- Ваша банда контролирует %i/%i территории Гетто", count, sizeof g_zone_info);
+			SendClientMessage(playerid, TEAM_ZONE_COLORS[faction], "- Ваша банда контролирует %i/%i территорий гетто", count, sizeof g_zone_info);
 			SendClientMessage(playerid, TEAM_ZONE_COLORS[faction], "- Ваш личный доход с территорий +%i$", salary);
 		}
 
@@ -110,6 +100,7 @@ static stock PaydayPaySalary(playerid, const zones[MAX_GANGS])
 
 
 	g_player_info[playerid][pi_bank] += salary;
+	AccountUpdateInt(playerid, "Bank", g_player_info[playerid][pi_bank]);
 	SendClientMessage(playerid, COLOR_WHITE, "- Текущий баланс в банке: %i$", g_player_info[playerid][pi_bank]);
 	SendClientMessage(playerid, COLOR_WARNING, "----==========================================----");
 }
@@ -142,7 +133,7 @@ static stock LevelGiveGift(playerid)
 {
 	if(g_player_info[playerid][pi_level] < LEVEL_GIFTS[0][lg_level])
 	{
-		SendClientMessage(playerid, COLOR_NOTICE, "- При достижении уровня %i, вы получите подарок!", LEVEL_GIFTS[0][lg_level]);
+		SendClientMessage(playerid, COLOR_NOTICE, "- При достижении уровня %i вы получите подарок!", LEVEL_GIFTS[0][lg_level]);
 
 		return;
 	}
@@ -158,14 +149,15 @@ static stock LevelGiveGift(playerid)
 			SendClientMessage(playerid, COLOR_NOTICE, "- Поздравляем, вы получили ваш подарок!");
 		else
 		{
-			g_waiting_gift[playerid] = LEVEL_GIFTS[i][lg_item];
+			g_player_info[playerid][pi_waiting_gift] = LEVEL_GIFTS[i][lg_item];
+			AccountUpdateInt(playerid, "WaitingGift", g_player_info[playerid][pi_waiting_gift]);
 			SendClientMessage(playerid, BOX_COLOR_ON_OVER_GLOBAL, "[Инвентарь] Инвентарь переполнен, нет места для подарка");
-			SendClientMessage(playerid, BOX_COLOR_ON_OVER_GLOBAL, "[Инвентарь] Освободите место, не выходя из игры, и вы получите подарок в течение минуты");
+			SendClientMessage(playerid, BOX_COLOR_ON_OVER_GLOBAL, "[Инвентарь] Освободите место, и вы получите подарок в течение минуты");
 		}
 
 
 		if(i + 1 < sizeof LEVEL_GIFTS)
-			SendClientMessage(playerid, COLOR_NOTICE, "- При достижении уровня %i, вы получите подарок!", LEVEL_GIFTS[i + 1][lg_level]);
+			SendClientMessage(playerid, COLOR_NOTICE, "- При достижении уровня %i вы получите подарок!", LEVEL_GIFTS[i + 1][lg_level]);
 
 
 		return;
@@ -176,15 +168,17 @@ static stock LevelGiveGift(playerid)
 // Every minute, until there is a free cell
 stock LevelGiveWaitingGift(playerid)
 {
-	if(g_waiting_gift[playerid] == 0)
+	if(g_player_info[playerid][pi_waiting_gift] == 0)
 		return;
 
 
-	if(!GiveInventory(playerid, 1, g_waiting_gift[playerid]))
+	if(!GiveInventory(playerid, 1, g_player_info[playerid][pi_waiting_gift]))
 		return;
 
 
-	g_waiting_gift[playerid] = 0;
+	g_player_info[playerid][pi_waiting_gift] = 0;
+	InventorySavePlayer(playerid); // together with the gift, or it is given again after a crash
+	AccountUpdateInt(playerid, "WaitingGift", 0);
 	SendClientMessage(playerid, COLOR_NOTICE, "- Поздравляем, вы получили ваш подарок!");
 }
 
@@ -215,8 +209,8 @@ static stock PaydayGiveExp(playerid)
 	if(SessionGetMinutes(playerid) < PAYDAY_SESSION_MINUTES && g_player_info[playerid][pi_level] > PAYDAY_NEWBIE_LEVEL)
 	{
 		GameTextForPlayer(playerid, "~r~PayDay", 5000, 1);
-		SendClientMessage(playerid, COLOR_DANGER, "Вы не получаете exp");
-		SendClientMessage(playerid, COLOR_DANGER, "(( Время сеанса в игре очень мал для получения PayDay. ))");
+		SendClientMessage(playerid, COLOR_DANGER, "Вы не получаете EXP");
+		SendClientMessage(playerid, COLOR_DANGER, "(( Время сеанса слишком мало для получения PayDay ))");
 
 		return;
 	}
@@ -241,7 +235,7 @@ static stock PaydayGiveExp(playerid)
 		return;
 
 
-	SendClientMessage(playerid, COLOR_SUCCESS, "Поздравляем, Уровень персонажа повысился");
+	SendClientMessage(playerid, COLOR_SUCCESS, "Поздравляем, уровень персонажа повысился");
 	SetPlayerScore(playerid, g_player_info[playerid][pi_level]);
 
 	if(g_player_info[playerid][pi_level] >= REFER_REWARD_LEVEL && g_player_info[playerid][pi_refer_id] > 0)
@@ -266,7 +260,7 @@ stock PaydayStart()
 
 		if(!(-1 <= g_player_info[i][pi_afk] <= PAYDAY_AFK_MAX))
 		{
-			SendClientMessage(i, COLOR_DANGER, "Вам не зачислились Exp, так как вы стояли АФК");
+			SendClientMessage(i, COLOR_DANGER, "Вам не начислен EXP, так как вы были АФК");
 			continue;
 		}
 

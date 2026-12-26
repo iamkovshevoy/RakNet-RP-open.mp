@@ -15,6 +15,7 @@ const WARNS_TO_BAN = 3;
 const WARN_BAN_DAYS = 7;
 const ADMIN_BAN_MAX_DAYS = 30;
 const ADMIN_JAIL_MAX_MINUTES = 60;
+const ADMIN_MUTE_MAX_SECONDS = 86400;
 const ADMIN_REASON_MAX = 80;
 const ADMIN_FLOOD_SECONDS = 10; // between commands that write to the database
 
@@ -138,15 +139,19 @@ CMD:morgan(playerid, params[])
 
 
 	if(minutes > ADMIN_JAIL_MAX_MINUTES || minutes < 1)
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Максимум %i минут минимум 1", ADMIN_JAIL_MAX_MINUTES);
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Максимум %i минут, минимум 1", ADMIN_JAIL_MAX_MINUTES);
 
 
 	if(targetid == INVALID_PLAYER_ID)
-		return 1;
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не подключён к серверу");
 
 
 	if(!AdminIsJunior(playerid, targetid))
 		return 1;
+
+
+	if(g_player_info[targetid][pi_jailed_time] > 0) // the new time would take the place of the old one
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок уже за решёткой, осталось %i секунд. Выпустить: /unmorgan", g_player_info[targetid][pi_jailed_time]);
 
 
 	new message[202];
@@ -171,8 +176,8 @@ CMD:morgan(playerid, params[])
 	g_player_info[targetid][pi_jailed_time] = minutes * 60;
 	CuffsTakeOff(targetid);
 
-	SendClientMessage(playerid, COLOR_SUCCESS, "Вы посадили в деморган %s время пребывания %i минут", g_player_info[targetid][pi_name], minutes);
-	SendClientMessage(targetid, COLOR_SUCCESS, "Вас посадил в деморган %s время пребывания %i минут", g_player_info[playerid][pi_name], minutes);
+	SendClientMessage(playerid, COLOR_SUCCESS, "Вы посадили в деморган %s, время пребывания %i минут", g_player_info[targetid][pi_name], minutes);
+	SendClientMessage(targetid, COLOR_SUCCESS, "Вас посадил в деморган %s, время пребывания %i минут", g_player_info[playerid][pi_name], minutes);
 
 
 	return 1;
@@ -263,9 +268,9 @@ static stock WarnGive(playerid, targetid, const reason[])
 
 
 	g_player_info[targetid][pi_warns_numeric] += WARN_HOURS;
-	SendClientMessage(targetid, COLOR_DANGER, "- %s выдал Вам warn. Причина: %s", g_player_info[playerid][pi_name], reason);
-	SendClientMessage(targetid, -1, "- Warn - автоматически снимется через %i Часов", g_player_info[targetid][pi_warns_numeric]);
-	SendClientMessage(targetid, -1, "- На данный момент у Вас warnов: %i/%i", warns, WARNS_TO_BAN);
+	SendClientMessage(targetid, COLOR_DANGER, "- %s выдал вам warn. Причина: %s", g_player_info[playerid][pi_name], reason);
+	SendClientMessage(targetid, -1, "- Warn - автоматически будет снят через %i ч", g_player_info[targetid][pi_warns_numeric]);
+	SendClientMessage(targetid, -1, "- На данный момент у вас варнов: %i/%i", warns, WARNS_TO_BAN);
 
 	if(warns == 1)
 	{
@@ -298,7 +303,7 @@ CMD:warn(playerid, params[])
 
 
 	if(targetid == INVALID_PLAYER_ID)
-		return 1;
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не подключён к серверу");
 
 
 	if(!AdminIsJunior(playerid, targetid))
@@ -335,7 +340,7 @@ CMD:unwarn(playerid, params[])
 
 	new message[130];
 
-	format(message, sizeof message, "[R] Администратор %s снял warnы %s", g_player_info[playerid][pi_name], g_player_info[targetid][pi_name]);
+	format(message, sizeof message, "[R] Администратор %s снял варны с игрока %s", g_player_info[playerid][pi_name], g_player_info[targetid][pi_name]);
 	SendAdminMessage(COLOR_DANGER, message);
 	WarnSave(targetid);
 
@@ -358,19 +363,23 @@ CMD:mute(playerid, params[])
 		reason[LEN_REASON_MUTE];
 
 	if(sscanf(params, "uis["#LEN_REASON_MUTE"]", targetid, seconds, reason))
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Использование: /mute [id] [время] [Причина]");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Использование: /mute [id] [секунды] [причина]");
 
 
 	if(targetid == INVALID_PLAYER_ID)
-		return 1;
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не подключён к серверу");
 
 
-	if(g_player_info[targetid][pi_mute_time] > 0)
-		return 1;
+	if(!(1 <= seconds <= ADMIN_MUTE_MAX_SECONDS))
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Максимум %i секунд, минимум 1", ADMIN_MUTE_MAX_SECONDS);
 
 
 	if(!AdminIsJunior(playerid, targetid))
 		return 1;
+
+
+	if(g_player_info[targetid][pi_mute_time] > 0)
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Чат игрока уже заблокирован, осталось %i секунд", g_player_info[targetid][pi_mute_time]);
 
 
 	g_player_info[targetid][pi_mute_time] = seconds;
@@ -380,7 +389,7 @@ CMD:mute(playerid, params[])
 	format(
 		message,
 		sizeof message,
-		"[R] Администратор %s заблокировал чат игрока %s, на %i секунд. Причина: %s",
+		"[R] Администратор %s заблокировал чат игрока %s на %i секунд. Причина: %s",
 		g_player_info[playerid][pi_name],
 		g_player_info[targetid][pi_name],
 		seconds,
@@ -407,7 +416,7 @@ CMD:unmute(playerid, params[])
 
 
 	if(g_player_info[targetid][pi_mute_time] <= 0)
-		return 1;
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Чат игрока не заблокирован");
 
 
 	g_player_info[targetid][pi_mute_time] = 0;
@@ -440,7 +449,7 @@ static stock AdminKick(playerid, const params[], const usage[], bool:announce)
 
 
 	if(targetid == INVALID_PLAYER_ID)
-		return 1;
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не подключён к серверу");
 
 
 	if(!AdminIsJunior(playerid, targetid))
@@ -498,7 +507,7 @@ static stock bool:BanAreDaysValid(playerid, days)
 		return true;
 
 
-	SendClientMessage(playerid, COLOR_WARNING, "[!] Максимум %i дней минимум 1", ADMIN_BAN_MAX_DAYS);
+	SendClientMessage(playerid, COLOR_WARNING, "[!] Максимум %i дней, минимум 1", ADMIN_BAN_MAX_DAYS);
 
 
 	return false;
@@ -514,7 +523,7 @@ static stock bool:BanRead(playerid, const params[], const usage[], &targetid, &d
 		SendClientMessage(playerid, COLOR_WARNING, "[!] Использование: %s", usage);
 
 	else if(targetid == INVALID_PLAYER_ID)
-		SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не подключен к серверу");
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не подключён к серверу");
 
 	else if(BanAreDaysValid(playerid, days) && AdminIsJunior(playerid, targetid))
 	{
@@ -538,7 +547,7 @@ CMD:ban(playerid, params[])
 		days,
 		reason[LEN_REASON_SHORT];
 
-	if(!BanRead(playerid, params, "/ban [id игрок] [дней] [причина]", targetid, days, reason))
+	if(!BanRead(playerid, params, "/ban [id игрока] [дней] [причина]", targetid, days, reason))
 		return 1;
 
 
@@ -547,7 +556,7 @@ CMD:ban(playerid, params[])
 	format(
 		message,
 		sizeof message,
-		"[R] Администратор %s заблокировал игрока %s(%i) на %i дней. Причина: %s",
+		"[R] Администратор %s заблокировал игрока %s(%i) (дней: %i). Причина: %s",
 		g_player_info[playerid][pi_name],
 		g_player_info[targetid][pi_name],
 		targetid,
@@ -573,7 +582,7 @@ CMD:banip(playerid, params[])
 		days,
 		reason[LEN_REASON_SHORT];
 
-	if(!BanRead(playerid, params, "/banip [id игрок] [дней] [причина]", targetid, days, reason))
+	if(!BanRead(playerid, params, "/banip [id игрока] [дней] [причина]", targetid, days, reason))
 		return 1;
 
 
@@ -582,7 +591,7 @@ CMD:banip(playerid, params[])
 	format(
 		message,
 		sizeof message,
-		"[r][IP] Администратор %s заблокировал игрока %s(%i) на %i дней. Причина: %s",
+		"[r][IP] Администратор %s заблокировал игрока %s(%i) (дней: %i). Причина: %s",
 		g_player_info[playerid][pi_name],
 		g_player_info[targetid][pi_name],
 		targetid,
@@ -609,11 +618,11 @@ CMD:aban(playerid, params[])
 
 
 	new
-		name[MAX_PLAYER_NAME],
+		name[LEN_PLAYER_NAME],
 		days,
 		reason[LEN_REASON_SHORT];
 
-	if(sscanf(params, "s["#MAX_PLAYER_NAME"]is["#LEN_REASON_SHORT"]", name, days, reason))
+	if(sscanf(params, "s["#LEN_PLAYER_NAME"]is["#LEN_REASON_SHORT"]", name, days, reason))
 		return SendClientMessage(playerid, COLOR_WARNING, "[!] Использование: /aban [ник игрока] [дней] [причина]");
 
 
@@ -622,19 +631,19 @@ CMD:aban(playerid, params[])
 
 
 	if(strcmp(g_player_info[playerid][pi_name], name, true) == 0)
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы ввели свой Ник");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы ввели свой ник");
 
 
 	if(!IsValidName(name))
-		return 1;
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Неверный ник, пример: Carl_Johnson");
 
 
 	if(!IsValidReason(reason))
-		return 1;
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] В причине есть недопустимые символы");
 
 
 	if(FindPlayerByName(name) != INVALID_PLAYER_ID)
-		return 1;
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок сейчас на сервере, используйте /ban");
 
 
 	g_flood_tick_mysql[playerid] = g_unix + ADMIN_FLOOD_SECONDS;
@@ -660,18 +669,18 @@ CMD:unban(playerid, params[])
 		return SendClientMessage(playerid, COLOR_DANGER, "Вы недавно использовали эту функцию, попробуйте позже");
 
 
-	if(strlen(params) >= MAX_PLAYER_NAME)
+	if(strlen(params) >= LEN_PLAYER_NAME)
 		return SendClientMessage(playerid, COLOR_WARNING, "[!] Сократите количество вводимых символов");
 
 
-	new name[MAX_PLAYER_NAME];
+	new name[LEN_PLAYER_NAME];
 
-	if(sscanf(params, "s["#MAX_PLAYER_NAME"]", name))
+	if(sscanf(params, "s["#LEN_PLAYER_NAME"]", name))
 		return SendClientMessage(playerid, COLOR_WARNING, "[!] Использование: /unban [Ник]");
 
 
 	if(!IsValidName(name))
-		return 1;
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Неверный ник, пример: Carl_Johnson");
 
 
 	g_flood_tick_mysql[playerid] = g_unix + ADMIN_FLOOD_SECONDS;

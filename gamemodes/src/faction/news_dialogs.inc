@@ -13,7 +13,7 @@ static enum E_AD
 {
 	ad_real,
 	ad_text[AD_MAX_LENGTH + 1],
-	ad_sendername[MAX_PLAYER_NAME],
+	ad_sendername[LEN_PLAYER_NAME],
 	ad_sender_phone
 };
 
@@ -152,13 +152,13 @@ DialogResponse:AdSend(playerid, response, listitem, inputtext[])
 	g_ad[ad][ad_real] = 1;
 	g_ad[ad][ad_sender_phone] = g_player_info[playerid][pi_phone_number];
 	format(g_ad[ad][ad_text], AD_MAX_LENGTH + 1, "%s", g_ad_draft[playerid]);
-	format(g_ad[ad][ad_sendername], MAX_PLAYER_NAME, "%s", g_player_info[playerid][pi_name]);
+	format(g_ad[ad][ad_sendername], LEN_PLAYER_NAME, "%s", g_player_info[playerid][pi_name]);
 
 	new text[116];
 
 	format(text, sizeof text, "[Объявление]: %s. Прислал: %s[%i]", g_ad_draft[playerid], g_player_info[playerid][pi_name], playerid);
 	SendFactionMessage(NEWS_FACTION, COLOR_NEWS, text);
-	SendFactionMessage(NEWS_FACTION, 0xBA7474C8, "/admenu - отредактировать");
+	SendFactionMessage(NEWS_FACTION, 0xBA7474C8, "/admenu - открыть меню станции");
 	MoneyGiveCash(playerid, -price);
 	SendClientMessage(playerid, COLOR_SUCCESS, "- Ваше объявление отправлено");
 	SendClientMessage(playerid, COLOR_SUCCESS, "- Объявление в редакции, ждёт проверки");
@@ -211,14 +211,14 @@ DialogResponse:InterviewInvite(playerid, response, listitem, inputtext[])
 	if(NewsIsInStudio(playerid))
 	{
 		if(!IsPlayerNearPlayer(8.0, playerid, id))
-			return SendClientMessage(playerid, COLOR_WARNING, "[!] Не рядом с вами");
+			return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не рядом с вами");
 	}
 
 	else if(!NewsIsInVan(playerid))
 		return 1;
 
 	else if(GetPlayerVehicleID(id) != GetPlayerVehicleID(playerid))
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок должен находиться в транспортe");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок должен находиться в транспорте");
 
 
 	if(!DialogOpenPartner(id, playerid, Dialog:InterviewOffer, DIALOG_STYLE_MSGBOX, "Интервью", "У вас хотят взять интервью\nВы согласны дать интервью?", "Да", "Нет"))
@@ -285,7 +285,7 @@ static stock AdOpenText(playerid, bool:edit)
 
 static stock AdFormat(ad, text[], size = sizeof text)
 {
-	format(text, size, "[Объявление]: %s Прислал: %s. Тел:%i", g_ad[ad][ad_text], g_ad[ad][ad_sendername], g_ad[ad][ad_sender_phone]);
+	format(text, size, "[Объявление]: %s. Прислал: %s. Тел: %i", g_ad[ad][ad_text], g_ad[ad][ad_sendername], g_ad[ad][ad_sender_phone]);
 }
 
 
@@ -374,7 +374,7 @@ DialogResponse:NewsStation(playerid, response, listitem, inputtext[])
 		case 0:
 		{
 			if(g_studio_on_air == 0)
-				return SendClientMessage(playerid, COLOR_SUCCESS, "Прямой эфир отключён, обратитесь к Редактору");
+				return SendClientMessage(playerid, COLOR_SUCCESS, "Прямой эфир отключён, обратитесь к редактору");
 
 
 			g_called_studio[playerid] = 3;
@@ -446,7 +446,7 @@ static stock NewsOpenPrice(playerid)
 {
 	new text[134];
 
-	format(text, sizeof text, "Цена объявления:%i\nУстановите цену за объявление\n\n- Цена устанавливается за 1 символ в тексте объявления", g_news_money);
+	format(text, sizeof text, "Цена объявления: %i$\nУстановите цену за объявление\n\n- Цена устанавливается за 1 символ в тексте объявления", g_news_money);
 
 	return Dialog_Open(playerid, Dialog:AdPrice, DIALOG_STYLE_INPUT, "Цена объявления", text, "Выбрать", "Отмена");
 }
@@ -482,7 +482,7 @@ DialogResponse:AdPrice(playerid, response, listitem, inputtext[])
 // The workers of the news are told who has switched it
 static stock NewsReportSwitch(playerid, const what[])
 {
-	new text[MAX_PLAYER_NAME + 30];
+	new text[LEN_PLAYER_NAME + 30];
 
 	format(text, sizeof text, "%s %s", g_player_info[playerid][pi_name], what);
 	SendFactionMessage(NEWS_FACTION, COLOR_NEWS, text);
@@ -631,7 +631,7 @@ CMD:admenu(playerid)
 
 
 	if(!NewsIsInStudio(playerid) && !NewsIsInVan(playerid))
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы должны находиться в студии или в транспорте с борт станцией");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы должны находиться в студии или в транспорте с бортовой станцией");
 
 
 	Dialog_Open(

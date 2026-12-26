@@ -331,12 +331,12 @@ public OnBusinessesLoaded()
 	print("===============================");
 	print("Результат загрузки БИЗНЕСОВ:");
 	printf("Найдено строк в БД:		[%i]", rows);
-	printf("ID началы массива:		[%i]", g_business_info[0][bi_id]);
+	printf("Начальный ID массива:		[%i]", g_business_info[0][bi_id]);
 
 	if(id == MAX_BUSINESSES)
-		printf("Загружены строк: [%i/%i]	[ГОТОВО]", id, MAX_BUSINESSES);
+		printf("Загружено строк: [%i/%i]	[ГОТОВО]", id, MAX_BUSINESSES);
 	else
-		printf("Загружены строк: [%i/%i]	[ОШИБКА]", id, MAX_BUSINESSES);
+		printf("Загружено строк: [%i/%i]	[ОШИБКА]", id, MAX_BUSINESSES);
 
 
 	return 1;
@@ -354,7 +354,7 @@ stock UnloadBusinessCash()
 			continue;
 
 
-		if(g_business_info[i][bi_cash] > g_business_info[i][bi_takings])
+		if(g_business_info[i][bi_cash] >= g_business_info[i][bi_takings])
 		{
 			OwnerFind(owner, "OnBusinessOwnerChecked", i);
 			continue;

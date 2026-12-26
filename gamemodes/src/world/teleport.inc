@@ -75,7 +75,7 @@ static stock bool:TeleportCanEnter(playerid, E_TELEPORT_ACCESS:access)
 				return true;
 
 
-			SendClientMessage(playerid, COLOR_WARNING, "[!] У вас нет пропуска в авианосец");
+			SendClientMessage(playerid, COLOR_WARNING, "[!] У вас нет пропуска на авианосец");
 		}
 
 		case ACCESS_STATE_EMPLOYEE:
@@ -121,7 +121,7 @@ static stock bool:TeleportCanEnter(playerid, E_TELEPORT_ACCESS:access)
 		case ACCESS_DRESSED, ACCESS_VIP_DRESSED:
 		{
 			if(access == ACCESS_VIP_DRESSED && g_player_info[playerid][pi_donate_rank] < 1)
-				SendClientMessage(playerid, COLOR_SUCCESS, "[Охрана] Вход только для VIP персон");
+				SendClientMessage(playerid, COLOR_SUCCESS, "[Охрана] Вход только для VIP-персон");
 
 			else if(SKIN_DATA[g_player_info[playerid][pi_skin]][sk_wear] > 0)
 				SendClientMessage(playerid, COLOR_SUCCESS, "[Охрана] Ты не можешь войти в таком виде, смени одежду");

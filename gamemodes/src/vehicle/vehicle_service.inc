@@ -77,7 +77,7 @@ public VehicleRefillTimer(playerid, vehicleid)
 		else
 		{
 			SendClientMessage(playerid, COLOR_WARNING, "[!] Бак полон, вместимость бака %0.0f л", capacity);
-			SetPlayerChatBubble(playerid, "заправил(a) транспорт", COLOR_PURPLE, RADIUS_TAG, 10000);
+			SetPlayerChatBubble(playerid, "заправил(а) транспорт", COLOR_PURPLE, RADIUS_TAG, 10000);
 		}
 	}
 
@@ -113,7 +113,7 @@ static stock RepairFinish(playerid, vehicleid)
 	SetVehicleParamsEx(vehicleid, 0, 0, 0, g_vehicle_info[vehicleid][vi_locked], 0, 0, 0);
 
 	PlayerPlaySound(playerid, 0, 0.0, 0.0, 0.0);
-	SetPlayerChatBubble(playerid, "отремонтировал(a) транспорт", COLOR_PURPLE, RADIUS_TAG, 10000);
+	SetPlayerChatBubble(playerid, "отремонтировал(а) транспорт", COLOR_PURPLE, RADIUS_TAG, 10000);
 }
 
 
@@ -166,7 +166,7 @@ static stock ResprayFinish(playerid, vehicleid, layer)
 		type = g_vehicle_info[vehicleid][vi_base_type];
 
 	PlayerPlaySound(playerid, 0, 0.0, 0.0, 0.0);
-	SetPlayerChatBubble(playerid, "перекрасил(a) транспорт", COLOR_PURPLE, RADIUS_TAG, 10000);
+	SetPlayerChatBubble(playerid, "перекрасил(а) транспорт", COLOR_PURPLE, RADIUS_TAG, 10000);
 	ResetPlayerGun(playerid);
 	g_vehicle_info[vehicleid][vi_color][layer] = colour;
 	ChangeVehicleColours(vehicleid, g_vehicle_info[vehicleid][vi_color][0], g_vehicle_info[vehicleid][vi_color][1]);
@@ -242,24 +242,26 @@ stock DoorOpenStop(playerid)
 
 public DoorOpenTimer(playerid, vehicleid, time)
 {
-	if(g_vehicle_info[vehicleid][vi_locked] == 1 && ServiceIsReady(playerid, vehicleid, ITEM_LOCKPICK))
+	// the thief has gone away or put the pick away, or the owner has opened the vehicle: the lock stays whole
+	if(g_vehicle_info[vehicleid][vi_locked] != 1 || !ServiceIsReady(playerid, vehicleid, ITEM_LOCKPICK))
+		return ServiceEnd(playerid, g_door_open_timer[playerid]);
+
+
+	if(g_unix < time)
 	{
-		if(g_unix < time)
-		{
-			ApplyAnimationEx(playerid, "INT_HOUSE", "wash_up", 4.0, 0, 0, 0, 0, 0, 1);
-			PlayerPlaySound(playerid, 32200, 0.0, 0.0, 0.0);
+		ApplyAnimationEx(playerid, "INT_HOUSE", "wash_up", 4.0, 0, 0, 0, 0, 0, 1);
+		PlayerPlaySound(playerid, 32200, 0.0, 0.0, 0.0);
 
-			return 1;
-		}
+		return 1;
+	}
 
 
-		if(random(2))
-		{
-			CarSetLocked(playerid, vehicleid, false);
-			PlayerTryYes(playerid, "взломал замок");
+	if(random(2))
+	{
+		CarSetLocked(playerid, vehicleid, false);
+		PlayerTryYes(playerid, "взломал замок");
 
-			return ServiceEnd(playerid, g_door_open_timer[playerid]);
-		}
+		return ServiceEnd(playerid, g_door_open_timer[playerid]);
 	}
 
 

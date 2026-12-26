@@ -38,7 +38,7 @@ CMD:s(playerid, params[])
 		text[TALK_MAX],
 		message[LEN_LONG_MESSAGE];
 
-	if(!TalkRead(playerid, params, "/s [крик!]", text))
+	if(!TalkRead(playerid, params, "/s [текст]", text))
 		return 1;
 
 
@@ -82,7 +82,7 @@ CMD:b(playerid, params[]) return TalkOutOfRole(playerid, params, "/b [NonRP сооб
 CMD:ooc(playerid, params[])
 {
 	if(!g_ooc)
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Общий чат отключен");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Общий чат отключён");
 
 
 	if(g_unix < g_flood_tick2[playerid])
@@ -136,8 +136,8 @@ static stock TalkAction(playerid, const params[], const usage[], const pattern[]
 
 CMD:me(playerid, params[]) return TalkAction(playerid, params, "/me [действие]", "%s %s", COLOR_PURPLE, false);
 CMD:ame(playerid, params[]) return TalkAction(playerid, params, "/ame [действие]", "%s %s", COLOR_PURPLE, true);
-CMD:do(playerid, params[]) return TalkAction(playerid, params, "/do [действие от 3го лица]", "* %s - %s", TALK_DESCRIPTION_COLOR, false);
-CMD:ado(playerid, params[]) return TalkAction(playerid, params, "/ado [действие от 3го лица]", "* %s - %s", TALK_DESCRIPTION_COLOR, true);
+CMD:do(playerid, params[]) return TalkAction(playerid, params, "/do [действие от 3-го лица]", "* %s - %s", TALK_DESCRIPTION_COLOR, false);
+CMD:ado(playerid, params[]) return TalkAction(playerid, params, "/ado [действие от 3-го лица]", "* %s - %s", TALK_DESCRIPTION_COLOR, true);
 
 CMD:try(playerid, params[])
 {
@@ -272,14 +272,14 @@ CMD:pm(playerid, params[])
 
 
 	if(targetid == INVALID_PLAYER_ID)
-		return 1;
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не подключён к серверу");
 
 
-	SendClientMessage(targetid, 0x499494C8, "%s ответил на Ваш вопрос: %s", g_player_info[playerid][pi_name], text);
+	SendClientMessage(targetid, 0x499494C8, "%s ответил на ваш вопрос: %s", g_player_info[playerid][pi_name], text);
 	format(
 		message,
 		sizeof message,
-		"[PM] %s[%i] Ответил: %s[%i]: %s",
+		"[PM] %s[%i] ответил: %s[%i]: %s",
 		g_player_info[playerid][pi_name],
 		playerid,
 		g_player_info[targetid][pi_name],

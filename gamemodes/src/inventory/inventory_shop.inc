@@ -588,7 +588,7 @@ static stock ShopFormatVehicle(modelid, const action[], message[], size = sizeof
 	\n\
 	Цена: %i$\n\
 	\n\
-	Максимальная скорость: %i км/час\n\
+	Максимальная скорость: %i км/ч\n\
 	Максимальная вместимость топлива: %0.0f л\n\
 	Расход топлива: %0.3f л\n\
 	Привод: %s\n\

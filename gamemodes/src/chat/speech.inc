@@ -50,7 +50,7 @@ static stock SpeechToPhone(playerid, const text[])
 	if(g_mobile[partner] == playerid)
 		ChatSend(partner, COLOR_NOTICE, string);
 	else
-		SendClientMessage(playerid, COLOR_WARNING, "[!] На второй линии ни кого нет");
+		SendClientMessage(playerid, COLOR_WARNING, "[!] На второй линии никого нет");
 }
 
 

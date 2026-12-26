@@ -58,11 +58,11 @@ stock SetVehiclePosition(vehicleid, Float:X, Float:Y, Float:Z)
 
 stock SetVehicleHealthEx(vehicleid, Float:H) // устанавливаем жизни
 {
+	RepairVehicle(vehicleid); // sets the health to 1000, so it goes first
+
 	if(SetVehicleHealth(vehicleid, H))
-	{
 		g_vehicle_info[vehicleid][vi_vehicle_health] = H;
-		RepairVehicle(vehicleid);
-	}
+
 
 	return 1;
 }
@@ -316,7 +316,7 @@ static stock VehicleStatsAddOwner(vehicleid, body[], size = sizeof body)
 		buy_date[LEN_DATE];
 
 	if(owned <= 0)
-		strcat(body, "\tВладелец: не известно\n\n", size);
+		strcat(body, "\tВладелец: неизвестен\n\n", size);
 	else
 	{
 		new ownerid = FindPlayerByAccount(owned);
@@ -335,7 +335,7 @@ static stock VehicleStatsAddOwner(vehicleid, body[], size = sizeof body)
 	format(
 		line,
 		sizeof line,
-		"\tПробег:\t\t\t\t%0.0fкм\n\tДата покупки:\t\t\t\t%s\n",
+		"\tПробег:\t\t\t\t%0.0f км\n\tДата покупки:\t\t\t\t%s\n",
 		g_vehicle_info[vehicleid][vi_mileage],
 		buy_date
 	);
@@ -350,7 +350,7 @@ static stock VehicleStatsAddModel(vehicleid, body[], size = sizeof body)
 		class = CAR_DATA[model][vm_class],
 		text[480]; // 255 is a class that nobody can buy
 
-	format(text, sizeof text, "\tМаксимальная скорость:\t\t%i км/час\n\
+	format(text, sizeof text, "\tМаксимальная скорость:\t\t%i км/ч\n\
 		\tТопливо:\t\t\t\t%0.0f/%0.0f литров\n\
 		\tПривод:\t\t\t\t%s\n\
 		\tКоличество дверей:\t\t\t%i\n\
@@ -394,7 +394,7 @@ stock ShowStatsCar(playerid, vehicleid)
 
 
 	format(line, sizeof line, "\tТип:\t\t\t\t\t%s\n\tДвигатель:\t\t\t\t%s\n\tСвет:\t\t\t\t\t%s\n", TYPES[(0 <= type < sizeof TYPES) ? type : 0],
-		g_vehicle_info[vehicleid][vi_engine] == 1 ? "включен" : "отключен", g_vehicle_info[vehicleid][vi_lights] == 1 ? "включен" : "отключен");
+		g_vehicle_info[vehicleid][vi_engine] == 1 ? "включён" : "отключён", g_vehicle_info[vehicleid][vi_lights] == 1 ? "включён" : "отключён");
 	strcat(body, line);
 
 	if(private)

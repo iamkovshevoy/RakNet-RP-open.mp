@@ -133,6 +133,7 @@ static const ACCOUNT_FIELDS[][E_ACCOUNT_FIELD] =
 	{pi_total_date, "date", true},
 	{pi_hangar, "BanTime", false}, // the hangar
 	{pi_refer_id, "ReferID", false},
+	{pi_waiting_gift, "WaitingGift", false},
 	{pi_last_login_on_server, "last_login_on_server", true},
 	{pi_login_level, "login_lvl", true},
 	{pi_skin_wear, "Char_Valve", true}
@@ -222,9 +223,9 @@ static stock AccountReadFields(playerid)
 		g_player_info[playerid][ACCOUNT_FIELDS[i][af_field]] = CacheGetInt(0, ACCOUNT_FIELDS[i][af_column]);
 
 
-	cache_get_value_name(0, "name", g_player_info[playerid][pi_name], MAX_PLAYER_NAME);
+	cache_get_value_name(0, "name", g_player_info[playerid][pi_name], LEN_PLAYER_NAME);
 	cache_get_value_name(0, "email", g_player_info[playerid][pi_email], 64);
-	cache_get_value_name(0, "Refer", g_player_info[playerid][pi_refer], MAX_PLAYER_NAME);
+	cache_get_value_name(0, "Refer", g_player_info[playerid][pi_refer], LEN_PLAYER_NAME);
 	g_player_info[playerid][pi_health] = CacheGetFloat(0, "Health");
 	g_player_info[playerid][pi_armour] = CacheGetFloat(0, "Bronga");
 
@@ -285,7 +286,7 @@ static stock AccountShowNotices(playerid)
 
 	if(g_player_info[playerid][pi_sell_message][2] > 0)
 	{
-		SendClientMessage(playerid, COLOR_DANGER, "- Забрать часть стоимости бизнеса можно в городском банке");
+		SendClientMessage(playerid, COLOR_DANGER, "- Забрать часть стоимости автозаправки можно в городском банке");
 		SendClientMessage(playerid, COLOR_DANGER, "- Автозаправка изъята за неуплату по счетам");
 	}
 
@@ -317,6 +318,8 @@ static stock AccountShowZones(playerid)
 	}
 }
 
+
+const DAILY_GIFTS = 8;
 
 // Once a day: 4 small gifts, 3 better ones and the main one. The count begins again after a missed day.
 static stock AccountGiveDailyGift(playerid)
@@ -360,7 +363,7 @@ static stock AccountGiveDailyGift(playerid)
 		}
 
 
-		level = level >= 7 ? 0 : level + 1;
+		level = (level + 1) % DAILY_GIFTS;
 	}
 
 
@@ -369,7 +372,8 @@ static stock AccountGiveDailyGift(playerid)
 	InventorySavePlayer(playerid); // together with the date, or the gift is given again after a crash
 	AccountUpdateInt(playerid, "last_login_on_server", g_player_info[playerid][pi_last_login_on_server]);
 	AccountUpdateInt(playerid, "login_lvl", level);
-	SendClientMessage(playerid, COLOR_NOTICE, "- [%i/7] - Заходи каждый день и получай новые подарки!", level);
+	// after the main gift the count is 0 again
+	SendClientMessage(playerid, COLOR_NOTICE, "- [%i/%i] - Заходи каждый день и получай новые подарки!", (gift != 0 && level == 0) ? DAILY_GIFTS : level, DAILY_GIFTS);
 
 	if(gift != 0)
 		ShowMessageTd(playerid, "+", 1, gift, 1);
@@ -411,8 +415,8 @@ public OnAccountLoaded(player_account_id, playerid, SessionToken:session)
 
 	if(g_player_info[playerid][pi_level] < 3 && g_player_info[playerid][pi_refer_id] == 0)
 	{
-		SendClientMessage(playerid, COLOR_NOTICE, "- Пригласи друга и получайте Призы!");
-		SendClientMessage(playerid, COLOR_NOTICE, "- Вы пригласили друга или вас пригласили? вам нужно ввести ник вашего друга в настройках персонажа");
+		SendClientMessage(playerid, COLOR_NOTICE, "- Пригласи друга и получайте призы!");
+		SendClientMessage(playerid, COLOR_NOTICE, "- Вы пригласили друга или вас пригласили? Вам нужно ввести ник вашего друга в настройках персонажа");
 	}
 
 
@@ -425,7 +429,7 @@ public OnAccountLoaded(player_account_id, playerid, SessionToken:session)
 	new gift_date[LEN_DATE];
 
 	FormatDate(g_player_info[playerid][pi_last_login_on_server], gift_date);
-	SendClientMessage(playerid, COLOR_NOTICE, "- Следующий раз вы получите подарок, при подключении в игру - %s", gift_date);
+	SendClientMessage(playerid, COLOR_NOTICE, "- Следующий подарок вы получите при входе в игру после - %s", gift_date);
 
 
 	return 1;
@@ -445,9 +449,10 @@ stock OwnerFind(owner, const callback[], property)
 // What the owner gets for the property taken away, at the next login. index: 0 - house, 1 - business, 2 - petrol station
 stock OwnerSavePayout(owner, index, payout)
 {
-	new query[97];
+	new query[130];
 
-	format(query, sizeof query, "UPDATE `"TBL_MEMBERS"` SET `SellMesage%i` = '%i' WHERE `member_id` = '%i'", index, payout, owner);
+	// the sum of an earlier property could be not taken yet
+	format(query, sizeof query, "UPDATE `"TBL_MEMBERS"` SET `SellMesage%i` = `SellMesage%i` + '%i' WHERE `member_id` = '%i'", index, index, payout, owner);
 	mysql_tquery(g_sql, query, "", "");
 }
 

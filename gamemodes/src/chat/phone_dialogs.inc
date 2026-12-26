@@ -42,7 +42,7 @@ static stock PhoneAskSmsNumber(playerid, const hint[])
 
 static stock PhoneAskSmsText(playerid, const hint[])
 {
-	return Dialog_Open(playerid, Dialog:PhoneSmsText, DIALOG_STYLE_INPUT, "Введите сообщение", hint, "Отправка", "Отмена");
+	return Dialog_Open(playerid, Dialog:PhoneSmsText, DIALOG_STYLE_INPUT, "Введите сообщение", hint, "Отправить", "Отмена");
 }
 
 
@@ -110,7 +110,7 @@ DialogResponse:PhoneMenu(playerid, response, listitem, inputtext[])
 			g_phone_off[playerid] = g_phone_off[playerid] == 0 ? 1 : 0; // 1 - the phone is on
 
 			if(g_phone_off[playerid] != 0)
-				SendClientMessage(playerid, COLOR_SUCCESS, "Телефон включен");
+				SendClientMessage(playerid, COLOR_SUCCESS, "Телефон включён");
 			else
 				SendClientMessage(playerid, COLOR_DANGER, "Телефон выключен");
 		}
@@ -154,7 +154,7 @@ DialogResponse:PhoneCall(playerid, response, listitem, inputtext[])
 			return SendClientMessage(playerid, COLOR_INFO, "[Телефон] Вы уже разговариваете");
 
 		case 3:
-			return SendClientMessage(playerid, COLOR_INFO, "[Телефон] В данный момент вы в эфире, телефон вам не доступен");
+			return SendClientMessage(playerid, COLOR_INFO, "[Телефон] В данный момент вы в эфире, телефон вам недоступен");
 	}
 
 
@@ -182,7 +182,7 @@ DialogResponse:PhoneSmsNumber(playerid, response, listitem, inputtext[])
 
 
 	if(g_phone_off[playerid] == 0)
-		return PhoneAskSmsNumber(playerid, "Абонент не доступен в данный момент");
+		return PhoneAskSmsNumber(playerid, "Абонент недоступен в данный момент");
 
 
 	if(sscanf(inputtext, "i", number))
@@ -194,7 +194,7 @@ DialogResponse:PhoneSmsNumber(playerid, response, listitem, inputtext[])
 
 
 	if(number == g_player_info[playerid][pi_phone_number])
-		return PhoneAskSmsNumber(playerid, "Ваш номер совпал с вводимым");
+		return PhoneAskSmsNumber(playerid, "Нельзя отправить сообщение самому себе");
 
 
 	g_number_of_sms[playerid] = number;
@@ -217,7 +217,7 @@ DialogResponse:PhoneSmsText(playerid, response, listitem, inputtext[])
 
 
 	if(g_player_info[playerid][pi_mobile] < 1)
-		return PhoneAskSmsText(playerid, "Не достаточно средств для отправки смс");
+		return PhoneAskSmsText(playerid, "Недостаточно средств для отправки SMS");
 
 
 	if(IsMessageAdvert(playerid, text))
@@ -239,7 +239,7 @@ DialogResponse:PhoneSmsText(playerid, response, listitem, inputtext[])
 
 
 		if(g_phone_off[i] == 0)
-			return PhoneAskSmsText(playerid, "Абонент не доступен в данный момент");
+			return PhoneAskSmsText(playerid, "Абонент недоступен в данный момент");
 
 
 		PlayerPlaySound(i, 1052, 0.0, 0.0, 0.0);
@@ -247,7 +247,7 @@ DialogResponse:PhoneSmsText(playerid, response, listitem, inputtext[])
 		PhoneShowSms(i, text, "Отправитель", playerid);
 		PhoneShowSms(playerid, text, "Получатель", i);
 		MoneyGivePhone(playerid, -1);
-		SetPlayerChatBubble(playerid, "%s достает мобильный телефон", COLOR_PURPLE, RADIUS_TAG, 10000, g_player_info[playerid][pi_name]);
+		SetPlayerChatBubble(playerid, "%s достаёт мобильный телефон", COLOR_PURPLE, RADIUS_TAG, 10000, g_player_info[playerid][pi_name]);
 
 
 		return PhoneAskSmsText(playerid, "Введите текст сообщения");

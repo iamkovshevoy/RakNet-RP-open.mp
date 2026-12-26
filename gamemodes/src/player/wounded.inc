@@ -10,10 +10,6 @@ forward ReanimationTimer(playerid, patientid, time, SessionToken:target_session)
 
 stock DeathStart(playerid, time)
 {
-	if(g_flood_enter_exit[playerid] > g_unix)
-		return 1;
-
-
 	g_flood_enter_exit[playerid] = g_unix + 2;
 
 	g_death[playerid] = g_unix + time; // +
@@ -36,7 +32,7 @@ stock DeathStart(playerid, time)
 	ServiceCall(playerid, SERVICE_POLICE, true);
 	ServiceCall(playerid, SERVICE_CLEANERS, true);
 
-	SendClientMessage(playerid, COLOR_INFO, "[Телефон] Держитесь помощь в пути..");
+	SendClientMessage(playerid, COLOR_INFO, "[Телефон] Держитесь, помощь в пути...");
 
 
 	return 1;
@@ -166,7 +162,7 @@ static stock ReanimationFinish(playerid, patientid)
 
 	SendClientMessage(playerid, COLOR_WARNING, "Вы спасли %s", g_player_info[patientid][pi_name]);
 	SendClientMessage(patientid, COLOR_WARNING, "Вас спас %s", g_player_info[playerid][pi_name]);
-	SetPlayerChatBubble(playerid, "использовал(a) аптечку", COLOR_PURPLE, RADIUS_TAG, 10000);
+	SetPlayerChatBubble(playerid, "использовал(а) аптечку", COLOR_PURPLE, RADIUS_TAG, 10000);
 }
 
 

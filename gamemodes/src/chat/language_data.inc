@@ -30,9 +30,9 @@ enum
 
 stock const LANGUAGES[][E_LANGUAGE] =
 {
-	{pi_italian, "it", "Итальянский", "Итальянском", "Italian"},
-	{pi_spanish, "is", "Испанский", "Испанском", "Spanish"},
-	{pi_japanese, "ja", "Японский", "Японском", "Japanese"},
-	{pi_russian, "ru", "Русский", "Русском", "Russian"},
-	{pi_german, "ne", "Немецкий", "Немецком", "German"}
+	{pi_italian, "it", "Итальянский", "итальянском", "Italian"},
+	{pi_spanish, "is", "Испанский", "испанском", "Spanish"},
+	{pi_japanese, "ja", "Японский", "японском", "Japanese"},
+	{pi_russian, "ru", "Русский", "русском", "Russian"},
+	{pi_german, "ne", "Немецкий", "немецком", "German"}
 };

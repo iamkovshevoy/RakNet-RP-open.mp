@@ -46,12 +46,12 @@ public OnFactionsLoaded()
 	print("===============================");
 	print("Результат загрузки ФРАКЦИЙ:");
 	printf("Найдено строк в БД:		[%i]", rows);
-	printf("ID началы массива:		[%i]", g_faction_info[0][fi_id]);
+	printf("Начальный ID массива:		[%i]", g_faction_info[0][fi_id]);
 
 	if(ll == MAX_FACTIONS)
-		printf("Загружены строк: [%i/%i]	[ГОТОВО]", ll, MAX_FACTIONS);
+		printf("Загружено строк: [%i/%i]	[ГОТОВО]", ll, MAX_FACTIONS);
 	else
-		printf("Загружены строк: [%i/%i]	[ОШИБКА]", ll, MAX_FACTIONS);
+		printf("Загружено строк: [%i/%i]	[ОШИБКА]", ll, MAX_FACTIONS);
 
 
 	return 1;

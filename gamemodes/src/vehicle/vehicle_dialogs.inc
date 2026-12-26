@@ -16,7 +16,7 @@ DialogResponse:VehBreakIn(playerid, response, listitem, inputtext[])
 				return SendClientMessage(playerid, COLOR_WARNING, "[!] У этого транспорта прочные замки, вы не сможете взломать");
 
 			else if(g_vehicle_info[g_target_vehicle[playerid]][vi_key] > g_unix)
-				return SendClientMessage(playerid, COLOR_WARNING, "[!] Замок транспорта сломан, подождите пока хозяин восстановит его");
+				return SendClientMessage(playerid, COLOR_WARNING, "[!] Замок транспорта сломан, подождите, пока хозяин восстановит его");
 
 
 			g_flood_drop_pick[playerid] = g_unix;
@@ -61,7 +61,7 @@ DialogResponse:VehDeliver(playerid, response, listitem, inputtext[])
 		format(
 			prompt_text,
 			sizeof prompt_text,
-			"Хотите чтобы механик привез транспорт к вам?\nЦена доставки: %i$",
+			"Хотите, чтобы механик привёз транспорт к вам?\nЦена доставки: %i$",
 			CAR_DATA[g_player_temp[playerid][pt_deliver_model]][vm_price] / 100
 		);
 		Dialog_Open(playerid, Dialog:VehDeliverStreet, DIALOG_STYLE_MSGBOX, "Доставка транспорта", prompt_text, "Да", "Нет");
@@ -115,8 +115,7 @@ DialogResponse:VehDeliver(playerid, response, listitem, inputtext[])
 
 				GetPlayerPos(playerid, coords[0], coords[1], coords[2]);
 				GetPlayerFacingAngle(playerid, coords[3]);
-				VehicleDeliver(playerid, coords[0] + 2, coords[1], coords[2] + 0.2, coords[3], interior, world);
-				MoneyGiveCash(playerid, -DELIVERY_PRICE);
+				VehicleDeliver(playerid, coords[0] + 2, coords[1], coords[2] + 0.2, coords[3], interior, world, DELIVERY_PRICE);
 			}
 		}
 
@@ -161,13 +160,13 @@ DialogResponse:VehDeliverStreet(playerid, response, listitem, inputtext[])
 			road_pos[2] + 0.3,
 			road_angle,
 			g_player_info[playerid][pi_interior],
-			g_player_info[playerid][pi_virtual_world]
+			g_player_info[playerid][pi_virtual_world],
+			CAR_DATA[g_player_temp[playerid][pt_deliver_model]][vm_price] / 100
 		);
-		MoneyGiveCash(playerid, -CAR_DATA[g_player_temp[playerid][pt_deliver_model]][vm_price] / 100);
 		GpsStart(playerid, 1, road_pos[0], road_pos[1], road_pos[2], 0.0, 0.0, 0.0, 8);
 	}
 	else
-		SendClientMessage(playerid, COLOR_WARNING, "[!] Вы слишком далеко от дороги, механик вас не найдет");
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Вы слишком далеко от дороги, механик вас не найдёт");
 
 
 	g_flood_enter_exit[playerid] = g_unix + 1;
@@ -196,7 +195,8 @@ DialogResponse:VehBuy(playerid, response, listitem, inputtext[])
 	}
 
 
-	if(g_player_info[playerid][pi_house] == -1)
+	// a plane stands in the hangar, no house is needed for it
+	if(dealer != -1 && DEALERS[dealer][dl_kind] == DEALER_CARS && g_player_info[playerid][pi_house] == -1)
 		SendClientMessage(playerid, COLOR_WARNING, "[!] У вас нет дома, приобретите дом для покупки транспорта");
 	else
 	{
@@ -286,7 +286,7 @@ static stock bool:VehSellIsReady(playerid)
 
 static stock VehSaleAskTradeName(playerid)
 {
-	return Dialog_Open(playerid, Dialog:VehTradeName, DIALOG_STYLE_INPUT, "Обмен", "Введите [Имя_Фамилия] игрока", "Выбрать", "Отмена");
+	return Dialog_Open(playerid, Dialog:VehTradeName, DIALOG_STYLE_INPUT, "Обмен", "Введите имя игрока (Имя_Фамилия)", "Выбрать", "Отмена");
 }
 
 
@@ -298,7 +298,7 @@ static stock VehSaleAskPrice(playerid)
 
 static stock VehSaleAskName(playerid)
 {
-	return Dialog_Open(playerid, Dialog:VehSaleName, DIALOG_STYLE_INPUT, "Продажа игроку", "Введите [Имя_Фамилия] игрока", "Выбрать", "Отмена");
+	return Dialog_Open(playerid, Dialog:VehSaleName, DIALOG_STYLE_INPUT, "Продажа игроку", "Введите имя игрока (Имя_Фамилия)", "Выбрать", "Отмена");
 }
 
 
@@ -584,11 +584,11 @@ DialogResponse:VehSaleOffer(playerid, response, listitem, inputtext[])
 	MoneyGiveCash(playerid, -price);
 	MoneyGiveCash(seller, price);
 
-	SendClientMessage(seller, COLOR_SUCCESS, "- транспорт продан за %i$", price);
+	SendClientMessage(seller, COLOR_SUCCESS, "- Транспорт продан за %i$", price);
 	SendClientMessage(playerid, COLOR_SUCCESS, "Поздравляем с приобретением транспорта");
 
 
-	return SendClientMessage(playerid, COLOR_SUCCESS, "Доступна новая команда: /park /lock");
+	return SendClientMessage(playerid, COLOR_SUCCESS, "Доступна новая команда: /lock");
 }
 
 
@@ -619,23 +619,8 @@ DialogResponse:RentMenu(playerid, response, listitem, inputtext[])
 	if(listitem == 0)
 	{
 		if(g_player_rent_car[playerid] == -1)
-		{
-			new
-				model_text[40],
-				price;
-
-			if(g_player_rent_car[playerid] == -1)
-				model_text = "None";
-
-
-			new message[72];
-
-			format(message, sizeof message, "%s | Цена аренды: %i$", model_text, price);
-			Dialog_Open(playerid, Dialog:RentMenu, DIALOG_STYLE_LIST, "Меню аренды", message, "Выбрать", "Отмена");
-
-
 			return SendClientMessage(playerid, COLOR_WARNING, "[Аренда] У вас нет контракта с арендодателем");
-		}
+
 		else
 		{
 			new title_text[30];
@@ -687,7 +672,7 @@ static stock ServiceFindVehicle(playerid, bool:mechanic_only)
 
 	if(mechanic_only && g_player_info[playerid][pi_job] != 3)
 	{
-		SendClientMessage(playerid, BOX_COLOR_ON_OVER_GLOBAL, "[Инвентарь] Этот предмет может использовать только Авто механик");
+		SendClientMessage(playerid, BOX_COLOR_ON_OVER_GLOBAL, "[Инвентарь] Этот предмет может использовать только автомеханик");
 
 		return INVALID_VEHICLE_ID;
 	}
@@ -753,19 +738,19 @@ static stock bool:RentTake(playerid, vehicleid)
 		SendClientMessage(playerid, COLOR_WARNING, "[Аренда] Вы уже вышли из транспорта");
 
 	else if(g_player_rent_car[playerid] != -1)
-		SendClientMessage(playerid, COLOR_WARNING, "[Аренда] У вас уже есть арендованный транспорт. (используй команду /rm чтобы отменить аренду)");
+		SendClientMessage(playerid, COLOR_WARNING, "[Аренда] У вас уже есть арендованный транспорт. (используйте команду /rm, чтобы отменить аренду)");
 
 	else if(VehicleIsRented(vehicleid))
 		SendClientMessage(playerid, COLOR_WARNING, "[!] У вас нет ключей от этого транспорта"); // somebody took it while the window was open
 
 	else if(g_player_info[playerid][pi_cash] < price)
-		SendClientMessage(playerid, COLOR_WARNING, "[Аренда] У тебя не достаточно наличных для аренды");
+		SendClientMessage(playerid, COLOR_WARNING, "[Аренда] У вас недостаточно наличных для аренды");
 
 	else
 	{
 		MoneyGiveCash(playerid, -price);
 		g_player_rent_car[playerid] = vehicleid;
-		SendClientMessage(playerid, COLOR_WARNING, "[Аренда] Вы успешно арендовали транспорт. (используй команду /rm чтобы отменить аренду)");
+		SendClientMessage(playerid, COLOR_WARNING, "[Аренда] Вы успешно арендовали транспорт. (используйте команду /rm, чтобы отменить аренду)");
 
 		return true;
 	}

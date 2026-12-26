@@ -18,7 +18,7 @@ DialogResponse:HangarBuy(playerid, response, listitem, inputtext[])
 
 
 			g_player_info[playerid][pi_hangar] += 1;
-			SendClientMessage(playerid, COLOR_INFO, "[Аэропорт] Вместимость ангара увеличено");
+			SendClientMessage(playerid, COLOR_INFO, "[Аэропорт] Вместимость ангара увеличена");
 
 			new member_query[85];
 
@@ -42,13 +42,11 @@ DialogResponse:HangarBuy(playerid, response, listitem, inputtext[])
 }
 
 
-const HOUSE_START_CASH = 100;
-
 static stock HouseBuyFromState(playerid, h)
 {
 	// somebody could buy it while the dialog was open
 	if(g_house_info[h][hi_owned] > -1)
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Дом не продается");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Дом не продаётся");
 
 
 	if(g_player_info[playerid][pi_cash] < g_house_info[h][hi_value])
@@ -57,7 +55,7 @@ static stock HouseBuyFromState(playerid, h)
 
 	g_player_info[playerid][pi_house] = h;
 	g_house_info[h][hi_owned] = g_player_info[playerid][pi_id];
-	g_house_info[h][hi_cash] = HOUSE_START_CASH;
+	g_house_info[h][hi_cash] = g_house_info[h][hi_takings]; // the first tax is paid, the owner has a day to put more
 	MoneyGiveCash(playerid, -g_house_info[h][hi_value]);
 	UpdateHouse(h);
 
@@ -78,6 +76,8 @@ static stock HouseBuyFromState(playerid, h)
 	SetPlayerPosEx(playerid, g_house_info[h][hi_exitx], g_house_info[h][hi_exity], g_house_info[h][hi_exitz]);
 	SetPlayerInteriorEx(playerid, g_house_info[h][hi_interior]);
 	SendClientMessage(playerid, COLOR_SUCCESS, "Поздравляем с приобретением дома");
+	SendClientMessage(playerid, COLOR_WARNING, "[!] Налог на дом: %i$ в день, первый день оплачен", g_house_info[h][hi_takings]);
+	SendClientMessage(playerid, COLOR_WARNING, "[!] Пополняйте счёт дома в банке: если денег не хватит на налог, дом конфискуют");
 	SendClientMessage(playerid, COLOR_SUCCESS, "Доступна новая команда: /hm");
 	InventoryGiveGuide(playerid, HOUSE_GUIDE);
 
@@ -235,7 +235,7 @@ static stock HouseAskSell(playerid)
 		Dialog:HouseSell,
 		DIALOG_STYLE_MSGBOX,
 		"Продажа дома",
-		"Вы действительно хотите продать свой дом?\nВы не сможете ездить на личном транспорте\nДо приобретения нового дома\nВам вернется половина стоимости дома и деньги с его счёта",
+		"Вы действительно хотите продать свой дом?\nВы не сможете ездить на личном транспорте\nдо приобретения нового дома\nВам вернётся половина стоимости дома и деньги с его счёта",
 		"Выбрать",
 		"Отмена"
 	);
@@ -344,19 +344,19 @@ stock HouseOpenTax(playerid)
 		text[239];
 
 	if(house == -1)
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы не имеете недвижимость");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] У вас нет дома");
 
 
 	format(
 		text,
 		sizeof text,
-		"На счету дома: %i$\nНалог на дом: %i$\nНалог взимается каждый день,\nесли домашний счёт пуст, то дом конфискуется\nВведите сумму, которую вы хотите положить на счёт дома",
+		"На счету дома: %i$\nНалог на дом: %i$\nНалог взимается каждый день.\nЕсли домашний счёт пуст, то дом конфискуется\nВведите сумму, которую вы хотите положить на счёт дома",
 		g_house_info[house][hi_cash],
 		g_house_info[house][hi_takings]
 	);
 
 
-	return Dialog_Open(playerid, Dialog:HouseTax, DIALOG_STYLE_INPUT, "Уплата Налогов", text, "Выбрать", "Отмена");
+	return Dialog_Open(playerid, Dialog:HouseTax, DIALOG_STYLE_INPUT, "Уплата налогов", text, "Выбрать", "Отмена");
 }
 
 
@@ -378,7 +378,7 @@ DialogResponse:HouseTax(playerid, response, listitem, inputtext[])
 		return HouseOpenTax(playerid);
 
 	else if(g_player_info[playerid][pi_cash] < money)
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] У вас недостаточно денег для покупки");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] У вас недостаточно наличных");
 
 	else if(money < 1 || money > 100000)
 		return HouseOpenTax(playerid);

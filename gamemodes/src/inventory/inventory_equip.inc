@@ -35,12 +35,12 @@ enum E_TUNING_SLOT
 
 stock const TUNING_SLOTS[][E_TUNING_SLOT] =
 {
-	{INV_TD_GPS, CARMODTYPE_FRONT_BUMPER, "[!] Слот для Переднего бампера"},
-	{INV_TD_DOCUMENTS, CARMODTYPE_REAR_BUMPER, "[!] Слот для Заднего бампера"},
-	{INV_TD_PHONE, CARMODTYPE_SIDESKIRT, "[!] Слот для Боковых юбок"},
-	{INV_TD_MONEY, CARMODTYPE_SPOILER, "[!] Слот для Спойлера"},
-	{INV_TD_ARMOUR, CARMODTYPE_ROOF, "[!] Слот для Ковша на крыше"},
-	{INV_TD_CLOCK, CARMODTYPE_WHEELS, "[!] Слот для Колёс"}
+	{INV_TD_GPS, CARMODTYPE_FRONT_BUMPER, "[!] Слот для переднего бампера"},
+	{INV_TD_DOCUMENTS, CARMODTYPE_REAR_BUMPER, "[!] Слот для заднего бампера"},
+	{INV_TD_PHONE, CARMODTYPE_SIDESKIRT, "[!] Слот для боковых юбок"},
+	{INV_TD_MONEY, CARMODTYPE_SPOILER, "[!] Слот для спойлера"},
+	{INV_TD_ARMOUR, CARMODTYPE_ROOF, "[!] Слот для воздухозаборника на крыше"},
+	{INV_TD_CLOCK, CARMODTYPE_WHEELS, "[!] Слот для колёс"}
 };
 
 // They are ready and can not be used for crafting.
@@ -168,7 +168,7 @@ static stock bool:TakeOffTuning(playerid, slot, &item, &value)
 
 	if(g_player_info[playerid][pi_job] != 3)
 	{
-		SendClientMessage(playerid, COLOR_WARNING, "[!] Этот предмет может использовать только Авто механик");
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Этот предмет может использовать только автомеханик");
 
 		return false;
 	}
@@ -308,7 +308,7 @@ stock TuningOnClick(playerid, slot)
 
 	if(g_player_info[playerid][pi_job] != 3)
 	{
-		SendClientMessage(playerid, COLOR_WARNING, "[!] Этот предмет может использовать только Авто механик");
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Этот предмет может использовать только автомеханик");
 
 		return;
 	}
@@ -433,7 +433,7 @@ stock ArmourOnClick(playerid)
 
 	if(EquipGetChosen(playerid) != ITEM_ARMOUR_VEST)
 	{
-		SendClientMessage(playerid, COLOR_WARNING, "[!] Слот для Бронежилета");
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Слот для бронежилета");
 
 		return;
 	}
@@ -541,7 +541,7 @@ stock HandsOnClick(playerid)
 
 	if(HandsGiveCamera(playerid, item))
 	{
-		SetPlayerChatBubble(playerid, "Зарядил(а) фотокамеру", COLOR_PURPLE, RADIUS_TAG, 10000);
+		SetPlayerChatBubble(playerid, "зарядил(а) фотокамеру", COLOR_PURPLE, RADIUS_TAG, 10000);
 		ApplyAnimationEx(playerid, "INT_HOUSE", "wash_up", 4.1, 0, 0, 0, 0, 0, 1);
 		PlayerPlaySound(playerid, 31807, 0.0, 0.0, 0.0);
 	}
@@ -684,7 +684,7 @@ stock CraftOnPartClick(playerid, id)
 			continue;
 
 
-		SendClientMessage(playerid, COLOR_WARNING, "[!] Этот предмет уже готовый");
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Этот предмет уже готов");
 
 
 		return;
@@ -694,7 +694,7 @@ stock CraftOnPartClick(playerid, id)
 	if(ITEM_INFO[item][ii_type] != 1)
 	{
 		g_left_slot_id[playerid] = id;
-		Dialog_Open(playerid, Dialog:ItemUseCount, DIALOG_STYLE_INPUT, "Количество", "Введите количество которое хотите использовать", "Да", "Отмена");
+		Dialog_Open(playerid, Dialog:ItemUseCount, DIALOG_STYLE_INPUT, "Количество", "Введите количество, которое хотите использовать", "Да", "Отмена");
 
 		return;
 	}

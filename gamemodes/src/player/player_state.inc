@@ -201,7 +201,7 @@ static stock VehicleGetJob(vehicleid)
 
 static stock bool:BusOnDriver(playerid, vehicleid)
 {
-	SendClientMessage(playerid, COLOR_SUCCESS, "{26931c}Чтобы начать работу нажмите кнопку 2");
+	SendClientMessage(playerid, COLOR_SUCCESS, "{26931c}Чтобы начать работу, нажмите кнопку 2");
 
 	if(g_transport_duty[playerid] != 2)
 		return true;
@@ -263,7 +263,7 @@ static stock bool:VehicleShowDashboard(playerid, vehicleid)
 		SendClientMessage(playerid, COLOR_DANGER, "В транспорте нет бензина");
 
 	else if(g_vehicle_info[vehicleid][vi_engine] == 0)
-		SendClientMessage(playerid, COLOR_SUCCESS, "Чтобы завести двигатель нажмите 'Num2'{26931c} или введите '/en'");
+		SendClientMessage(playerid, COLOR_SUCCESS, "Чтобы завести двигатель, нажмите 'Num2'{26931c} или введите '/en'");
 
 
 	SpeedometerSetSpeed(playerid, 0);
@@ -339,7 +339,7 @@ static stock bool:PlayerOnDriver(playerid, vehicleid)
 
 	if(faction == 38 || faction == 34)
 	{
-		SendClientMessage(playerid, COLOR_SUCCESS, "{26931c}Чтобы начать работу нажмите кнопку `2`");
+		SendClientMessage(playerid, COLOR_SUCCESS, "{26931c}Чтобы начать работу нажмите кнопку 2");
 
 		return true;
 	}
@@ -370,7 +370,7 @@ static stock bool:TransportBoard(playerid, vehicleid)
 
 		if(!taxi && g_player_info[playerid][pi_level] == 1)
 		{
-			SendClientMessage(i, COLOR_INFO, "Пассажир садится в автобус,он показал вам проездной");
+			SendClientMessage(i, COLOR_INFO, "Пассажир садится в автобус, он показал вам проездной");
 			SendClientMessage(playerid, COLOR_INFO, "Вы показали водителю проездной");
 
 			return false;
@@ -379,7 +379,7 @@ static stock bool:TransportBoard(playerid, vehicleid)
 
 		if(g_player_info[playerid][pi_cash] < (taxi ? g_taxi_fare : g_transport_fare[i]))
 		{
-			SendClientMessage(playerid, COLOR_WARNING, "[!] У вас нет денег на проезд,отправляйтесь на работу ((/gps - по работе))");
+			SendClientMessage(playerid, COLOR_WARNING, "[!] У вас нет денег на проезд, отправляйтесь на работу ((/gps - по работе))");
 			VehicleEjectAndStop(playerid);
 
 			return false;

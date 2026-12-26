@@ -131,7 +131,7 @@ static stock SpawnToArrest(playerid)
 	mysql_tquery(g_sql, text, "", "");
 
 	g_player_info[playerid][pi_jailed_time] = minutes * 60;
-	SendClientMessage(playerid, COLOR_SUCCESS, "Вы аррестованы время прибывания в тюрьме %i минут", minutes);
+	SendClientMessage(playerid, COLOR_SUCCESS, "Вы арестованы, время пребывания в тюрьме %i минут", minutes);
 }
 
 
@@ -145,8 +145,8 @@ static stock SpawnToHospital(playerid)
 	SetPlayerVirtualWorldEx(playerid, 1 + city);
 	SetPlayerPosEx(playerid, HOSPITAL_BEDS[bed][0], HOSPITAL_BEDS[bed][1], HOSPITAL_BEDS[bed][2]);
 	SetPlayerInteriorEx(playerid, 6);
-	SendClientMessage(playerid, COLOR_INFO, "Вас привезли на скорой в больницу %s", city == 0 ? "Лос Сантос" : "Сан Фиерро");
-	SendClientMessage(playerid, COLOR_INFO, "Вы были под анестезией будьте осторожны");
+	SendClientMessage(playerid, COLOR_INFO, "Вас привезли на скорой в больницу %s", city == 0 ? "Лос-Сантос" : "Сан-Фиерро");
+	SendClientMessage(playerid, COLOR_INFO, "Вы были под анестезией, будьте осторожны");
 
 	MoneyGiveCash(playerid, -g_player_info[playerid][pi_level] * 100);
 	SetPlayerHealthEx(playerid, 20);

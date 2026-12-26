@@ -419,19 +419,19 @@ static stock PhoneEndStudioCall(playerid)
 static stock PhoneAnswer(playerid, callerid)
 {
 	g_mobile[playerid] = callerid;
-	SendClientMessage(callerid, COLOR_INFO, "Поднял(а) трубку телефона");
+	SendClientMessage(callerid, COLOR_INFO, "поднял(а) трубку телефона");
 	SetPlayerSpecialActionEx(playerid, SPECIAL_ACTION_USECELLPHONE);
 	SetPlayerAttachedObjectEx(playerid, 9, 330, 6);
-	SetPlayerChatBubble(playerid, "Ответил на звонок", COLOR_PURPLE, RADIUS_TAG, 10000);
+	SetPlayerChatBubble(playerid, "ответил(а) на звонок", COLOR_PURPLE, RADIUS_TAG, 10000);
 	PlayerPlaySound(playerid, 1069, 0.0, 0.0, 0.0);
 }
 
 
 static stock PhoneHangUp(playerid, otherid)
 {
-	SendClientMessage(otherid, COLOR_INFO, "Абонент положил(a) трубку");
+	SendClientMessage(otherid, COLOR_INFO, "Абонент положил(а) трубку");
 	SendClientMessage(playerid, COLOR_INFO, "Вы положили трубку");
-	SetPlayerChatBubble(playerid, "Положил трубку", COLOR_PURPLE, RADIUS_TAG, 10000);
+	SetPlayerChatBubble(playerid, "положил(а) трубку", COLOR_PURPLE, RADIUS_TAG, 10000);
 	PlayerPlaySound(otherid, 1069, 0.0, 0.0, 0.0);
 	g_mobile[playerid] = INVALID_PLAYER_ID;
 	PhonePutAway(playerid);
@@ -498,7 +498,7 @@ stock PhoneDrop(playerid)
 	g_mobile[playerid] = INVALID_PLAYER_ID;
 
 	if(otherid != INVALID_PLAYER_ID && g_mobile[otherid] != playerid)
-		SendClientMessage(otherid, COLOR_INFO, "[Телефон] Связь оборвалась..");
+		SendClientMessage(otherid, COLOR_INFO, "[Телефон] Связь оборвалась...");
 
 
 	foreach(new i: Player)
@@ -508,7 +508,7 @@ stock PhoneDrop(playerid)
 
 
 		g_mobile[i] = INVALID_PLAYER_ID;
-		SendClientMessage(i, COLOR_INFO, "[Телефон] Связь оборвалась..");
+		SendClientMessage(i, COLOR_INFO, "[Телефон] Связь оборвалась...");
 		PhonePutAway(i);
 	}
 }
@@ -523,7 +523,7 @@ stock CallJimmy(playerid)
 	Dialog_Open(playerid, Dialog:JimmyCall, DIALOG_STYLE_MSGBOX, "Старый друг",
 	"Джимми:\n\n\
 	Привет, чувак!\n\
-	Хочешь что то спросить?",
+	Хочешь что-то спросить?",
 	"Да", "Позже");
 
 	return 1;
@@ -542,7 +542,7 @@ stock CallPlayers(playerid, number) // g_ground_item_number_id[id]
 		return 0;
 
 
-	SetPlayerChatBubble(playerid, "Достаёт телефон", COLOR_PURPLE, RADIUS_TAG, 10000);
+	SetPlayerChatBubble(playerid, "достаёт телефон", COLOR_PURPLE, RADIUS_TAG, 10000);
 	PlayerPlaySound(playerid, 3600, 0.0, 0.0, 0.0);
 
 	foreach(new i: Player)
@@ -551,7 +551,7 @@ stock CallPlayers(playerid, number) // g_ground_item_number_id[id]
 		{
 			if(g_player_info[i][pi_online] == 0 || g_mobile[i] != INVALID_PLAYER_ID || g_called_studio[i] != 0 || g_phone_off[i] == 0 || PhoneGetCaller(i) != INVALID_PLAYER_ID)
 			{
-				SendClientMessage(playerid, COLOR_WHITE, "[Телефон] Абонент не доступен в данный момент");
+				SendClientMessage(playerid, COLOR_WHITE, "[Телефон] Абонент недоступен в данный момент");
 
 				return 0;
 			}
@@ -575,9 +575,51 @@ stock CallPlayers(playerid, number) // g_ground_item_number_id[id]
 	}
 
 
-	SendClientMessage(playerid, COLOR_INFO, "[Телефон] Ошиблись номером");
+	SendClientMessage(playerid, COLOR_INFO, "[Телефон] Вы ошиблись номером");
 	SetPlayerSpecialActionEx(playerid, SPECIAL_ACTION_STOPUSECELLPHONE);
 	RemovePlayerAttachedObjectEx(playerid, 9);
+
+
+	return 1;
+}
+
+
+const PHONE_NUMBER_FIRST = 1000000000;
+const PHONE_NUMBERS_COUNT = 410065407;
+
+forward OnPhoneNumberChecked(playerid, number, tell, SessionToken:session);
+
+// Two players with one number would get the calls of each other, so the database is asked first
+stock PhoneChooseNumber(playerid, bool:tell)
+{
+	new
+		number = PHONE_NUMBER_FIRST + random(PHONE_NUMBERS_COUNT),
+		query[96];
+
+	format(query, sizeof query, "SELECT `member_id` FROM `"TBL_MEMBERS"` WHERE `Pnumber` = '%i' LIMIT 1", number);
+	mysql_tquery(g_sql, query, "OnPhoneNumberChecked", "iiii", playerid, number, _:tell, _:SessionGet(playerid));
+}
+
+
+public OnPhoneNumberChecked(playerid, number, tell, SessionToken:session)
+{
+	if(!SessionIsValid(playerid, session))
+		return 1;
+
+
+	if(cache_num_rows() > 0)
+	{
+		PhoneChooseNumber(playerid, bool:tell);
+
+		return 1;
+	}
+
+
+	g_player_info[playerid][pi_phone_number] = number;
+	AccountUpdateInt(playerid, "Pnumber", number);
+
+	if(tell)
+		SendClientMessage(playerid, COLOR_INFO, "[Телефон] Вы сменили номер телефона на [%i]", number);
 
 
 	return 1;
@@ -587,7 +629,11 @@ stock CallPlayers(playerid, number) // g_ground_item_number_id[id]
 stock CallNews(playerid)
 {
 	if(g_call_studio == 0)
-		return 1;
+		return SendClientMessage(playerid, COLOR_INFO, "[Телефон] Студия сейчас не принимает звонки");
+
+
+	if(g_called_studio[playerid] == 0 && g_player_info[playerid][pi_mobile] < g_news_money)
+		return SendClientMessage(playerid, COLOR_INFO, "[Телефон] Недостаточно денег на балансе, звонок стоит %i$", g_news_money);
 
 
 	PlayerPlaySound(playerid, 3600, 0.0, 0.0, 0.0);
@@ -599,7 +645,7 @@ stock CallNews(playerid)
 		format(
 			string2,
 			sizeof string2,
-			"[Звонок] В студию звонит %s: Введите /yes [%i], чтобы ответить /off [%i] - разъединить",
+			"[Звонок] В студию звонит %s. /yes %i - ответить, /off %i - разъединить",
 			g_player_info[playerid][pi_name],
 			playerid,
 			playerid
@@ -607,7 +653,7 @@ stock CallNews(playerid)
 		SendFactionMessage(23, COLOR_NEWS, string2);
 		g_called_studio[playerid] = 1;
 
-		SendClientMessage(playerid, COLOR_INFO, "[Телефон] Чтобы завершить звонок нажмите Y");
+		SendClientMessage(playerid, COLOR_INFO, "[Телефон] Чтобы завершить звонок, нажмите Y");
 		MoneyGivePhone(playerid, -g_news_money);
 		g_faction_info[23][fi_treasury] += g_news_money;
 		SetPlayerSpecialActionEx(playerid, SPECIAL_ACTION_USECELLPHONE);
@@ -657,12 +703,12 @@ static const SERVICES[MAX_SERVICES][E_SERVICE] =
 	{
 		2, 0, 0, "[Диспетчер] Нужен таксист",
 		"[Диспетчер] Извините, на дежурстве нет ни одного таксиста", "[Телефон] Вы вызвали такси. Дождитесь ответа",
-		"Таксист", "[!] Этот игрок не вызывал такси", "[!] Чтобы начать работу такси нажмите 2"
+		"Таксист", "[!] Этот игрок не вызывал такси", "[!] Чтобы начать работу, нажмите 2"
 	},
 	{
 		3, 0, 0, "[Диспетчер] Нужен механик",
 		"[Диспетчер] Извините, на дежурстве нет ни одного механика", "[Телефон] Вы вызвали механика. Ждите ответа",
-		"Механик", "[!] Этот игрок не вызывал механика", "[!] Чтобы начать работу механика нажмите 2"
+		"Механик", "[!] Этот игрок не вызывал механика", "[!] Чтобы начать работу, нажмите 2"
 	},
 	{
 		0, 4, 6, "[Диспетчер] Вызов патрульной машины",
@@ -803,7 +849,7 @@ static stock ZoneDescribe(playerid, text[], size = sizeof text)
 		area = ZoneFind(playerid, ZONE_INFO_M, sizeof ZONE_INFO_M);
 
 	if(district == -1 || area == -1)
-		format(text, size, " Район: Не определен, область: Не определена");
+		format(text, size, " Район: не определён, область: не определена");
 	else
 		format(text, size, " Район: %s, область: %s", ZONE_INFO_N[district][mz_name], ZONE_INFO_M[area][mz_name]);
 }
@@ -841,7 +887,7 @@ stock ServiceCall(playerid, service, bool:wounded = false)
 
 	new text[96];
 
-	format(text, sizeof text, "%s | (/takecall %i принять вызов)", SERVICES[service][sv_call], playerid);
+	format(text, sizeof text, "%s | /takecall %i - принять вызов", SERVICES[service][sv_call], playerid);
 
 	new count = ServiceTell(service, COLOR_INFO, text, playerid);
 
@@ -872,7 +918,7 @@ static stock ServiceTake(playerid, service, callerid)
 	new text[128];
 
 	SendClientMessage(playerid, COLOR_NOTICE, "Вы приняли вызов %s[%i]", g_player_info[callerid][pi_name], callerid);
-	SendClientMessage(callerid, COLOR_NOTICE, "%s %s[%i] принял Ваш вызов", SERVICES[service][sv_worker], g_player_info[playerid][pi_name], playerid);
+	SendClientMessage(callerid, COLOR_NOTICE, "%s %s[%i] принял ваш вызов", SERVICES[service][sv_worker], g_player_info[playerid][pi_name], playerid);
 	format(
 		text,
 		sizeof text,
@@ -910,15 +956,15 @@ CMD:takecall(playerid, params[])
 
 
 	if(g_wanted_mission[playerid] != -1)
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы уже на вызове езжайте до маркера на карте");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы уже на вызове, езжайте до маркера на карте");
 
 
 	if(sscanf(params, "u", callerid))
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Введите: /takecall [ID]");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Использование: /takecall [ID]");
 
 
 	if(callerid == INVALID_PLAYER_ID)
-		return 1;
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не подключён к серверу");
 
 
 	if(callerid == playerid)

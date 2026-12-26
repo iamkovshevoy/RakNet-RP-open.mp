@@ -42,7 +42,7 @@ const LEN_CODE = 11; // the codes of the account
 const LEN_LANGUAGE_NAME = 12;
 const LEN_JOB_NAME = 19;
 const LEN_DATE = 20; // hh:mm dd/mm/yyyy
-const LEN_PLAYER_NAME = MAX_PLAYER_NAME + 1;
+#define LEN_PLAYER_NAME 25 // MAX_PLAYER_NAME and the end of the string; a macro for the formats of sscanf
 const LEN_MESSAGE = 144; // the longest line of the chat
 const LEN_LONG_MESSAGE = 180; // SendNearbyMessage and the others divide it into lines
 const LEN_TITLE = 50;
@@ -218,8 +218,8 @@ const MAX_GAS_STATIONS = 16;
 const MAX_FACTIONS = 24;
 
 
-#define BANK_DIALOG "- Снять со счёта\n- Положить на счёт\n- Получить деньги с аукциона\n- Перевести Рубли на Доллар\n- Пожертвование городу\n- Положить на счёт телефона\n- Положить на счёт дома\n- Положить на счёт бизнеса\n- Положить на счёт автозаправки\n- Забрать деньги за изъятый дом\n- Забрать деньги за изъятый бизнес\n- Забрать деньги за изъятую автозаправку\n- Информация"
-#define ATM_DIALOG "- Снять со счёта\n- Положить на счёт\n- Получить деньги с аукциона\n- Перевести Рубли на Доллар\n- Пожертвование городу\n- Положить на счёт телефона\n- Информация\n- Отправить объявление"
+#define BANK_DIALOG "- Снять со счёта\n- Положить на счёт\n- Получить деньги с аукциона\n- Перевести рубли в доллары\n- Пожертвование городу\n- Положить на счёт телефона\n- Положить на счёт дома\n- Положить на счёт бизнеса\n- Положить на счёт автозаправки\n- Забрать деньги за изъятый дом\n- Забрать деньги за изъятый бизнес\n- Забрать деньги за изъятую автозаправку\n- Информация"
+#define ATM_DIALOG "- Снять со счёта\n- Положить на счёт\n- Получить деньги с аукциона\n- Перевести рубли в доллары\n- Пожертвование городу\n- Положить на счёт телефона\n- Информация\n- Отправить объявление"
 
 new g_door_open_timer[MAX_PLAYERS] = {-1, ...};
 new g_drink_timer[MAX_PLAYERS] = {-1, ...};
@@ -503,6 +503,7 @@ enum E_PLAYER_TEMP
 	Float:pt_mark_pos[MAX_COORDS], // /mark
 	pt_mark_world,
 	pt_mark_interior,
+	bool:pt_mark_set,
 	Float:pt_spectate_pos[MAX_COORDS], // the place to come back after spectating
 	pt_spectate_world,
 	pt_spectate_interior,
@@ -511,6 +512,7 @@ enum E_PLAYER_TEMP
 	pt_bank_city, // chosen in the dialogs
 	pt_city_tax,
 	pt_sell_price,
+	pt_enter_price, // shown in Dialog:BizEnter
 	pt_shop_model,
 	pt_shop_colour,
 	pt_deliver_id,
@@ -555,7 +557,7 @@ main()
 enum E_PLAYER_INFO
 {
 	pi_id,
-	pi_name[MAX_PLAYER_NAME],
+	pi_name[LEN_PLAYER_NAME],
 	pi_pass_hash[LEN_MD5_HASH],
 	pi_pass_salt[LEN_PASS_SALT],
 	pi_pass_bcrypt[BCRYPT_HASH_LENGTH],
@@ -635,7 +637,8 @@ enum E_PLAYER_INFO
 	pi_login_date,
 	pi_total_date,
 	pi_hangar,
-	pi_refer[MAX_PLAYER_NAME],
+	pi_waiting_gift, // for the level, the item that did not fit into the inventory
+	pi_refer[LEN_PLAYER_NAME],
 	pi_refer_id,
 	pi_last_login_on_server,
 	pi_login_level
@@ -729,10 +732,9 @@ stock IsValidName(const name[])
 {
 	new
 		len = strlen(name),
-		p1,
 		p2;
 
-	if(len < 6 || len > 24)
+	if(len < 6 || len > MAX_PLAYER_NAME)
 		return 0;
 
 
@@ -742,7 +744,7 @@ stock IsValidName(const name[])
 			continue; // a - z
 
 		else if(name[i] >= 0x41 && name[i] <= 0x5A)
-			p1 ++; // A - Z
+			continue; // A - Z
 
 		else if(name[i] == 0x5f)
 			p2 ++; // _
@@ -752,14 +754,23 @@ stock IsValidName(const name[])
 	}
 
 
-	if(p1 < 2 && p1 > 3)
-		return 0;
-
-	else if(p2 != 1)
-		return 0;
+	return p2 == 1;
+}
 
 
-	return 1;
+// Only for new accounts: the owner of an old one must be able to enter with any capitals
+stock IsNewNameAllowed(const name[])
+{
+	new capitals;
+
+	for(new i = 0; name[i] != EOS; i++)
+	{
+		if('A' <= name[i] <= 'Z')
+			capitals++;
+	}
+
+
+	return 2 <= capitals <= 3;
 }
 
 
@@ -939,7 +950,7 @@ stock DatabaseLoadWorld()
 	}
 
 
-	print("===================[НАЧАЛАСЬ ЗАГРУЗКА С БАЗЫ ДАННЫХ]===================");
+	print("===================[НАЧАЛАСЬ ЗАГРУЗКА ИЗ БАЗЫ ДАННЫХ]===================");
 	mysql_tquery(g_sql, "SELECT * FROM `"TBL_URBAN_STRUCTURE"`", "OnCityStructureLoaded", "");
 
 	mysql_tquery(g_sql, "SELECT * FROM `"TBL_FRAC_INFO"`", "OnFactionsLoaded", "");

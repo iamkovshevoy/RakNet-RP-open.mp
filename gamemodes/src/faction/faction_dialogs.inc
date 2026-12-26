@@ -116,13 +116,13 @@ DialogResponse:TransferFaction(playerid, response, listitem, inputtext[])
 static stock bool:TransferIsAllowed(playerid, targetid)
 {
 	if(targetid == playerid)
-		SendClientMessage(playerid, COLOR_WARNING, "[!] Вы ввели свой ид");
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Вы ввели свой ID");
 
 	else if(g_player_info[targetid][pi_online] == 0 || g_player_info[targetid][pi_afk] > 2)
 		SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок АФК");
 
 	else if(!IsPlayerNearPlayer(8.0, playerid, targetid))
-		SendClientMessage(playerid, COLOR_WARNING, "[!] Не рядом с вами");
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не рядом с вами");
 
 	else if(BusinessIsOwner(targetid))
 		SendClientMessage(playerid, COLOR_WARNING, "[!] У игрока есть бизнес, сначала продайте его");
@@ -213,7 +213,7 @@ DialogResponse:MemberFire(playerid, response, listitem, inputtext[])
 	new const id = DialogReadPlayerId(inputtext);
 
 	if(id == playerid)
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы ввели свой ид");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы ввели свой ID");
 
 
 	if(id == INVALID_PLAYER_ID)
@@ -229,7 +229,7 @@ DialogResponse:MemberFire(playerid, response, listitem, inputtext[])
 
 
 	if(!IsPlayerNearPlayer(8.0, playerid, id))
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Не рядом с вами");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не рядом с вами");
 
 
 	new const faction = g_player_info[id][pi_member];
@@ -269,7 +269,7 @@ static stock MemberChangeRank(playerid, const inputtext[], step)
 	new const id = DialogReadPlayerId(inputtext);
 
 	if(id == playerid)
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы ввели свой ид");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Вы ввели свой ID");
 
 
 	if(id == INVALID_PLAYER_ID)
@@ -285,7 +285,7 @@ static stock MemberChangeRank(playerid, const inputtext[], step)
 
 
 	if(!IsPlayerNearPlayer(8.0, playerid, id))
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Не рядом с вами");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не рядом с вами");
 
 
 	new const
@@ -356,7 +356,7 @@ static stock LeaderAskFireOffline(playerid)
 		Dialog:LeaderFireOffline,
 		DIALOG_STYLE_INPUT,
 		"Увольнение [OFFLINE]",
-		"Введите [Ник игрока] игрока\n\nДля того чтобы найти имя игрока\nиспользуйте поиск игроков на сайте\nucp.raknet.ru",
+		"Введите ник игрока\n\nДля того чтобы найти имя игрока,\nиспользуйте поиск игроков на сайте\nucp.raknet.ru",
 		"Выбрать",
 		"Отмена"
 	);
@@ -431,18 +431,18 @@ static const CITY_TAXES[][E_CITY_TAX] =
 	{"класс Де Люкс", "Де Люкс", "Цена электроэнергии на недвижимость класса 'Де Люкс'"},
 	{"Плата за этаж", "Плата за этаж", "Налог на Этаж"},
 	{"Плата за гараж", "Плата за гараж", "Налог на Гараж"},
-	{"АЗС - 4x", "АЗС 4x", "Цена электроэнергии для бизнес предприятии класса 'АЗС 4x'"},
-	{"АЗС - 6x", "АЗС 6x", "Цена электроэнергии для бизнес предприятии класса 'АЗС 6x'"},
-	{"Бургершот", "Бургершоты", "Цена электроэнергии для бизнес предприятии класса 'Бургершот'"},
-	{"Пиццерия", "Пиццерии", "Цена электроэнергии для бизнес предприятии класса 'Пиццерия'"},
-	{"Закусочная", "Закусочные", "Цена электроэнергии для бизнес предприятии класса 'Закусочная'"},
-	{"Магазин", "Магазины", "Цена электроэнергии для бизнес предприятии класса 'Магазин'"},
-	{"Клуб - Бар", "Клубы - Бары", "Цена электроэнергии для бизнес предприятии класса 'Клуб'"},
-	{"Сады - Ферма", "Ферма", "Цена электроэнергии для бизнес предприятии класса 'Сад - Ферма'"}
+	{"АЗС - 4x", "АЗС 4x", "Цена электроэнергии для предприятий класса 'АЗС 4x'"},
+	{"АЗС - 6x", "АЗС 6x", "Цена электроэнергии для предприятий класса 'АЗС 6x'"},
+	{"Бургершот", "Бургершоты", "Цена электроэнергии для предприятий класса 'Бургершот'"},
+	{"Пиццерия", "Пиццерии", "Цена электроэнергии для предприятий класса 'Пиццерия'"},
+	{"Закусочная", "Закусочные", "Цена электроэнергии для предприятий класса 'Закусочная'"},
+	{"Магазин", "Магазины", "Цена электроэнергии для предприятий класса 'Магазин'"},
+	{"Клуб - Бар", "Клубы - Бары", "Цена электроэнергии для предприятий класса 'Клуб - Бар'"},
+	{"Сады - Ферма", "Ферма", "Цена электроэнергии для предприятий класса 'Сады - Ферма'"}
 };
 
 const CITY_BUSINESS_TAX_FIRST = 7;
-static const CITY_NAMES[][] = {"Лос Сантос", "Сан Фиерро", "Лас Вентурас"};
+static const CITY_NAMES[][] = {"Лос-Сантос", "Сан-Фиерро", "Лас-Вентурас"};
 
 // The city the player is in the administration of, -1 if there is none
 static stock CityGetOwn(playerid)
@@ -494,7 +494,7 @@ static stock CityShowStatistics(playerid, city)
 
 
 		if(tax == CITY_BUSINESS_TAX_FIRST)
-			format(text, sizeof text, "%s\nКоличество бизнес предприятий: %i\n\n", text, g_city_business_count[city]);
+			format(text, sizeof text, "%s\nКоличество предприятий: %i\n\n", text, g_city_business_count[city]);
 
 
 		format(text, sizeof text, "%s%s%s %i$\n", text, (tax == 5 || tax == 6) ? "" : "- ", CITY_TAXES[tax][ctx_name], g_city_house_class_tax[city][tax]);
@@ -597,7 +597,7 @@ DialogResponse:CityTaxValue(playerid, response, listitem, inputtext[])
 
 
 	if(g_unix < g_flood_tick3[playerid])
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] В гос новости можно писать раз в 1 минуту");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] В госновости можно писать раз в минуту");
 
 
 	if(sscanf(inputtext, "i", value) || !(HOUSE_CLASS_TAX_MIN[tax] <= value <= HOUSE_CLASS_TAX_MAX[tax]))
@@ -622,13 +622,13 @@ DialogResponse:CityTaxValue(playerid, response, listitem, inputtext[])
 
 static stock TreasuryAskPut(playerid)
 {
-	return Dialog_Open(playerid, Dialog:FactionStorePut, DIALOG_STYLE_INPUT, "Сколько хотите положить?", "Больше 1$ и меньше 10 000$", "Выбрать", "Отмена");
+	return Dialog_Open(playerid, Dialog:FactionStorePut, DIALOG_STYLE_INPUT, "Сколько хотите положить?", "От 1$ до 10 000$", "Выбрать", "Отмена");
 }
 
 
 static stock TreasuryAskTake(playerid)
 {
-	return Dialog_Open(playerid, Dialog:FactionStoreTake, DIALOG_STYLE_INPUT, "Сколько хотите взять?", "Больше 1$ и меньше 10 000$", "Выбрать", "Отмена");
+	return Dialog_Open(playerid, Dialog:FactionStoreTake, DIALOG_STYLE_INPUT, "Сколько хотите взять?", "От 1$ до 10 000$", "Выбрать", "Отмена");
 }
 
 
@@ -734,7 +734,7 @@ static stock LeaderReadTarget(playerid, const inputtext[])
 		SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок с таким ID не найден");
 
 	else if(targetid == playerid)
-		SendClientMessage(playerid, COLOR_WARNING, "[!] Вы ввели свой ид");
+		SendClientMessage(playerid, COLOR_WARNING, "[!] Вы ввели свой ID");
 
 	else if(g_player_info[targetid][pi_online] != 0 && g_player_info[targetid][pi_afk] <= 2)
 		return targetid;
@@ -790,7 +790,7 @@ DialogResponse:LeaderFireOffline(playerid, response, listitem, inputtext[])
 	{
 		LeaderAskFireOffline(playerid);
 
-		return SendClientMessage(playerid, COLOR_DANGER, "[!] Не корректно введен ник игрока | Пример: James_Braga");
+		return SendClientMessage(playerid, COLOR_DANGER, "[!] Неверно введён ник игрока | Пример: James_Braga");
 	}
 
 
@@ -807,7 +807,7 @@ DialogResponse:FactionInvite(playerid, response, listitem, inputtext[])
 	g_leader_target[playerid] = 0;
 
 	if(leader != INVALID_PLAYER_ID)
-		SendClientMessage(leader, COLOR_INFO, "%s %s присоединится к вам", g_player_info[playerid][pi_name], response ? "согласился" : "отказался");
+		SendClientMessage(leader, COLOR_INFO, "%s %s присоединиться к вам", g_player_info[playerid][pi_name], response ? "согласился" : "отказался");
 
 
 	if(!response)
@@ -820,5 +820,5 @@ DialogResponse:FactionInvite(playerid, response, listitem, inputtext[])
 	SetPlayerColor(playerid, PLAYER_TEAM_COLORS[faction]);
 
 
-	return SendClientMessage(playerid, COLOR_SUCCESS, "Поздравляем вас взяли во фракцию");
+	return SendClientMessage(playerid, COLOR_SUCCESS, "Поздравляем, вас взяли во фракцию");
 }

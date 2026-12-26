@@ -62,7 +62,7 @@ static stock KickTellCheat(playerid, cheat, value1, value2)
 
 
 	AdminMessage(message, COLOR_WARNING);
-	SendClientMessage(playerid, COLOR_WARNING, "[!] [RAC] Вы были кикнуты, в подозрении использовании чита {b9c7be}(Код:%s)", KICK_CHEATS[cheat][kc_code]);
+	SendClientMessage(playerid, COLOR_WARNING, "[!] [RAC] Вы были кикнуты по подозрению в использовании чита {b9c7be}(Код:%s)", KICK_CHEATS[cheat][kc_code]);
 
 	if(KICK_CHEATS[cheat][kc_disarm])
 		ResetPlayerGun(playerid);
@@ -87,12 +87,12 @@ stock KickPlayer(playerid, reason, value1 = -1, value2 = -1)
 
 		case KICK_NAME:
 		{
-			SendClientMessage(playerid, COLOR_DANGER, "Вы были кикнуты сервером, Причина: НонРП ник");
-			SendClientMessage(playerid, COLOR_SUCCESS, "Пример РП никнейма: Carl_Johnson, Katy_Johnson");
+			SendClientMessage(playerid, COLOR_DANGER, "Вы были кикнуты сервером. Причина: нон-РП ник");
+			SendClientMessage(playerid, COLOR_SUCCESS, "Пример РП-ника: Carl_Johnson, Katy_Johnson");
 		}
 
 		case KICK_GREEN_ZONE:
-			Dialog_Message(playerid, "Зелёная зона", "Вы нарушили правило Зелёной зоны\nв наказании вы были кикнуты с сервера", "Выбрать");
+			Dialog_Message(playerid, "Зелёная зона", "Вы нарушили правило Зелёной зоны\nи были кикнуты с сервера", "Выбрать");
 
 		default:
 			KickTellCheat(playerid, reason - KICK_VEHICLE_REMOVED, value1, value2);

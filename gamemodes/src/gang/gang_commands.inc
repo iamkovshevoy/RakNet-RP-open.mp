@@ -11,7 +11,7 @@ static const CAPTURE_TIMES[][PAIR_SIZE] = // hour, minute
 	{0, 0}, {2, 0}, {4, 0}, {5, 15}, {7, 0}, {9, 0}, {11, 0}, {13, 0}, {15, 0}, {17, 0}, {19, 0}, {20, 0}, {21, 0}, {23, 0}
 };
 
-static const GANG_BASES[] = {5, 56, 72, 108, 111}; // zones that can not be captured
+static const GANG_BASES[] = {5, 56, 72, 107, 111}; // zones that can not be captured
 
 static stock bool:CaptureIsTime()
 {
@@ -95,15 +95,15 @@ static stock CaptureStart(playerid, zoneid)
 	g_gang_stats[own][2] = enemy;
 	g_gang_stats[other][2] = gang;
 
-	new text[90];
+	new text[100];
 
 	format(text, sizeof text, "%s спровоцировал(а) войну за территорию против %s", g_player_info[playerid][pi_name], FACTION_NAMES[enemy]);
 	SendFactionMessage(gang, BOX_COLOR_GLOBAL_2, text);
-	format(text, sizeof text, "Чтобы отстоять им нужно убить: %i бандитов %s", attackers, FACTION_NAMES[gang]);
+	format(text, sizeof text, "Чтобы отстоять её, им нужно убить бандитов %s: %i", attackers, FACTION_NAMES[gang]);
 	SendFactionMessage(gang, BOX_COLOR_GLOBAL_2, text);
 	format(text, sizeof text, "На вашу территорию напала банда %s", FACTION_NAMES[gang]);
 	SendFactionMessage(enemy, BOX_COLOR_GLOBAL_2, text);
-	format(text, sizeof text, "Чтобы отстоять территорию вам нужно убить: %i бандитов %s", attackers, FACTION_NAMES[gang]);
+	format(text, sizeof text, "Чтобы отстоять территорию, вам нужно убить бандитов %s: %i", attackers, FACTION_NAMES[gang]);
 	SendFactionMessage(enemy, BOX_COLOR_GLOBAL_2, text);
 
 	GangZoneFlashForAll(g_zone_ids[zoneid], TEAM_ZONE_COLORS[gang]);
@@ -160,13 +160,13 @@ CMD:sellzone(playerid, params[])
 
 
 	if(targetid == INVALID_PLAYER_ID)
-		return 1;
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не подключён к серверу");
 
 
 	new const buyers = g_player_info[targetid][pi_member];
 
 	if(!IsPlayerNearPlayer(8.0, playerid, targetid))
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Не рядом с вами");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Игрок не рядом с вами");
 
 
 	if(gang == buyers)
@@ -174,11 +174,11 @@ CMD:sellzone(playerid, params[])
 
 
 	if(!IsDeputy(targetid))
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Продавать зону можно только Лидеру/Заместитлю");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Продавать зону можно только лидеру или заместителю");
 
 
 	if(!(1000 <= price <= 10000))
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Цена должна быть от 1000 до 10000");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Цена должна быть от 1000$ до 10 000$");
 
 
 	if(GangIsWarOn(playerid))
@@ -196,7 +196,7 @@ CMD:sellzone(playerid, params[])
 
 
 	if(g_zone_info[zoneid][gz_team] != gang)
-		return SendClientMessage(playerid, COLOR_WARNING, "[!] Это территория не вашей банды");
+		return SendClientMessage(playerid, COLOR_WARNING, "[!] Это не территория вашей банды");
 
 
 	g_player_sell[targetid] = playerid;
@@ -204,12 +204,12 @@ CMD:sellzone(playerid, params[])
 	g_money_sell[targetid] = price;
 	g_zone_sell_id[targetid] = zoneid;
 
-	new text[90];
+	new text[100];
 
 	format(text, sizeof text, "%s предложил(а) %s купить территорию за %i$", FACTION_NAMES[gang], FACTION_NAMES[buyers], price);
 	SendFactionMessage(gang, BOX_COLOR_GLOBAL_2, text);
 	SendFactionMessage(buyers, BOX_COLOR_GLOBAL_2, text);
 
 
-	return SendClientMessage(targetid, BOX_COLOR_GLOBAL_2, "Введите /accept для подверждения сделки");
+	return SendClientMessage(targetid, BOX_COLOR_GLOBAL_2, "Введите /accept для подтверждения сделки");
 }
